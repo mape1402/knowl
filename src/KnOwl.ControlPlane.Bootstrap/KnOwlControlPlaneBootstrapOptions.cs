@@ -1,5 +1,6 @@
 using KnOwl.ControlPlane.WebUI;
 using KnOwl.Contracts.Authorization;
+using KnOwl.Contracts.Features;
 using Microsoft.EntityFrameworkCore;
 
 namespace KnOwl.ControlPlane.Bootstrap;
@@ -38,6 +39,11 @@ public sealed class KnOwlControlPlaneBootstrapOptions
     /// Gets default home page and host override options used by the Control Plane Web UI.
     /// </summary>
     public KnOwlControlPlaneHomeOptions Home { get; } = new();
+
+    /// <summary>
+    /// Gets options that control the public deployed-contract catalog endpoint surface.
+    /// </summary>
+    public KnOwlContractCatalogOptions ContractCatalog { get; } = new();
 
     /// <summary>
     /// Gets or sets the authorization policy applied to the Control Plane REST API. Leave empty to let the host map the API without a policy.

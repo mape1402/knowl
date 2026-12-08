@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using KnOwl.Contracts.Artifacts;
+using KnOwl.Contracts.Features;
 using KnOwl.Runtime.Api;
 using KnOwl.Runtime.Api.Contracts;
 using KnOwl.Runtime.Application.Catalog;
@@ -47,14 +48,38 @@ public sealed class RuntimeApiEndpointTests
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    private static async Task<WebApplication> CreateApp(IRuntimeContractCatalogService catalog)
+    [Fact]
+    public async Task DisabledCatalogDoesNotMapRuntimeArtifactEndpoints()
+    {
+        await using var app = await CreateApp(new CatalogService(), contractCatalogEnabled: false);
+        using var http = CreateClient(app);
+
+        var paths = new[]
+        {
+            "/api/v1/runtime/artifacts",
+            "/api/v1/runtime/artifacts/events/customer.created/versions/1.0.0",
+            "/api/v1/runtime/artifacts/commands/inventories.reserve/versions/1.0.0"
+        };
+
+        foreach (var path in paths)
+        {
+            using var response = await http.GetAsync(path);
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+    }
+
+    private static async Task<WebApplication> CreateApp(
+        IRuntimeContractCatalogService catalog,
+        bool contractCatalogEnabled = true)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddSingleton(catalog);
 
         var app = builder.Build();
-        app.MapKnOwlRuntimeApi();
+        app.MapKnOwlRuntimeApi(
+            authorization: null,
+            contractCatalog: new KnOwlContractCatalogOptions { Enabled = contractCatalogEnabled });
         await app.StartAsync();
         return app;
     }

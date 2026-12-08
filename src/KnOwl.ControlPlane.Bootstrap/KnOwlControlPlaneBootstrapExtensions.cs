@@ -37,6 +37,7 @@ public static class KnOwlControlPlaneBootstrapExtensions
         Action<KnOwlControlPlaneBootstrapOptions>? configure = null)
     {
         var options = new KnOwlControlPlaneBootstrapOptions();
+        configuration.GetSection("KnOwl:Features:ContractCatalog").Bind(options.ContractCatalog);
         configure?.Invoke(options);
 
         services.AddRazorPages();
@@ -102,8 +103,8 @@ public static class KnOwlControlPlaneBootstrapExtensions
         app.MapHealthChecks("/health/ready");
         app.MapKnOwlWolfAuthEndpoints();
         app.MapButterMorphDesigner(options.ButterMorphPath);
-        app.MapKnOwlControlPlaneApi(options.Authorization);
-        app.MapKnOwlControlPlaneContractCatalogEndpoints();
+        app.MapKnOwlControlPlaneApi(options.Authorization, options.ContractCatalog);
+        app.MapKnOwlControlPlaneContractCatalogEndpoints(options.ContractCatalog);
         app.MapKnOwlArtifactDeliveryEndpoints();
         app.MapKnOwlDocumentationApi(options.Authorization);
         app.MapRazorPages().WithStaticAssets();

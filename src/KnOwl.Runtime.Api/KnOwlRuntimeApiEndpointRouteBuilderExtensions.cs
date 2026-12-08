@@ -1,5 +1,6 @@
 using KnOwl.Contracts.Artifacts;
 using KnOwl.Contracts.Authorization;
+using KnOwl.Contracts.Features;
 using KnOwl.Runtime.Api.Contracts;
 using KnOwl.Runtime.Api.Mapping;
 using KnOwl.Runtime.Application.ArtifactDelivery;
@@ -22,14 +23,24 @@ public static class KnOwlRuntimeApiEndpointRouteBuilderExtensions
     /// Maps Runtime REST endpoints under <c>/api/v1/runtime</c>.
     /// </summary>
     public static IEndpointRouteBuilder MapKnOwlRuntimeApi(this IEndpointRouteBuilder endpoints, string? authorizationPolicy = null)
-        => endpoints.MapKnOwlRuntimeApi(new KnOwlApiAuthorizationOptions { FallbackPolicy = authorizationPolicy });
+        => endpoints.MapKnOwlRuntimeApi(new KnOwlApiAuthorizationOptions { FallbackPolicy = authorizationPolicy }, null);
 
     /// <summary>
     /// Maps Runtime REST endpoints under <c>/api/v1/runtime</c>.
     /// </summary>
     public static IEndpointRouteBuilder MapKnOwlRuntimeApi(this IEndpointRouteBuilder endpoints, KnOwlApiAuthorizationOptions? authorization)
+        => endpoints.MapKnOwlRuntimeApi(authorization, null);
+
+    /// <summary>
+    /// Maps Runtime REST endpoints under <c>/api/v1/runtime</c>.
+    /// </summary>
+    public static IEndpointRouteBuilder MapKnOwlRuntimeApi(
+        this IEndpointRouteBuilder endpoints,
+        KnOwlApiAuthorizationOptions? authorization,
+        KnOwlContractCatalogOptions? contractCatalog)
     {
         authorization ??= new KnOwlApiAuthorizationOptions();
+        contractCatalog ??= new KnOwlContractCatalogOptions();
         var api = endpoints.MapGroup("/api/v1/runtime")
             .WithTags("KnOwl Runtime API");
         if (!string.IsNullOrWhiteSpace(authorization.FallbackPolicy))
@@ -40,7 +51,10 @@ public static class KnOwlRuntimeApiEndpointRouteBuilderExtensions
         api.MapGet("/status", () => Results.Ok(new RuntimeStatusResponse("KnOwl.Runtime", "ok")))
             .WithName("GetKnOwlRuntimeApiStatus");
 
-        MapArtifacts(api, authorization);
+        if (contractCatalog.Enabled)
+        {
+            MapArtifacts(api, authorization);
+        }
         MapControlPlanes(api, authorization);
 
         return endpoints;

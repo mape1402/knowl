@@ -1,5 +1,11 @@
 # Changelog
 
+## [v2.4.5]
+
+- Adds the host-configurable `KnOwl:Features:ContractCatalog:Enabled` flag, enabled by default, for disabling the public deployed-contract catalog surface.
+- When disabled, KnOwl does not register `/contracts/*`, `/runtime/contracts/*`, `/api/v1/control-plane/artifacts/*`, or `/api/v1/runtime/artifacts/*`; those routes return `404` while distribution, health, Web UI, and design-management routes remain available.
+- Adds Control Plane and Runtime endpoint-composition coverage for both the enabled default and disabled catalog configurations.
+
 ## [v2.4.4]
 
 - Updates all direct ButterMorph integrations to `2.1.6`, including the Control Plane Web UI, bootstrap integration, and custom C# sample type bundle.

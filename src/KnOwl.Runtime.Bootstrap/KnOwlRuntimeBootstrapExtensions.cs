@@ -30,6 +30,7 @@ public static class KnOwlRuntimeBootstrapExtensions
         Action<KnOwlRuntimeBootstrapOptions>? configure = null)
     {
         var options = new KnOwlRuntimeBootstrapOptions();
+        configuration.GetSection("KnOwl:Features:ContractCatalog").Bind(options.ContractCatalog);
         configure?.Invoke(options);
 
         services.AddRazorPages();
@@ -91,8 +92,8 @@ public static class KnOwlRuntimeBootstrapExtensions
         app.MapHealthChecks("/health/ready");
         app.MapKnOwlWolfAuthEndpoints();
         var options = app.Services.GetRequiredService<KnOwlRuntimeBootstrapOptions>();
-        app.MapKnOwlRuntimeApi(options.Authorization);
-        app.MapKnOwlRuntimeEndpoints();
+        app.MapKnOwlRuntimeApi(options.Authorization, options.ContractCatalog);
+        app.MapKnOwlRuntimeEndpoints(options.ContractCatalog);
         app.MapGrpcService<RuntimeContractsGrpcService>();
         app.MapGet("/runtime/status", () => Results.Ok(new { service = "KnOwl.Runtime", status = "ok" }));
         app.MapRazorPages();

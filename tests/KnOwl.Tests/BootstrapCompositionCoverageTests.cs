@@ -54,6 +54,25 @@ public sealed class BootstrapCompositionCoverageTests
     }
 
     [Fact]
+    public async Task BootstrapConfigurationCanOmitEveryPublicContractCatalogSurface()
+    {
+        await using var controlPlane = await StartControlPlane(contractCatalogEnabled: false);
+        await using var runtime = await StartRuntime(contractCatalogEnabled: false);
+
+        await AssertStatus(controlPlane.Client.GetAsync("/health"), HttpStatusCode.OK);
+        await AssertStatus(controlPlane.Client.GetAsync("/contracts/artifacts"), HttpStatusCode.NotFound);
+        await AssertStatus(controlPlane.Client.GetAsync("/contracts/artifacts/search"), HttpStatusCode.NotFound);
+        await AssertStatus(controlPlane.Client.GetAsync("/api/v1/control-plane/artifacts"), HttpStatusCode.NotFound);
+
+        await AssertStatus(runtime.Client.GetAsync("/runtime/status"), HttpStatusCode.OK);
+        await AssertStatus(runtime.Client.GetAsync("/runtime/contracts/artifacts"), HttpStatusCode.NotFound);
+        await AssertStatus(runtime.Client.GetAsync("/api/v1/runtime/artifacts"), HttpStatusCode.NotFound);
+
+        Assert.False(controlPlane.App.Services.GetRequiredService<KnOwlControlPlaneBootstrapOptions>().ContractCatalog.Enabled);
+        Assert.False(runtime.App.Services.GetRequiredService<KnOwlRuntimeBootstrapOptions>().ContractCatalog.Enabled);
+    }
+
+    [Fact]
     public void BootstrapStorageConfigurationGuardThrowsWhenAProviderIsMissing()
     {
         var configuration = new ConfigurationBuilder().Build();
@@ -80,7 +99,9 @@ public sealed class BootstrapCompositionCoverageTests
         await AssertStatus(runtime.Client.GetAsync("/health/ready"), HttpStatusCode.OK);
     }
 
-    private static async Task<AppFixture> StartControlPlane(string? environmentName = null)
+    private static async Task<AppFixture> StartControlPlane(
+        string? environmentName = null,
+        bool contractCatalogEnabled = true)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -88,7 +109,12 @@ public sealed class BootstrapCompositionCoverageTests
         });
         builder.WebHost.UseTestServer();
 
-        var configuration = new ConfigurationBuilder().Build();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["KnOwl:Features:ContractCatalog:Enabled"] = contractCatalogEnabled.ToString()
+            })
+            .Build();
         builder.Services.AddKnOwlControlPlane(configuration, options =>
         {
             options.ButterMorphPath = "/designer";
@@ -114,7 +140,9 @@ public sealed class BootstrapCompositionCoverageTests
         }
     }
 
-    private static async Task<AppFixture> StartRuntime(string? environmentName = null)
+    private static async Task<AppFixture> StartRuntime(
+        string? environmentName = null,
+        bool contractCatalogEnabled = true)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -125,7 +153,8 @@ public sealed class BootstrapCompositionCoverageTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Runtime:ArtifactPull:Enabled"] = "false"
+                ["Runtime:ArtifactPull:Enabled"] = "false",
+                ["KnOwl:Features:ContractCatalog:Enabled"] = contractCatalogEnabled.ToString()
             })
             .Build();
         builder.Services.AddKnOwlRuntime(configuration, options =>

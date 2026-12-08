@@ -6,6 +6,7 @@ using System.Text.Json;
 using KnOwl.Contracts.ArtifactDelivery;
 using KnOwl.Contracts.Artifacts;
 using KnOwl.Contracts.Distribution;
+using KnOwl.Contracts.Features;
 using KnOwl.Contracts.Security;
 using KnOwl.ControlPlane.Application.Distribution.ArtifactDelivery;
 using KnOwl.ControlPlane.Application.Distribution.Security;
@@ -117,6 +118,26 @@ public sealed class BootstrapEndpointCoverageTests
         await AssertStatus(client.PostAsync($"/distribution/artifacts/targets/{fixture.State.FailedPushTargetId}/push", null), HttpStatusCode.BadRequest);
     }
 
+    [Fact]
+    public async Task DisabledRuntimeCatalogOmitsCatalogRoutesAndPreservesDistributionRoutes()
+    {
+        await using var fixture = await RuntimeBootstrapFixture.Start(contractCatalogEnabled: false);
+
+        await AssertStatus(fixture.Client.GetAsync("/runtime/distribution/control-planes"), HttpStatusCode.OK);
+
+        var paths = new[]
+        {
+            "/runtime/contracts/artifacts",
+            "/runtime/contracts/events/customer.created/versions/1.0.0",
+            "/runtime/contracts/commands/customer.create/versions/1.0.0"
+        };
+
+        foreach (var path in paths)
+        {
+            await AssertStatus(fixture.Client.GetAsync(path), HttpStatusCode.NotFound);
+        }
+    }
+
     private static Task<HttpResponseMessage> PostJson(HttpClient client, string url, RuntimeArtifactDeliveryPackage package)
         => client.PostAsync(url, new StringContent(JsonSerializer.Serialize(package, new JsonSerializerOptions(JsonSerializerDefaults.Web)), Encoding.UTF8, "application/json"));
 
@@ -140,7 +161,7 @@ public sealed class BootstrapEndpointCoverageTests
         public HttpClient Client { get; }
         public RuntimeBootstrapState State { get; }
 
-        public static async Task<RuntimeBootstrapFixture> Start()
+        public static async Task<RuntimeBootstrapFixture> Start(bool contractCatalogEnabled = true)
         {
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseTestServer();
@@ -156,7 +177,10 @@ public sealed class BootstrapEndpointCoverageTests
             builder.Services.AddSingleton<IRuntimeContractCatalogService>(state);
 
             var app = builder.Build();
-            app.MapKnOwlRuntimeEndpoints();
+            app.MapKnOwlRuntimeEndpoints(new KnOwlContractCatalogOptions
+            {
+                Enabled = contractCatalogEnabled
+            });
             await app.StartAsync();
             return new RuntimeBootstrapFixture(app, app.GetTestClient(), state);
         }
