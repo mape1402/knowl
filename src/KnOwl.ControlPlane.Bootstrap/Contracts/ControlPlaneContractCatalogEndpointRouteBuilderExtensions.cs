@@ -1,4 +1,5 @@
 using KnOwl.Contracts.Artifacts;
+using KnOwl.Contracts.Features;
 using KnOwl.ControlPlane.Application.Distribution.Catalog;
 using KnOwl.ControlPlane.Distribution.Core;
 using Microsoft.AspNetCore.Builder;
@@ -15,8 +16,15 @@ public static class ControlPlaneContractCatalogEndpointRouteBuilderExtensions
     /// <summary>
     /// Adds Control Plane contract catalog endpoints for artifacts already marked as deployed.
     /// </summary>
-    public static IEndpointRouteBuilder MapKnOwlControlPlaneContractCatalogEndpoints(this IEndpointRouteBuilder endpoints)
+    public static IEndpointRouteBuilder MapKnOwlControlPlaneContractCatalogEndpoints(
+        this IEndpointRouteBuilder endpoints,
+        KnOwlContractCatalogOptions? options = null)
     {
+        if (options?.Enabled == false)
+        {
+            return endpoints;
+        }
+
         var group = endpoints.MapGroup("/contracts");
 
         group.MapGet("/artifacts/search", async (

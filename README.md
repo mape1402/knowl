@@ -130,7 +130,7 @@ dotnet ef database update --context KnOwlDbContext
 Run the host and open the Control Plane UI. From there you can create data types, custom metadata fields, type bundles, type mappings, events, commands, versions, artifacts, runtime environments, runtime nodes, and releases.
 Control Plane list and detail screens include query-string search for contracts, versions, artifacts, releases, environments, and runtime node setup, so teams can filter large catalogs without custom host code.
 Documentation pages include rendered-text search with highlighted matches and previous/next navigation. Mermaid diagrams render directly from fenced Markdown blocks and include zoom out, reset, zoom in, and expanded-view controls without requiring host-specific JavaScript.
-ButterMorph `2.1.5` powers the reusable schema designers, viewers, language type bundle discovery, and type mapping surfaces. Its current session lifecycle releases editor resources when a designer closes or refreshes. Uploaded type bundle assemblies are inspected through ButterMorph's metadata-only discovery path so bundle metadata can be scanned without loading provider classes into the host runtime.
+ButterMorph `2.1.6` powers the reusable schema designers, viewers, language type bundle discovery, and type mapping surfaces. Its current session lifecycle releases editor resources when a designer closes or refreshes. Uploaded type bundle assemblies are inspected through ButterMorph's metadata-only discovery path so bundle metadata can be scanned without loading provider classes into the host runtime.
 KnOwl also bounds its short-lived designer handoff data and expires abandoned drafts. If a Control Plane host runs on multiple replicas, route requests from an open designer to the same replica with sticky-session affinity until the draft is completed.
 
 The bootstrap package also maps the Control Plane REST API at `/api/v1/control-plane`.
@@ -274,6 +274,22 @@ Runtime hosts expose deployed local artifacts:
 - `GET /runtime/contracts/artifacts`
 - `GET /runtime/contracts/events/{eventKey}/versions/{versionNumber}`
 - `GET /runtime/contracts/commands/{commandKey}/versions/{versionNumber}`
+
+The contract catalog surface is enabled by default. Set the following host configuration to `false` when a host must not expose any contract artifact schema endpoint:
+
+```json
+{
+  "KnOwl": {
+    "Features": {
+      "ContractCatalog": {
+        "Enabled": false
+      }
+    }
+  }
+}
+```
+
+When disabled, KnOwl does not map any public contract catalog route: all `/contracts/*`, `/runtime/contracts/*`, `/api/v1/control-plane/artifacts/*`, and `/api/v1/runtime/artifacts/*` endpoints are absent and return `404`. Distribution, health, Web UI, and design-management APIs remain available.
 
 Event responses return one artifact. Command responses return both sides of the command version:
 
@@ -514,4 +530,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-knowl-distributi
 
 The release workflow builds, tests, packs, creates the GitHub release, and publishes NuGet packages. Production releases are driven by `.release` and `CHANGELOG.md`.
 
-Current release: `2.4.0`
+Current release: `2.4.5`

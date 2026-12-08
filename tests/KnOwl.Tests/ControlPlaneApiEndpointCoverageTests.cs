@@ -14,6 +14,7 @@ using KnOwl.ControlPlane.Design.Core;
 using KnOwl.ControlPlane.Distribution.Core;
 using KnOwl.ControlPlane.Distribution.Storage;
 using KnOwl.Contracts.Authorization;
+using KnOwl.Contracts.Features;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -161,6 +162,17 @@ public sealed class ControlPlaneApiEndpointCoverageTests
     }
 
     [Fact]
+    public async Task DisabledCatalogDoesNotMapArtifactApiEndpoints()
+    {
+        await using var fixture = await ControlPlaneApiFixture.Start(contractCatalogEnabled: false);
+
+        await AssertStatus(fixture.Client.GetAsync("/api/v1/control-plane/artifacts/"), HttpStatusCode.NotFound);
+        await AssertStatus(fixture.Client.GetAsync("/api/v1/control-plane/artifacts/deployed"), HttpStatusCode.NotFound);
+        await AssertStatus(fixture.Client.PostAsync($"/api/v1/control-plane/artifacts/events/{Guid.NewGuid()}/build", null), HttpStatusCode.NotFound);
+        await AssertStatus(fixture.Client.PostAsync($"/api/v1/control-plane/artifacts/commands/{Guid.NewGuid()}/build", null), HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task ControlPlaneApiCanBeMappedWithFallbackPolicy()
     {
         await using var fixture = await ControlPlaneApiFixture.Start("api-policy");
@@ -188,7 +200,9 @@ public sealed class ControlPlaneApiEndpointCoverageTests
         public HttpClient Client { get; }
         public ApiState State { get; }
 
-        public static async Task<ControlPlaneApiFixture> Start(string? fallbackPolicy = null)
+        public static async Task<ControlPlaneApiFixture> Start(
+            string? fallbackPolicy = null,
+            bool contractCatalogEnabled = true)
         {
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseTestServer();
@@ -217,7 +231,8 @@ public sealed class ControlPlaneApiEndpointCoverageTests
             var app = builder.Build();
             app.MapKnOwlControlPlaneApi(string.IsNullOrWhiteSpace(fallbackPolicy)
                 ? new KnOwlApiAuthorizationOptions()
-                : new KnOwlApiAuthorizationOptions { FallbackPolicy = fallbackPolicy });
+                : new KnOwlApiAuthorizationOptions { FallbackPolicy = fallbackPolicy },
+                new KnOwlContractCatalogOptions { Enabled = contractCatalogEnabled });
             await app.StartAsync();
             return new ControlPlaneApiFixture(app, app.GetTestClient(), state);
         }

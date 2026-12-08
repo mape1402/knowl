@@ -1,4 +1,5 @@
 using KnOwl.Contracts.Artifacts;
+using KnOwl.Contracts.Features;
 using System.Text.Json;
 using KnOwl.Contracts.ArtifactDelivery;
 using KnOwl.Contracts.Distribution;
@@ -23,6 +24,14 @@ public static class RuntimeEndpointRouteBuilderExtensions
     /// Adds Runtime distribution, credential and contract catalog endpoints.
     /// </summary>
     public static IEndpointRouteBuilder MapKnOwlRuntimeEndpoints(this IEndpointRouteBuilder endpoints)
+        => endpoints.MapKnOwlRuntimeEndpoints(null);
+
+    /// <summary>
+    /// Adds Runtime distribution, credential and optionally contract catalog endpoints.
+    /// </summary>
+    public static IEndpointRouteBuilder MapKnOwlRuntimeEndpoints(
+        this IEndpointRouteBuilder endpoints,
+        KnOwlContractCatalogOptions? contractCatalog)
     {
         endpoints.MapPost("/runtime/distribution/connect/token", async (
             ConnectionTokenRequest request,
@@ -159,33 +168,36 @@ public static class RuntimeEndpointRouteBuilderExtensions
             return Results.Ok(new { imported = true });
         });
 
-        endpoints.MapGet("/runtime/contracts/artifacts", async (
-            IRuntimeContractCatalogService catalog,
-            CancellationToken cancellationToken) =>
+        if (contractCatalog?.Enabled != false)
         {
-            var artifacts = await catalog.GetAll(cancellationToken);
-            return Results.Ok(artifacts);
-        });
+            endpoints.MapGet("/runtime/contracts/artifacts", async (
+                IRuntimeContractCatalogService catalog,
+                CancellationToken cancellationToken) =>
+            {
+                var artifacts = await catalog.GetAll(cancellationToken);
+                return Results.Ok(artifacts);
+            });
 
-        endpoints.MapGet("/runtime/contracts/events/{eventKey}/versions/{versionNumber}", async (
-            string eventKey,
-            string versionNumber,
-            IRuntimeContractCatalogService catalog,
-            CancellationToken cancellationToken) =>
-        {
-            var artifact = await catalog.GetEvent(eventKey, versionNumber, cancellationToken);
-            return artifact is null ? Results.NotFound() : Results.Ok(artifact);
-        });
+            endpoints.MapGet("/runtime/contracts/events/{eventKey}/versions/{versionNumber}", async (
+                string eventKey,
+                string versionNumber,
+                IRuntimeContractCatalogService catalog,
+                CancellationToken cancellationToken) =>
+            {
+                var artifact = await catalog.GetEvent(eventKey, versionNumber, cancellationToken);
+                return artifact is null ? Results.NotFound() : Results.Ok(artifact);
+            });
 
-        endpoints.MapGet("/runtime/contracts/commands/{commandKey}/versions/{versionNumber}", async (
-            string commandKey,
-            string versionNumber,
-            IRuntimeContractCatalogService catalog,
-            CancellationToken cancellationToken) =>
-        {
-            var artifacts = await catalog.GetCommand(commandKey, versionNumber, cancellationToken);
-            return artifacts is null ? Results.NotFound() : Results.Ok(artifacts);
-        });
+            endpoints.MapGet("/runtime/contracts/commands/{commandKey}/versions/{versionNumber}", async (
+                string commandKey,
+                string versionNumber,
+                IRuntimeContractCatalogService catalog,
+                CancellationToken cancellationToken) =>
+            {
+                var artifacts = await catalog.GetCommand(commandKey, versionNumber, cancellationToken);
+                return artifacts is null ? Results.NotFound() : Results.Ok(artifacts);
+            });
+        }
 
         return endpoints;
     }

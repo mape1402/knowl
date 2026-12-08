@@ -7,6 +7,7 @@ using KnOwl.ControlPlane.Application.Distribution.Catalog;
 using KnOwl.ControlPlane.Application.Distribution.ReleaseBundles;
 using KnOwl.ControlPlane.Application.Distribution.Security;
 using KnOwl.Contracts.Authorization;
+using KnOwl.Contracts.Features;
 using KnOwl.ControlPlane.Design.Core;
 using KnOwl.ControlPlane.Distribution.Core;
 using KnOwl.ControlPlane.Distribution.Storage;
@@ -26,14 +27,24 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
     /// Maps Control Plane REST endpoints under <c>/api/v1/control-plane</c>.
     /// </summary>
     public static IEndpointRouteBuilder MapKnOwlControlPlaneApi(this IEndpointRouteBuilder endpoints, string? authorizationPolicy = null)
-        => endpoints.MapKnOwlControlPlaneApi(new KnOwlApiAuthorizationOptions { FallbackPolicy = authorizationPolicy });
+        => endpoints.MapKnOwlControlPlaneApi(new KnOwlApiAuthorizationOptions { FallbackPolicy = authorizationPolicy }, null);
 
     /// <summary>
     /// Maps Control Plane REST endpoints under <c>/api/v1/control-plane</c>.
     /// </summary>
     public static IEndpointRouteBuilder MapKnOwlControlPlaneApi(this IEndpointRouteBuilder endpoints, KnOwlApiAuthorizationOptions? authorization)
+        => endpoints.MapKnOwlControlPlaneApi(authorization, null);
+
+    /// <summary>
+    /// Maps Control Plane REST endpoints under <c>/api/v1/control-plane</c>.
+    /// </summary>
+    public static IEndpointRouteBuilder MapKnOwlControlPlaneApi(
+        this IEndpointRouteBuilder endpoints,
+        KnOwlApiAuthorizationOptions? authorization,
+        KnOwlContractCatalogOptions? contractCatalog)
     {
         authorization ??= new KnOwlApiAuthorizationOptions();
+        contractCatalog ??= new KnOwlContractCatalogOptions();
         var api = endpoints.MapGroup("/api/v1/control-plane")
             .WithTags("KnOwl Control Plane API");
         if (!string.IsNullOrWhiteSpace(authorization.FallbackPolicy))
@@ -45,7 +56,10 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
         MapMetadataFields(api, authorization);
         MapEvents(api, authorization);
         MapCommands(api, authorization);
-        MapArtifacts(api, authorization);
+        if (contractCatalog.Enabled)
+        {
+            MapArtifacts(api, authorization);
+        }
         MapRuntimeEnvironments(api, authorization);
         MapRuntimeNodes(api, authorization);
         MapReleases(api, authorization);

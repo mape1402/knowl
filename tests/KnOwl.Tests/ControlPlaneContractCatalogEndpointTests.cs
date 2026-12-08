@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using KnOwl.Contracts.Artifacts;
+using KnOwl.Contracts.Features;
 using KnOwl.ControlPlane.Application.Distribution.Catalog;
 using KnOwl.ControlPlane.Bootstrap.Contracts;
 using KnOwl.ControlPlane.Distribution.Core;
@@ -151,14 +152,42 @@ public sealed class ControlPlaneContractCatalogEndpointTests
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    private static async Task<WebApplication> CreateApp(IControlPlaneContractCatalogService catalog)
+    [Fact]
+    public async Task DisabledCatalogDoesNotMapAnyContractCatalogEndpoint()
+    {
+        await using var app = await CreateApp(new CatalogService(), contractCatalogEnabled: false);
+        using var http = CreateClient(app);
+
+        var paths = new[]
+        {
+            "/contracts/artifacts",
+            "/contracts/artifacts/search",
+            "/contracts/events/customer.created/versions/1.0.0",
+            "/contracts/events/customer.created/latest",
+            "/contracts/commands/customer.register/versions/1.0.0",
+            "/contracts/commands/customer.register/latest"
+        };
+
+        foreach (var path in paths)
+        {
+            using var response = await http.GetAsync(path);
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+    }
+
+    private static async Task<WebApplication> CreateApp(
+        IControlPlaneContractCatalogService catalog,
+        bool contractCatalogEnabled = true)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddSingleton(catalog);
 
         var app = builder.Build();
-        app.MapKnOwlControlPlaneContractCatalogEndpoints();
+        app.MapKnOwlControlPlaneContractCatalogEndpoints(new KnOwlContractCatalogOptions
+        {
+            Enabled = contractCatalogEnabled
+        });
         await app.StartAsync();
         return app;
     }
