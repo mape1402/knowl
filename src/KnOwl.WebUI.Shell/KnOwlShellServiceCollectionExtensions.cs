@@ -17,6 +17,7 @@ public static class KnOwlShellServiceCollectionExtensions
         services.AddOptions<KnOwlWolfAuthOptions>();
         services.TryAddSingleton<KnOwlThemeColorResolver>();
         services.TryAddScoped<IUserMenuProvider, KnOwlUserMenuProvider>();
+        services.TryAddKnOwlLoginPageRenderer<KnOwlLoginPageRenderer>();
         services.AddRazorPages().AddApplicationPart(typeof(KnOwlShellServiceCollectionExtensions).Assembly).AddZoorceWebUI();
         return services;
     }
