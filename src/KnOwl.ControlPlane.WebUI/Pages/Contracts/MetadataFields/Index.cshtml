@@ -5,37 +5,15 @@
     var designerUrl = "/buttermorph/metadata-fields/designer?mode=create&popup=true";
 }
 
-<div class="od-page-head">
-    <div>
-        <h1 class="od-page-title">Custom Fields</h1>
-        <p class="od-page-subtitle">Dynamic fields available for schema and field metadata.</p>
-    </div>
-            <button type="button"
-            class="btn btn-primary"
-                    data-buttermorph-url="@designerUrl"
-                    data-buttermorph-title="New custom field"
-                    data-buttermorph-redirect-url="@Url.Page("/Contracts/MetadataFields/Index")">
-                <i class="bi bi-plus-lg"></i> New field
-            </button>
-</div>
+@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Custom Fields", "Dynamic fields available for schema and field metadata.", "New field", designerUrl, OpensDesigner: true, DesignerTitle: "New custom field", DesignerRedirectUrl: Url.Page("/Contracts/MetadataFields/Index")))
 
-<form method="get" class="od-search-bar">
-    <label class="od-search-field" for="metadata-fields-search">
-        <span>Search custom fields</span>
-        <input id="metadata-fields-search" name="search" value="@Model.Search" class="form-control" placeholder="Name, key, description, data type, applies to, version" />
-    </label>
-    <button type="submit" class="btn btn-secondary"><i class="bi bi-search"></i> Search</button>
-    @if (!string.IsNullOrWhiteSpace(Model.Search))
-    {
-        <a class="btn btn-secondary" asp-page="/Contracts/MetadataFields/Index">Clear</a>
-        <span class="od-search-count">@Model.Fields.Count of @Model.TotalFields</span>
-    }
-</form>
+@await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("metadata-fields-search", "Search custom fields", Model.Search, "Name, key, description, data type, applies to, version", Url.Page("/Contracts/MetadataFields/Index")!, Model.Fields.Count, Model.TotalFields))
 
 @if (!Model.Fields.Any())
 {
     <section class="od-panel">
-        <p class="od-empty">@(string.IsNullOrWhiteSpace(Model.Search) ? "No custom fields found." : "No custom fields match the current search.")</p>
+        @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions
+        { Id = "metadata-fields-empty", Title = string.IsNullOrWhiteSpace(Model.Search) ? "No custom fields found." : "No custom fields match the current search." })
     </section>
 }
 else

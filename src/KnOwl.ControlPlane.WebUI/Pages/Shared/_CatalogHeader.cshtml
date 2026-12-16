@@ -1,0 +1,19 @@
+@model KnOwl.ControlPlane.WebUI.Presentation.KnOwlCatalogHeaderOptions
+<header class="knowl-catalog-header knowl-page-heading">
+    <div><h1>@Model.Title</h1><p>@Model.Description</p></div>
+    @if (Model.OpensDesigner)
+    {
+        <button type="button" class="z-button z-button-primary"
+                data-buttermorph-url="@Url.Content("~" + Model.ActionUrl)"
+                data-buttermorph-title="@Model.DesignerTitle"
+                data-buttermorph-redirect-url="@Model.DesignerRedirectUrl"
+                data-buttermorph-event-create="@(Model.CreatesEvent ? "true" : null)">
+            <span aria-hidden="true">+</span><span>@Model.ActionText</span>
+        </button>
+    }
+    else
+    {
+        @await Component.InvokeAsync("ZoorceButton", new Zoorce.Web.UI.Foundation.Components.ZoorceButtonOptions
+        { Text = Model.ActionText, Href = Model.ActionUrl, Icon = "+" })
+    }
+</header>

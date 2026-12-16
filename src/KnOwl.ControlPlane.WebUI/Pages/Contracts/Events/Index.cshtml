@@ -5,44 +5,23 @@
     var newEventUrl = $"/buttermorph/payload-schema/designer?context={KnOwl.ControlPlane.WebUI.ButterMorph.KnOwlButterMorphContext.EventNew()}&mode=create&popup=true";
 }
 
-<div class="od-page-head">
-    <div>
-        <h1 class="od-page-title">Events</h1>
-        <p class="od-page-subtitle">Global events and their versioned payload schemas.</p>
-    </div>
-            <button type="button"
-            class="btn btn-primary"
-                    data-buttermorph-url="@newEventUrl"
-                    data-buttermorph-title="New event"
-                    data-buttermorph-event-create="true">
-                <i class="bi bi-plus-lg"></i> New event
-            </button>
-</div>
+@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Events", "Global events and their versioned payload schemas.", "New event", newEventUrl, OpensDesigner: true, DesignerTitle: "New event", CreatesEvent: true))
 
-<form method="get" class="od-search-bar">
-    <label class="od-search-field" for="events-search">
-        <span>Search events</span>
-        <input id="events-search" name="search" value="@Model.Search" class="form-control" placeholder="Name, key, description, version, status" />
-    </label>
-    <button type="submit" class="btn btn-secondary"><i class="bi bi-search"></i> Search</button>
-    @if (!string.IsNullOrWhiteSpace(Model.Search))
-    {
-        <a class="btn btn-secondary" asp-page="/Contracts/Events/Index">Clear</a>
-        <span class="od-search-count">@Model.Events.Count of @Model.TotalEvents</span>
-    }
-</form>
+@await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("events-search", "Search events", Model.Search, "Name, key, description, version, status", Url.Page("/Contracts/Events/Index")!, Model.Events.Count, Model.TotalEvents))
 
         @if (Model.Events.Count == 0)
         {
             <section class="od-panel">
             <div class="events-empty-state">
-                <i class="bi bi-inbox"></i>
-                <h3>@(string.IsNullOrWhiteSpace(Model.Search) ? "No saved events" : "No matching events")</h3>
-                <p>@(string.IsNullOrWhiteSpace(Model.Search) ? "Start by creating your first event contract." : "Try another name, key, description, version, or status.")</p>
+                @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions
+                {
+                    Id = "events-empty", Title = string.IsNullOrWhiteSpace(Model.Search) ? "No saved events" : "No matching events",
+                    Description = string.IsNullOrWhiteSpace(Model.Search) ? "Start by creating your first event contract." : "Try another name, key, description, version, or status."
+                })
                 @if (string.IsNullOrWhiteSpace(Model.Search))
                 {
                     <button type="button"
-                            class="btn btn-primary btn-sm"
+                            class="z-button z-button-primary z-button-sm"
                             data-buttermorph-url="@newEventUrl"
                             data-buttermorph-title="New event"
                             data-buttermorph-event-create="true">

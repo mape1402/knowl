@@ -16,6 +16,16 @@
 ol.knowl-content-list { list-style: decimal; }
 .knowl-content-list li + li { margin-top: .75rem; }
 .knowl-page-actions { margin-top: 1.25rem; }
+.knowl-catalog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.knowl-catalog-header .z-button { flex-shrink: 0; }
+.knowl-catalog-search { margin-block: 1rem; }
+.knowl-catalog-search-form { display: flex; align-items: flex-end; gap: .75rem; flex-wrap: wrap; }
+.knowl-catalog-search-form .z-form-field { flex: 1 1 20rem; min-width: 0; }
+.knowl-catalog-count { align-self: center; color: var(--z-muted); }
+@media (max-width: 600px) {
+    .knowl-catalog-header { flex-direction: column; }
+    .knowl-catalog-search-form .z-form-field { flex-basis: 100%; }
+}
 .z-app-shell.documentation-focus-mode .z-sidebar,
 .z-app-shell.documentation-focus-mode .z-topbar,
 .z-app-shell.documentation-focus-mode .od-page-head { display: none; }

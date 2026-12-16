@@ -5,37 +5,15 @@
     var designerUrl = "/buttermorph/schema-types/designer?context=type:new&mode=create&popup=true";
 }
 
-<div class="od-page-head">
-    <div>
-        <h1 class="od-page-title">Data Types</h1>
-        <p class="od-page-subtitle">Basic and custom types available for JSON payloads.</p>
-    </div>
-            <button type="button"
-            class="btn btn-primary"
-                    data-buttermorph-url="@designerUrl"
-                    data-buttermorph-title="New data type"
-                    data-buttermorph-redirect-url="@Url.Page("/Contracts/Types/Index")">
-                <i class="bi bi-plus-lg"></i> New data type
-            </button>
-</div>
+@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Data Types", "Basic and custom types available for JSON payloads.", "New data type", designerUrl, OpensDesigner: true, DesignerTitle: "New data type", DesignerRedirectUrl: Url.Page("/Contracts/Types/Index")))
 
-<form method="get" class="od-search-bar">
-    <label class="od-search-field" for="types-search">
-        <span>Search data types</span>
-        <input id="types-search" name="search" value="@Model.Search" class="form-control" placeholder="Name, key, description, base type, version, status" />
-    </label>
-    <button type="submit" class="btn btn-secondary"><i class="bi bi-search"></i> Search</button>
-    @if (!string.IsNullOrWhiteSpace(Model.Search))
-    {
-        <a class="btn btn-secondary" asp-page="/Contracts/Types/Index">Clear</a>
-        <span class="od-search-count">@Model.Types.Count of @Model.TotalTypes</span>
-    }
-</form>
+@await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("types-search", "Search data types", Model.Search, "Name, key, description, base type, version, status", Url.Page("/Contracts/Types/Index")!, Model.Types.Count, Model.TotalTypes))
 
         <section class="od-list-shell">
         @if (Model.Types.Count == 0)
         {
-            <p class="od-empty">@(string.IsNullOrWhiteSpace(Model.Search) ? "No data types found." : "No data types match the current search.")</p>
+            @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions
+            { Id = "types-empty", Title = string.IsNullOrWhiteSpace(Model.Search) ? "No data types found." : "No data types match the current search." })
         }
         else
         {
