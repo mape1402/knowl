@@ -23,46 +23,11 @@
             @foreach (var item in Model.Items)
             {
                 var editUrl = $"/buttermorph/language-type-mappings/designer?context={Uri.EscapeDataString(item.Key)}&mode=edit&popup=true";
-                <article class="od-item-card"
+                <div class="knowl-catalog-item"
                          data-type-mapping-open-url="@editUrl"
                          data-type-mapping-title="Edit @item.Name">
-                    <div class="od-item-top">
-                        <div>
-                            <h2 class="od-item-title">@item.Name</h2>
-                            <p class="od-item-meta">@item.Key</p>
-                        </div>
-                        <div class="d-flex align-items-start gap-2">
-                            <span class="od-status @(item.IsActive ? "od-status-active" : "od-status-inactive")">@(item.IsActive ? "Active" : "Inactive")</span>
-                            <div class="dropdown">
-                                <button class="od-kebab" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Type mapping actions">&#8942;</button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li>
-                                        <button type="button"
-                                                class="dropdown-item"
-                                                data-buttermorph-url="@editUrl"
-                                                data-buttermorph-title="Edit @item.Name">
-                                            Open
-                                        </button>
-                                    </li>
-                                    @if (item.IsActive)
-                                    {
-                                        <li><hr class="dropdown-divider" /></li>
-                                        <li>
-                                            <form method="post" asp-page-handler="Deactivate" asp-route-id="@item.Id" class="od-inline-form" data-status-transition-form data-confirm-title="Deactivate type mapping" data-confirm-message="Deactivate @item.Name?" data-confirm-label="Deactivate">
-                                                <button type="submit" class="dropdown-item text-danger">Deactivate</button>
-                                            </form>
-                                        </li>
-                                    }
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                    <p class="od-item-description">@(string.IsNullOrWhiteSpace(item.Description) ? "No description." : item.Description)</p>
-                    <div class="od-card-footer">
-                        <span>@item.LanguageKey</span>
-                        <span>Updated @item.UpdatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</span>
-                    </div>
-                </article>
+@await Component.InvokeAsync("ZoorceCard", new ZoorceCardOptions { Id = "typemappings-" + item.Id, Body = await Html.PartialAsync("_CatalogItem", item) })
+</div>
             }
         </div>
     }
@@ -77,7 +42,7 @@
 
             document.querySelectorAll("[data-type-mapping-open-url]").forEach(card => {
                 card.addEventListener("click", event => {
-                    if (event.target.closest("a, button, input, textarea, select, label, form, .dropdown, .dropdown-menu")) {
+                    if (event.target.closest("a, button, input, textarea, select, label, form, .dropdown, .dropdown-menu, .z-dropdown-menu")) {
                         return;
                     }
 

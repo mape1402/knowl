@@ -1,0 +1,15 @@
+@model KnOwl.ControlPlane.Design.Core.SchemaTypeDefinition
+@{ var item = Model; }
+    <a role="menuitem" class="z-menu-item" asp-page="/Contracts/Types/View" asp-route-id="@item.Id">Open</a>
+@if (!item.IsSystem)
+{
+        <a role="menuitem" class="z-menu-item" asp-page="/Contracts/Types/NewVersion" asp-route-id="@item.Id">New version</a>
+        <a role="menuitem" class="z-menu-item" asp-page="/Contracts/Types/Edit" asp-route-id="@item.Id">Edit</a>
+    @if (item.IsActive)
+    {
+        <hr class="knowl-menu-divider" role="separator" />
+            <form method="post" asp-page-handler="Deactivate" asp-route-id="@item.Id" class="od-inline-form" onsubmit="return confirm('Deactivate this type?');">
+                <button type="submit" role="menuitem" class="z-menu-item text-danger">Deactivate</button>
+            </form>
+    }
+}

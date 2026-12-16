@@ -64,12 +64,44 @@ public sealed class WebUiRouteRenderingCoverageTests
     [InlineData("Types", "customer", "Customer Reference")]
     [InlineData("Events", "customer", "Customer Created")]
     [InlineData("Commands", "register", "Register Customer")]
+    [InlineData("TypeMappings", "csharp", "CSharp mapping")]
+    [InlineData("TypeBundles", "shared", "Shared types")]
     public async Task Catalog_search_keeps_matching_items_and_existing_counts(string catalog, string search, string title)
     {
         await using var fixture = await ControlPlaneWebUiFixture.Start();
         var html = await fixture.Client.GetStringAsync($"/Contracts/{catalog}?search={search}");
         Assert.Contains(title, html);
         Assert.Contains("1 of 1", html);
+    }
+
+    [Theory]
+    [InlineData("MetadataFields", "Deactivate")]
+    [InlineData("Types", "Deactivate")]
+    [InlineData("TypeBundles", "Deactivate")]
+    [InlineData("TypeMappings", "Deactivate")]
+    [InlineData("Events", "Delete")]
+    [InlineData("Commands", "Delete")]
+    public async Task Shared_catalog_menus_retain_native_post_handlers_and_anti_forgery(string catalog, string handler)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var html = await fixture.Client.GetStringAsync($"/Contracts/{catalog}");
+        Assert.Contains("data-z-dropdown-menu", html);
+        Assert.Contains("role=\"menuitem\"", html);
+        Assert.Contains("method=\"post\"", html);
+        Assert.Contains("handler=" + handler, html);
+        Assert.Contains("name=\"__RequestVerificationToken\"", html);
+        Assert.DoesNotContain("data-bs-toggle=\"dropdown\"", html);
+    }
+
+    [Fact]
+    public async Task System_type_menu_does_not_offer_mutating_actions()
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        fixture.State.SchemaTypes.Single().IsSystem = true;
+        var html = await fixture.Client.GetStringAsync("/Contracts/Types");
+        Assert.Contains("System", html);
+        Assert.DoesNotContain("handler=Deactivate", html);
+        Assert.DoesNotContain(">Edit</a>", html);
     }
 
     [Fact]
@@ -474,6 +506,8 @@ public sealed class WebUiRouteRenderingCoverageTests
     {
         public ControlPlaneWebUiState()
         {
+            LanguageTypeMappings.Add(new LanguageTypeMappingDefinition { Key = "csharp", Name = "CSharp mapping", LanguageKey = "csharp" });
+            LanguageTypeBundles.Add(new LanguageTypeBundleDefinition { AssemblyId = "shared", AssemblyKey = "Shared types", AssemblyVersion = "1.0.0", LanguageKey = "csharp" });
             var now = DateTime.UtcNow;
             var type = new SchemaTypeDefinition { Name = "Customer Reference", Key = "customer-reference", Description = "Reusable customer key.", CreatedAtUtc = now, UpdatedAtUtc = now };
             type.Versions.Add(new SchemaTypeVersion { SchemaTypeDefinitionId = type.Id, VersionNumber = "1.0.0", DefinitionJson = """{"type":"string"}""", Comment = "Initial", IsActive = true, CreatedAtUtc = now, UpdatedAtUtc = now });

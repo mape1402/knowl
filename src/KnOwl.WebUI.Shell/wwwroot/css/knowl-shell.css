@@ -22,6 +22,15 @@ ol.knowl-content-list { list-style: decimal; }
 .knowl-catalog-search-form { display: flex; align-items: flex-end; gap: .75rem; flex-wrap: wrap; }
 .knowl-catalog-search-form .z-form-field { flex: 1 1 20rem; min-width: 0; }
 .knowl-catalog-count { align-self: center; color: var(--z-muted); }
+.knowl-catalog-item { min-width: 0; position: relative; }
+.knowl-catalog-item .z-component-card { height: 100%; overflow: visible; }
+.knowl-catalog-item .z-component-card-body { display: flex; flex-direction: column; gap: .75rem; }
+.knowl-catalog-item .od-item-top { flex-wrap: wrap; gap: .75rem; }
+.knowl-catalog-item .od-item-title a { color: var(--z-text); text-decoration: none; }
+.knowl-catalog-open { background: none; border: 0; padding: 0; color: var(--z-text); font: inherit; text-align: left; }
+.knowl-catalog-item a:focus-visible, .knowl-catalog-open:focus-visible { outline: 2px solid var(--z-primary); outline-offset: 3px; }
+.knowl-menu-divider { margin: .3rem 0; border: 0; border-top: 1px solid var(--z-border); opacity: 1; }
+.knowl-catalog-item .z-menu-item { text-decoration: none; }
 @media (max-width: 600px) {
     .knowl-catalog-header { flex-direction: column; }
     .knowl-catalog-search-form .z-form-field { flex-basis: 100%; }

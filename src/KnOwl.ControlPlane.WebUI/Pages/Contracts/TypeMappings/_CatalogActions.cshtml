@@ -1,0 +1,16 @@
+@model KnOwl.ControlPlane.WebUI.Pages.Contracts.TypeMappings.IndexModel.TypeMappingCard
+@{ var item = Model; }
+@{ var editUrl = $"/buttermorph/language-type-mappings/designer?context={Uri.EscapeDataString(item.Key)}&mode=edit&popup=true"; }
+    <button type="button"
+            role="menuitem" class="z-menu-item"
+            data-buttermorph-url="@editUrl"
+            data-buttermorph-title="Edit @item.Name">
+        Open
+    </button>
+@if (item.IsActive)
+{
+    <hr class="knowl-menu-divider" role="separator" />
+        <form method="post" asp-page-handler="Deactivate" asp-route-id="@item.Id" class="od-inline-form" data-status-transition-form data-confirm-title="Deactivate type mapping" data-confirm-message="Deactivate @item.Name?" data-confirm-label="Deactivate">
+            <button type="submit" role="menuitem" class="z-menu-item text-danger">Deactivate</button>
+        </form>
+}

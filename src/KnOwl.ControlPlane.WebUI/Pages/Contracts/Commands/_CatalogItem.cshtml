@@ -1,0 +1,15 @@
+@model KnOwl.ControlPlane.Design.Core.CommandDefinition
+@{ var item = Model; }
+<div class="od-item-top">
+    <div>
+        <h2 class="od-item-title"><a href="@Url.Page("/Contracts/Commands/View", new { id = item.Id })">@item.Name</a></h2>
+    </div>
+    <div class="d-flex align-items-start gap-2 flex-shrink-0">
+        @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = item.IsActive ? "Active" : "Inactive", Tone = item.IsActive ? "success" : "neutral" })
+        @await Component.InvokeAsync("ZoorceDropdownMenu", new ZoorceDropdownMenuOptions { Id = "commands-actions-" + item.Id, Text = "Command actions", AlignEnd = true, Content = await Html.PartialAsync("_CatalogActions", item) })
+    </div>
+</div>
+<p class="od-item-description">@(string.IsNullOrWhiteSpace(item.Description) ? "No description." : item.Description)</p>
+<div class="od-card-footer">
+    <span class="od-card-date">Created @item.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</span>
+</div>
