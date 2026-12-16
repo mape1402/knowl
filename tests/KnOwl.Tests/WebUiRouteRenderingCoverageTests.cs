@@ -39,6 +39,15 @@ namespace KnOwl.Tests;
 /// <summary>Verifies routed UI behavior, host customization and optional authenticated presentation.</summary>
 public sealed class WebUiRouteRenderingCoverageTests
 {
+    [Fact]
+    public async Task Shared_boolean_field_uses_one_accessible_caption()
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var html = await fixture.Client.GetStringAsync($"/Contracts/Types/Edit/{fixture.State.SchemaTypes.Single().Id}");
+        Assert.Single(Regex.Matches(html, "<label[^>]*for=\"Input_IsActive\""));
+        Assert.Contains("name=\"Input.IsActive\"", html);
+    }
+
     [Theory]
     [InlineData("Types")]
     [InlineData("Events")]

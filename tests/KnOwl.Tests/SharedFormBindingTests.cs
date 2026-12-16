@@ -61,6 +61,8 @@ public sealed class SharedFormBindingTests
         var field = Assert.IsType<ZoorceCheckboxOptions>(_fields.Create(Expression("IsActive", false), CreateView(), new()));
         Assert.False(field.Required);
         Assert.Equal("False", field.Value);
+        Assert.Null(field.Label);
+        Assert.Equal("IsActive", field.Placeholder);
     }
 
     [Fact]
