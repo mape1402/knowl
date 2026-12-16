@@ -75,7 +75,20 @@ html[data-knowl-shell="zoorce"] .z-toast-stack { z-index: 100; }
 .documentation-search-input-wrap { padding: 0; border: 0; background: transparent; }
 .documentation-search-input-wrap > [data-documentation-search-input] { width: 100%; }
 .documentation-search-input-wrap .z-form-field { margin: 0; }
+.documentation-reader p { font-size: inherit; color: inherit; }
 .z-app-shell.documentation-focus-mode .knowl-page-heading { display: none; }
+.z-app-shell.documentation-focus-mode .documentation-focus-controls { position: static; display: flex; justify-content: flex-end; flex: 0 0 auto; padding: .75rem 1rem; border-bottom: 1px solid var(--z-border); }
+.z-app-shell.documentation-focus-mode .documentation-render-panel > .z-component-card { border: 0; border-radius: 0; }
+@media (min-width: 981px) {
+    .z-app-shell:has(.documentation-render-panel) { height: 100dvh; min-height: 0; overflow: hidden; }
+    .z-app-shell:has(.documentation-render-panel) .z-page-shell { height: 100%; min-height: 0; overflow: hidden; }
+    .z-app-shell:has(.documentation-render-panel) .z-main { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .z-main > .knowl-workspace:has(.documentation-render-panel) { min-height: 0; overflow: hidden; }
+    body:has(.documentation-render-panel) > .mermaidTooltip { position: fixed !important; }
+    .z-app-shell.documentation-focus-mode .documentation-reader-layout.has-toc { grid-template-columns: 260px minmax(0, 1fr); }
+    .z-app-shell.documentation-focus-mode .documentation-reader-layout.has-toc .documentation-reader { grid-column: 2; grid-row: 1; }
+    .z-app-shell.documentation-focus-mode .documentation-reader-layout.has-toc .documentation-toc { grid-column: 1; grid-row: 1; }
+}
 @media (max-width: 600px) {
     .knowl-catalog-header { flex-direction: column; }
     .knowl-catalog-search-form .z-form-field { flex-basis: 100%; }
@@ -86,4 +99,3 @@ html[data-knowl-shell="zoorce"] .z-toast-stack { z-index: 100; }
 .z-app-shell.documentation-focus-mode { display: block; }
 .z-app-shell.documentation-focus-mode .z-main { padding: 0; }
 .z-app-shell.documentation-focus-mode .documentation-render-panel { border: 0; border-radius: 0; min-height: 100dvh; }
-.z-app-shell.documentation-focus-mode .documentation-focus-controls { display: flex; position: fixed; top: 1rem; right: 1.5rem; z-index: 1000; }
