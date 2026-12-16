@@ -4,52 +4,52 @@
     ViewData["Title"] = Model.Home.Title;
 }
 
-<div class="od-page-head">
+<div class="od-page-head knowl-catalog-header knowl-page-heading">
     <div>
         <h1 class="od-page-title">@Model.Home.Title</h1>
         <p class="od-page-subtitle">@Model.Home.Subtitle</p>
     </div>
     <div class="event-list-actions">
-        <a class="btn btn-primary btn-sm" asp-page="/Artifacts/Index"><i class="bi bi-box-seam"></i> @Model.Home.ArtifactsActionText</a>
-        <a class="btn btn-secondary btn-sm" asp-page="/ControlPlanes/Index"><i class="bi bi-hdd-network"></i> @Model.Home.ControlPlanesActionText</a>
+        <a class="z-button z-button-primary z-button-sm" asp-page="/Artifacts/Index"><i class="bi bi-box-seam"></i> @Model.Home.ArtifactsActionText</a>
+        <a class="z-button z-button-secondary z-button-sm" asp-page="/ControlPlanes/Index"><i class="bi bi-hdd-network"></i> @Model.Home.ControlPlanesActionText</a>
     </div>
 </div>
 
 <section class="od-grid runtime-metric-grid">
-    <article class="od-item-card runtime-metric-card">
+    <knowl-card class="od-item-card runtime-metric-card">
         <span class="runtime-metric-value">@Model.TotalArtifacts</span>
         <strong>Total Artifacts</strong>
         <p class="od-item-description">Schemas currently stored by this Runtime.</p>
-    </article>
-    <article class="od-item-card runtime-metric-card">
+    </knowl-card>
+    <knowl-card class="od-item-card runtime-metric-card">
         <span class="runtime-metric-value">@Model.EventArtifacts</span>
         <strong>Events</strong>
         <p class="od-item-description">Published event schemas available to consumers.</p>
-    </article>
-    <article class="od-item-card runtime-metric-card">
+    </knowl-card>
+    <knowl-card class="od-item-card runtime-metric-card">
         <span class="runtime-metric-value">@Model.CommandArtifacts</span>
         <strong>Commands</strong>
         <p class="od-item-description">Command contracts with request and reply payloads.</p>
-    </article>
-    <article class="od-item-card runtime-metric-card">
+    </knowl-card>
+    <knowl-card class="od-item-card runtime-metric-card">
         <span class="runtime-metric-value">@Model.ActiveControlPlanes</span>
         <strong>Ready Control Planes</strong>
         <p class="od-item-description">Connections with active credentials.</p>
-    </article>
+    </knowl-card>
 </section>
 
 <section class="runtime-dashboard-grid">
-    <article class="od-panel">
+    <knowl-card class="od-panel">
         <div class="od-section-head">
             <div>
                 <h2 class="od-section-title">@Model.Home.LatestArtifactsTitle</h2>
                 <p class="od-page-subtitle">@Model.Home.LatestArtifactsSubtitle</p>
             </div>
-            <a class="btn btn-secondary btn-sm" asp-page="/Artifacts/Index">Open</a>
+            <a class="z-button z-button-secondary z-button-sm" asp-page="/Artifacts/Index">Open</a>
         </div>
         @if (Model.LatestArtifacts.Count == 0)
         {
-            <div class="empty-state">No artifacts have been deployed into this Runtime yet.</div>
+            @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "runtime-empty-" + Guid.NewGuid().ToString("N"), Title = "No artifacts have been deployed into this Runtime yet." })
         }
         else
         {
@@ -57,7 +57,7 @@
                 @foreach (var artifact in Model.LatestArtifacts)
                 {
                     <a class="runtime-list-row runtime-list-card" asp-page="/Artifacts/View" asp-route-id="@artifact.Id">
-                        <span class="type-badge">@artifact.ArtifactType</span>
+                        @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = artifact.ArtifactType.ToString(), Tone = "info" })
                         <span>
                             <strong>@artifact.Name</strong>
                             <small>@artifact.ContractKey @artifact.VersionNumber</small>
@@ -67,19 +67,19 @@
                 }
             </div>
         }
-    </article>
+    </knowl-card>
 
-    <article class="od-panel">
+    <knowl-card class="od-panel">
         <div class="od-section-head">
             <div>
                 <h2 class="od-section-title">@Model.Home.ControlPlanesTitle</h2>
                 <p class="od-page-subtitle">@Model.Home.ControlPlanesSubtitle</p>
             </div>
-            <a class="btn btn-secondary btn-sm" asp-page="/ControlPlanes/Index">Open</a>
+            <a class="z-button z-button-secondary z-button-sm" asp-page="/ControlPlanes/Index">Open</a>
         </div>
         @if (Model.ControlPlanes.Count == 0)
         {
-            <div class="empty-state">No control planes are registered in this runtime.</div>
+            @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "runtime-empty-" + Guid.NewGuid().ToString("N"), Title = "No control planes are registered in this runtime." })
         }
         else
         {
@@ -87,7 +87,7 @@
                 @foreach (var node in Model.ControlPlanes)
                 {
                     <div class="runtime-list-row runtime-list-card">
-                        <span class="status-dot @(node.IsReady ? "ok" : "warn")"></span>
+                        @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Dot = true, AriaLabel = node.IsReady ? "Ready" : "Pending credentials", Tone = node.IsReady ? "success" : "warning" })
                         <span>
                             <strong>@node.Name</strong>
                             <small>@node.Key · @node.DistributionMode · @node.Status</small>
@@ -97,10 +97,10 @@
                 }
             </div>
         }
-    </article>
+    </knowl-card>
 </section>
 
-<section class="od-panel runtime-endpoint-panel">
+<knowl-card class="od-panel runtime-endpoint-panel">
     <div class="od-section-head">
         <div>
             <h2 class="od-section-title">@Model.Home.EndpointsTitle</h2>
@@ -113,4 +113,4 @@
             <code>@route</code>
         }
     </div>
-</section>
+</knowl-card>

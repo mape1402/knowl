@@ -49,6 +49,13 @@ ol.knowl-content-list { list-style: decimal; }
 .knowl-shared-surface.release-card, .knowl-shared-surface.release-artifact-card,
 .knowl-shared-surface.release-target-card { padding: 0; border: 0; background: transparent; box-shadow: none; }
 .knowl-shared-surface .z-menu-item { text-decoration: none; }
+.knowl-shared-surface.od-panel, .knowl-shared-surface.od-item-card { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.runtime-metric-grid > .knowl-shared-surface, .runtime-dashboard-grid > .knowl-shared-surface { margin: 0; }
+.runtime-metric-grid .z-component-card, .runtime-dashboard-grid .z-component-card { height: 100%; }
+.runtime-metric-grid .z-component-card-body { display: flex; flex-direction: column; gap: .5rem; }
+.runtime-filter-panel .z-form-field { flex: 1; min-width: 10rem; margin: 0; }
+.runtime-artifact-grid .od-item-title a { color: var(--z-text); text-decoration: none; }
+.runtime-artifact-grid .od-item-title a:focus-visible { outline: 2px solid var(--z-primary); outline-offset: 3px; }
 .knowl-dialog-header, .knowl-dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem; }
 .knowl-dialog-header { border-bottom: 1px solid var(--z-border); }
 .knowl-dialog-title { margin: 0; color: var(--z-text); font-size: 1.1rem; }
