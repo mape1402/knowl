@@ -31,6 +31,7 @@ public sealed class ContractReview
     public DateTime? ClosedAtUtc { get; set; }
     public string? AbortReason { get; set; }
     public Guid? ResultArtifactId { get; set; }
+    public string? ApplicationNote { get; set; }
     public string Provenance { get; set; } = "ReviewSubmission";
     public long Revision { get; set; }
 }

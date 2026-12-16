@@ -48,6 +48,7 @@
                 <p>Requested by @review.RequestedBy<br />@review.RequestedAtUtc.ToString("u")</p>
                 @if (review.DecidedAtUtc is { } decided) { <p>Decision by @review.DecidedBy<br />@decided.ToString("u")</p><p>@review.DecisionReason</p> }
                 @if (review.ClosedAtUtc is { } closed) { <p>@review.Application by @review.ClosedBy<br />@closed.ToString("u")</p><p>@review.AbortReason</p> }
+                @if (!string.IsNullOrWhiteSpace(review.ApplicationNote)) { <p>@review.ApplicationNote</p> }
                 @if (review.ResultArtifactId is { } artifactId)
                 { <a asp-page="/Contracts/ContractArtifacts/Index" asp-route-groupKey="@($"{review.Kind}:{review.DefinitionId:N}")" asp-route-search="@review.VersionNumber">Open published artifact</a><p class="od-item-meta">Artifact @artifactId</p> }
                 @if (review.Application == ContractReviewApplication.Pending && Model.SourceAvailable)

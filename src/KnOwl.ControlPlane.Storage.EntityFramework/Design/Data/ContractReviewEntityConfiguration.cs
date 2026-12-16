@@ -31,5 +31,6 @@ public sealed class ContractReviewEntityConfiguration : IEntityTypeConfiguration
         entity.Property(x => x.ClosedBy).HasMaxLength(256);
         entity.Property(x => x.DecisionReason).HasMaxLength(2000);
         entity.Property(x => x.AbortReason).HasMaxLength(2000);
+        entity.Property(x => x.ApplicationNote).HasMaxLength(2000);
     }
 }
