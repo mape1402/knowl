@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using KnOwl.WolfAuth;
+using KnOwl.WebUI.Shell.Forms;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Zoorce.Web.UI;
 using Zoorce.Web.UI.Abstractions.UserContext;
@@ -16,6 +17,7 @@ public static class KnOwlShellServiceCollectionExtensions
         services.AddHttpContextAccessor();
         services.AddOptions<KnOwlWolfAuthOptions>();
         services.TryAddSingleton<KnOwlThemeColorResolver>();
+        services.TryAddSingleton<KnOwlFormFieldFactory>();
         services.TryAddScoped<IUserMenuProvider, KnOwlUserMenuProvider>();
         services.TryAddKnOwlLoginPageRenderer<KnOwlLoginPageRenderer>();
         services.AddRazorPages().AddApplicationPart(typeof(KnOwlShellServiceCollectionExtensions).Assembly).AddZoorceWebUI();
