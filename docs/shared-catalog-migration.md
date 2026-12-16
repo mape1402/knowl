@@ -32,5 +32,20 @@ POST handler/token and system-type restrictions. Evidence:
 `artifacts/catalog-tests/catalog-components.trx`, `catalog-shared-components.trx`
 and `menu-accessibility-js.txt`. Browser qualification continues in EC-28.
 
+EC-28 upgraded to local shared packages `1.4.1-ec5.5` after actual browser testing
+found that Enter did not activate native menu entries. Explicit Enter/Space and
+directional/boundary-key handling now preserves native actions and skips hidden or
+disabled entries. All 22 shared JavaScript tests and 28 integrated KnOwl route tests
+passed. Browser ArrowDown/Enter opened the existing type detail; the next arrow
+focused New version and Escape restored the trigger. Final console errors: zero.
+All six catalog no-match searches and Clear navigation passed against dev Athena;
+the sample type query returned the two expected results out of twelve.
+
+Light/dark desktop screenshots and JSON evidence are retained under
+`artifacts/catalog-tests/browser`. Narrow verification is still pending: the
+documented viewport override was ignored by existing and fresh in-app browser tabs
+(observed width remained 1280), and the native Chrome fallback remained minimized
+through its documented API. No narrow screenshot is claimed as passed evidence.
+
 This presentation change requires no migration or infrastructure restart. Rollback
 restores the previous UI package and retains the existing catalog data.
