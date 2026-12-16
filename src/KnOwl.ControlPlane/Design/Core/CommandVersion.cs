@@ -30,6 +30,10 @@ public class CommandVersion
 
     public ContractVersionStatus Status { get; set; } = ContractVersionStatus.Draft;
 
+    public long Revision { get; set; }
+
+    public Guid? ActiveReviewId { get; set; }
+
     public DateTime? InReviewAtUtc { get; set; }
 
     public DateTime? ApprovedAtUtc { get; set; }

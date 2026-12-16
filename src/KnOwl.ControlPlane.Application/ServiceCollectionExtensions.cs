@@ -13,6 +13,8 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddKnOwlControlPlaneApplication(this IServiceCollection services)
     {
         services.AddScoped<IEventInteractionService, EventInteractionService>();
+        services.AddSingleton<Distribution.Artifacts.ContractArtifactFingerprint>();
+        services.AddScoped<IContractReviewService, ContractReviewService>();
         services.AddScoped<ICommandInteractionService, CommandInteractionService>();
         services.AddScoped<ISchemaTypeInteractionService, SchemaTypeInteractionService>();
         services.AddScoped<IContractFieldMetadataInteractionService, ContractFieldMetadataInteractionService>();

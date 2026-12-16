@@ -22,6 +22,7 @@ public static class ServiceCollectionExtensions
 
         services.AddDbContext<KnOwlDbContext>(configureDbContext);
         services.AddScoped<IEventRepository, EventRepository>();
+        services.AddScoped<IContractReviewRepository, ContractReviewRepository>();
         services.AddScoped<ICommandRepository, CommandRepository>();
         services.AddScoped<ISchemaTypeRepository, SchemaTypeRepository>();
         services.AddScoped<IContractFieldMetadataRepository, ContractFieldMetadataRepository>();
