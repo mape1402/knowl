@@ -89,7 +89,7 @@ public sealed class SharedFormBindingTests
     public void Existing_multiline_and_numeric_inputs_keep_their_typed_field(KnOwlFormFieldKind kind, Type expectedType)
     {
         var field = _fields.Create(Expression("Input.Value", "current"), CreateView(),
-            new() { Kind = kind, Rows = 2, MaximumLength = 1000, ReadOnly = true });
+            new() { Kind = kind, Rows = 2, MaximumLength = 1000, ReadOnly = true, Minimum = 0, Maximum = 100, Step = 1 });
         Assert.IsType(expectedType, field);
         Assert.Equal("Input.Value", field.Name);
         Assert.True(field.ReadOnly);
@@ -97,6 +97,12 @@ public sealed class SharedFormBindingTests
         {
             Assert.Equal(2, area.Rows);
             Assert.Equal(1000, area.MaximumLength);
+        }
+        if (field is ZoorceNumericInputOptions number)
+        {
+            Assert.Equal(0, number.Minimum);
+            Assert.Equal(100, number.Maximum);
+            Assert.Equal(1, number.Step);
         }
     }
 

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using KnOwl.Contracts.ArtifactDelivery;
 using KnOwl.Contracts.Artifacts;
 using KnOwl.Contracts.Distribution;
@@ -38,6 +39,83 @@ namespace KnOwl.Tests;
 /// <summary>Verifies routed UI behavior, host customization and optional authenticated presentation.</summary>
 public sealed class WebUiRouteRenderingCoverageTests
 {
+    [Theory]
+    [InlineData("Types")]
+    [InlineData("Events")]
+    [InlineData("Commands")]
+    public async Task Shared_edit_form_posts_existing_nested_binding_and_redirects(string catalog)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var id = catalog switch
+        {
+            "Types" => fixture.State.SchemaTypes.Single().Id,
+            "Events" => fixture.State.Events.Single().Id,
+            _ => fixture.State.Commands.Single().Id
+        };
+        using var response = await PostEdit(fixture, catalog, id, "UpdatedContract");
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains($"/Contracts/{catalog}/View", response.Headers.Location!.OriginalString);
+        var saved = Assert.Single(fixture.State.SavedDefinitions);
+        Assert.Equal(id, saved.Id);
+        Assert.Equal("UpdatedContract", saved.Name);
+        Assert.Equal("Attempted description", saved.Description);
+        if (catalog == "Types") Assert.False(saved.Active);
+    }
+
+    [Theory]
+    [InlineData("Types")]
+    [InlineData("Events")]
+    [InlineData("Commands")]
+    public async Task Invalid_shared_edit_form_keeps_attempted_fields_and_does_not_save(string catalog)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var id = catalog switch
+        {
+            "Types" => fixture.State.SchemaTypes.Single().Id,
+            "Events" => fixture.State.Events.Single().Id,
+            _ => fixture.State.Commands.Single().Id
+        };
+        using var response = await PostEdit(fixture, catalog, id, "");
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("name=\"Input.Name\" value=\"\"", html);
+        Assert.Contains("Attempted description", html);
+        Assert.Contains("required", html, StringComparison.OrdinalIgnoreCase);
+        Assert.True(html.Contains("aria-invalid=\"true\"", StringComparison.OrdinalIgnoreCase),
+            Regex.Match(html, "<input(?=[^>]*name=\"Input.Name\")[^>]*>").Value);
+        Assert.DoesNotContain("<knowl-field", html);
+        Assert.DoesNotContain("<knowl-card", html);
+        Assert.Empty(fixture.State.SavedDefinitions);
+    }
+
+    [Fact]
+    public async Task Authoring_post_without_anti_forgery_token_remains_rejected()
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        using var response = await fixture.Client.PostAsync($"/Contracts/Events/Edit/{fixture.State.Events.Single().Id}",
+            new FormUrlEncodedContent(new Dictionary<string, string> { ["Input.Name"] = "UpdatedContract" }));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(fixture.State.SavedDefinitions);
+    }
+
+    private static async Task<HttpResponseMessage> PostEdit(ControlPlaneWebUiFixture fixture, string catalog, Guid id, string name)
+    {
+        var url = $"/Contracts/{catalog}/Edit/{id}";
+        using var page = await fixture.Client.GetAsync(url);
+        var html = await page.Content.ReadAsStringAsync();
+        var token = Regex.Match(html, "<input(?=[^>]*name=\"__RequestVerificationToken\")[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        Assert.NotEmpty(token);
+        var cookie = page.Headers.GetValues("Set-Cookie").Single(value => value.StartsWith(".AspNetCore.Antiforgery.", StringComparison.Ordinal)).Split(';')[0];
+        using var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.TryAddWithoutValidation("Cookie", cookie);
+        request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Id"] = id.ToString(), ["Input.Name"] = name, ["Input.Description"] = "Attempted description",
+            ["Input.IsActive"] = "false", ["__RequestVerificationToken"] = WebUtility.HtmlDecode(token)
+        });
+        return await fixture.Client.SendAsync(request);
+    }
+
     [Theory]
     [InlineData("MetadataFields", "metadata-fields-search", "No custom fields match the current search.")]
     [InlineData("Types", "types-search", "No data types match the current search.")]
@@ -614,6 +692,7 @@ public sealed class WebUiRouteRenderingCoverageTests
         }
 
         public List<SchemaTypeDefinition> SchemaTypes { get; } = [];
+        public List<(Guid Id, string Name, string? Description, bool? Active)> SavedDefinitions { get; } = [];
         public List<ContractFieldMetadataDefinition> MetadataFields { get; } = [];
         public List<EventDefinition> Events { get; } = [];
         public List<CommandDefinition> Commands { get; } = [];
@@ -631,7 +710,11 @@ public sealed class WebUiRouteRenderingCoverageTests
         Task<bool> ISchemaTypeInteractionService.KeyExists(string key, Guid? excludingId, CancellationToken cancellationToken) => Task.FromResult(false);
         Task<bool> ISchemaTypeInteractionService.VersionExists(Guid typeId, string versionNumber, CancellationToken cancellationToken) => Task.FromResult(false);
         Task ISchemaTypeInteractionService.Create(SchemaTypeDefinition schemaType, CancellationToken cancellationToken) => Task.CompletedTask;
-        Task ISchemaTypeInteractionService.UpdateDefinition(Guid id, string key, string name, string? description, bool isActive, DateTime updatedAtUtc, CancellationToken cancellationToken) => Task.CompletedTask;
+        Task ISchemaTypeInteractionService.UpdateDefinition(Guid id, string key, string name, string? description, bool isActive, DateTime updatedAtUtc, CancellationToken cancellationToken)
+        {
+            SavedDefinitions.Add((id, name, description, isActive));
+            return Task.CompletedTask;
+        }
         Task ISchemaTypeInteractionService.AddVersion(Guid typeId, SchemaTypeVersion version, CancellationToken cancellationToken) => Task.CompletedTask;
         Task ISchemaTypeInteractionService.SetVersionActive(Guid typeId, Guid versionId, bool isActive, DateTime updatedAtUtc, CancellationToken cancellationToken) => Task.CompletedTask;
 
@@ -650,7 +733,11 @@ public sealed class WebUiRouteRenderingCoverageTests
         Task<EventVersion?> IEventInteractionService.GetVersionById(Guid versionId, CancellationToken cancellationToken) => Task.FromResult(Events.SelectMany(x => x.Versions).FirstOrDefault(x => x.Id == versionId));
         Task<bool> IEventInteractionService.VersionExists(Guid eventId, string versionNumber, CancellationToken cancellationToken) => Task.FromResult(false);
         Task IEventInteractionService.Create(EventDefinition eventDefinition, CancellationToken cancellationToken) => Task.CompletedTask;
-        Task IEventInteractionService.UpdateDefinition(Guid id, string name, string? description, DateTime updatedAtUtc, CancellationToken cancellationToken) => Task.CompletedTask;
+        Task IEventInteractionService.UpdateDefinition(Guid id, string name, string? description, DateTime updatedAtUtc, CancellationToken cancellationToken)
+        {
+            SavedDefinitions.Add((id, name, description, null));
+            return Task.CompletedTask;
+        }
         Task IEventInteractionService.AddVersion(Guid eventId, EventVersion version, CancellationToken cancellationToken) => Task.CompletedTask;
         Task IEventInteractionService.Delete(Guid id, CancellationToken cancellationToken) => Task.CompletedTask;
 
@@ -659,7 +746,11 @@ public sealed class WebUiRouteRenderingCoverageTests
         Task<CommandVersion?> ICommandInteractionService.GetVersionById(Guid versionId, CancellationToken cancellationToken) => Task.FromResult(Commands.SelectMany(x => x.Versions).FirstOrDefault(x => x.Id == versionId));
         Task<bool> ICommandInteractionService.VersionExists(Guid commandId, string versionNumber, CancellationToken cancellationToken) => Task.FromResult(false);
         Task ICommandInteractionService.Create(CommandDefinition commandDefinition, CancellationToken cancellationToken) => Task.CompletedTask;
-        Task ICommandInteractionService.UpdateDefinition(Guid id, string name, string? description, DateTime updatedAtUtc, CancellationToken cancellationToken) => Task.CompletedTask;
+        Task ICommandInteractionService.UpdateDefinition(Guid id, string name, string? description, DateTime updatedAtUtc, CancellationToken cancellationToken)
+        {
+            SavedDefinitions.Add((id, name, description, null));
+            return Task.CompletedTask;
+        }
         Task ICommandInteractionService.AddVersion(Guid commandId, CommandVersion version, CancellationToken cancellationToken) => Task.CompletedTask;
         Task ICommandInteractionService.Delete(Guid id, CancellationToken cancellationToken) => Task.CompletedTask;
 
