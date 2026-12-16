@@ -13,6 +13,7 @@ public static class KnOwlShellServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddHttpContextAccessor();
+        services.TryAddSingleton<KnOwlThemeColorResolver>();
         services.TryAddScoped<IUserMenuProvider, KnOwlUserMenuProvider>();
         services.AddRazorPages().AddApplicationPart(typeof(KnOwlShellServiceCollectionExtensions).Assembly).AddZoorceWebUI();
         return services;
