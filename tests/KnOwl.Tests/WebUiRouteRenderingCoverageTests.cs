@@ -40,6 +40,22 @@ namespace KnOwl.Tests;
 public sealed class WebUiRouteRenderingCoverageTests
 {
     [Theory]
+    [InlineData("Types/New", "/buttermorph/schema-types/designer?context=")]
+    [InlineData("MetadataFields/New", "/buttermorph/metadata-fields/designer?context=")]
+    [InlineData("Events", "/buttermorph/payload-schema/designer?context=")]
+    public async Task Designer_launch_preserves_context_urls_inside_the_shared_workspace(string page, string prefix)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var html = await fixture.Client.GetStringAsync("/Contracts/" + page);
+        Assert.Contains($"data-buttermorph-url=\"{prefix}", html);
+        Assert.Contains("id=\"knowl-designer-dialog\"", html);
+        Assert.Contains("--z-component-dialog-fixed-height: 92dvh", html);
+        Assert.Contains("data-knowl-designer-frame-container", html);
+        Assert.Contains("Switch designer color mode", html);
+        Assert.DoesNotContain("<knowl-dialog", html);
+    }
+
+    [Theory]
     [InlineData("RuntimeEnvironments", "environmentModal")]
     [InlineData("RuntimeNodes", "runtimeWizardModal")]
     [InlineData("ContractArtifacts", "artifactDetailModal")]
