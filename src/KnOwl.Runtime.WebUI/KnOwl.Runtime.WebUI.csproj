@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <ItemGroup>
+    <ProjectReference Include="..\KnOwl.WebUI.Shell\KnOwl.WebUI.Shell.csproj" />
     <ProjectReference Include="..\KnOwl.Contracts\KnOwl.Contracts.csproj" />
     <ProjectReference Include="..\KnOwl.Runtime\KnOwl.Runtime.csproj" />
     <ProjectReference Include="..\KnOwl.Runtime.Application\KnOwl.Runtime.Application.csproj" />

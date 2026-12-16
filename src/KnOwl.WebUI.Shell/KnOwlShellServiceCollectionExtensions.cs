@@ -1,0 +1,17 @@
+using Microsoft.Extensions.DependencyInjection;
+using Zoorce.Web.UI;
+
+namespace KnOwl.WebUI.Shell;
+
+/// <summary>Registers shared presentation dependencies for KnOwl web UI compositions.</summary>
+public static class KnOwlShellServiceCollectionExtensions
+{
+    /// <summary>Adds the shared Zoorce components without adding UI dependencies to headless modules.</summary>
+    public static IServiceCollection AddKnOwlWebUIShell(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddHttpContextAccessor();
+        services.AddRazorPages().AddApplicationPart(typeof(KnOwlShellServiceCollectionExtensions).Assembly).AddZoorceWebUI();
+        return services;
+    }
+}

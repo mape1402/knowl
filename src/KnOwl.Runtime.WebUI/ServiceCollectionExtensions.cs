@@ -1,4 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using KnOwl.WebUI.Shell;
+using KnOwl.Runtime.WebUI.Navigation;
+using Zoorce.Web.UI.Abstractions.Navigation;
+using Zoorce.Web.UI.Layout;
 
 namespace KnOwl.Runtime.WebUI;
 
@@ -25,6 +31,10 @@ public static class ServiceCollectionExtensions
         configureHome?.Invoke(homeOptions);
         services.AddOptions<KnOwlRuntimeHomeOptions>()
             .Configure(options => CopyHomeOptions(homeOptions, options));
+
+        services.TryAddScoped<INavigationProvider, KnOwlRuntimeNavigationProvider>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IConfigureOptions<ZoorceShellOptions>, KnOwlRuntimeShellConfiguration>());
+        services.AddKnOwlWebUIShell();
 
         return services;
     }
