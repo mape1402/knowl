@@ -73,7 +73,7 @@ foreach ($role in $roles) {
     $builtHost = Join-Path $repo "samples\$($role.Project)\bin\Release\net10.0\$($role.Project).dll"
     if ($hostHash -ne (Get-FileHash -LiteralPath $builtHost -Algorithm SHA256).Hash) { throw 'Published host differs from its qualified build.' }
     $assetPaths = if ($role.Name -eq 'runtime-sql') {
-        @('wwwroot\_content\KnOwl.Runtime.WebUI\css\site.css','wwwroot\_content\KnOwl.Runtime.WebUI\js\knowl-runtime-connections.js')
+        @('wwwroot\_content\KnOwl.Runtime.WebUI\css\runtime.css','wwwroot\_content\KnOwl.Runtime.WebUI\js\knowl-runtime-connections.js')
     } else {
         @('wwwroot\_content\KnOwl.ControlPlane.WebUI\css\site.css','wwwroot\_content\KnOwl.ControlPlane.WebUI\js\knowl-reviews.js')
     }
