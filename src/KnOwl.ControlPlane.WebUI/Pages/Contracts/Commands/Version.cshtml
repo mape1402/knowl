@@ -11,18 +11,6 @@
         ? string.Empty
         : $"/buttermorph/payload-schema/viewer?context={KnOwlButterMorphContext.ViewCommandVersionReply(Model.Version.Id)}&popup=true";
 
-    string StatusClass(ContractVersionStatus status) => status switch
-    {
-        ContractVersionStatus.Draft => "knowl-status knowl-status-draft",
-        ContractVersionStatus.InReview => "knowl-status knowl-status-review",
-        ContractVersionStatus.Abandoned => "knowl-status knowl-status-abandoned",
-        ContractVersionStatus.Approved => "knowl-status knowl-status-approved",
-        ContractVersionStatus.Deployed => "knowl-status knowl-status-deployed",
-        ContractVersionStatus.Deprecated => "knowl-status knowl-status-deprecated",
-        ContractVersionStatus.Archived => "knowl-status knowl-status-archived",
-        _ => "knowl-status"
-    };
-
     string StatusLabel(ContractVersionStatus status) => status switch
     {
         ContractVersionStatus.InReview => "In review",
@@ -44,13 +32,13 @@
 }
 
 <section class="dashboard-section">
-    <div class="od-page-head">
+    <div class="knowl-catalog-header knowl-page-heading">
         <div>
             <h1 class="od-page-title">@Model.Command?.Name @Model.Version?.VersionNumber</h1>
             <p class="od-page-subtitle">Command version details</p>
         </div>
         <div class="d-flex gap-2">
-            <a class="btn btn-outline-secondary" asp-page="/Contracts/Commands/View" asp-route-id="@Model.Command?.Id">Back</a>
+            <a class="z-button z-button-secondary" asp-page="/Contracts/Commands/View" asp-route-id="@Model.Command?.Id">Back</a>
             @if (Model.Command is not null)
             {
                 @if (Model.Version?.Status == ContractVersionStatus.Draft)
@@ -58,14 +46,14 @@
                     var editRequestUrl = $"/buttermorph/payload-schema/designer?context={KnOwl.ControlPlane.WebUI.ButterMorph.KnOwlButterMorphContext.EditCommandVersionRequest(Model.Version.Id)}&mode=edit&popup=true";
                     var editReplyUrl = $"/buttermorph/payload-schema/designer?context={KnOwl.ControlPlane.WebUI.ButterMorph.KnOwlButterMorphContext.EditCommandVersionReply(Model.Version.Id)}&mode=edit&popup=true";
                     <button type="button"
-                            class="btn btn-primary"
+                            class="z-button z-button-primary"
                             data-buttermorph-url="@editRequestUrl"
                             data-buttermorph-title="Edit command request draft"
                             data-buttermorph-redirect-url="@Url.Page("/Contracts/Commands/Version", new { id = Model.Command.Id, versionId = Model.Version.Id })">
                         Edit request
                     </button>
                     <button type="button"
-                            class="btn btn-outline-secondary"
+                            class="z-button z-button-secondary"
                             data-buttermorph-url="@editReplyUrl"
                             data-buttermorph-title="Edit command reply draft"
                             data-buttermorph-redirect-url="@Url.Page("/Contracts/Commands/Version", new { id = Model.Command.Id, versionId = Model.Version.Id })">
@@ -80,19 +68,17 @@
 
     @if (Model.Command is not null && Model.Version is not null)
     {
-        <section class="od-panel">
+        <knowl-card>
             <div class="od-version-detail-head">
                 <div>
-                    <span class="@StatusClass(Model.Version.Status)">@StatusLabel(Model.Version.Status)</span>
+                    @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = StatusLabel(Model.Version.Status), Tone = Model.Version.Status.ToSharedBadgeTone() })
                     <h2 class="od-section-title mt-2 mb-1">Version @Model.Version.VersionNumber</h2>
                     <p class="od-item-meta mb-0">Created @Model.Version.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
                 </div>
-                <div class="dropdown">
-                    <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Actions</button>
-                    <ul class="dropdown-menu dropdown-menu-end">
+                <knowl-menu text="Actions">
                         @foreach (var target in Model.AllowedTargets)
                         {
-                            <li>
+
                                 <form method="post"
                                       asp-page-handler="Transition"
                                       class="od-inline-form"
@@ -103,25 +89,24 @@
                                     <input type="hidden" name="id" value="@Model.Command.Id" />
                                     <input type="hidden" name="versionId" value="@Model.Version.Id" />
                                     <input type="hidden" name="targetStatus" value="@target" />
-                                    <button type="submit" class="dropdown-item @(target is ContractVersionStatus.Abandoned or ContractVersionStatus.Archived ? "text-danger" : string.Empty)">@ActionLabel(target)</button>
+                                    <button type="submit" role="menuitem" class="z-menu-item @(target is ContractVersionStatus.Abandoned or ContractVersionStatus.Archived ? "text-danger" : string.Empty)">@ActionLabel(target)</button>
                                 </form>
-                            </li>
+
                         }
-                    </ul>
-                </div>
+                    </knowl-menu>
             </div>
             <div class="mt-3">
                 <span class="event-meta-label">Notes</span>
                 <p class="event-meta-value">@(string.IsNullOrWhiteSpace(Model.Version.Comment) ? "-" : Model.Version.Comment)</p>
             </div>
-        </section>
+        </knowl-card>
 
         <section class="schema-dual-panel contract-version-schema-board mt-3">
             <details open>
                 <summary>
                     <span>Request schema</span>
                     <button type="button"
-                            class="btn btn-outline-secondary btn-sm"
+                            class="z-button z-button-secondary z-button-sm"
                             data-buttermorph-url="@requestViewerUrl"
                             data-buttermorph-title="Command request schema">
                         View
@@ -135,7 +120,7 @@
                     @if (!string.IsNullOrWhiteSpace(Model.Version.ReplyPayloadSchemaJson))
                     {
                         <button type="button"
-                                class="btn btn-outline-secondary btn-sm"
+                                class="z-button z-button-secondary z-button-sm"
                                 data-buttermorph-url="@replyViewerUrl"
                                 data-buttermorph-title="Command reply schema">
                             View

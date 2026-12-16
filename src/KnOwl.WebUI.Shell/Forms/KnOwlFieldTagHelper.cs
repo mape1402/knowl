@@ -18,7 +18,7 @@ public sealed class KnOwlFieldTagHelper(IViewComponentHelper components, KnOwlFo
     [ViewContext, HtmlAttributeNotBound]
     public ViewContext ViewContext { get; set; } = default!;
     /// <summary>Gets or sets the field kind, inferred for booleans when omitted.</summary>
-    public KnOwlFormFieldKind? Kind { get; set; }
+    public KnOwlFormFieldKind Kind { get; set; } = KnOwlFormFieldKind.Auto;
     /// <summary>Gets or sets an existing script's DOM identifier.</summary>
     public string? Id { get; set; }
     /// <summary>Gets or sets the optional visible label.</summary>
@@ -37,6 +37,14 @@ public sealed class KnOwlFieldTagHelper(IViewComponentHelper components, KnOwlFo
     public int? MaximumLength { get; set; }
     /// <summary>Gets or sets the multiline row count.</summary>
     public int Rows { get; set; } = 4;
+    /// <summary>Gets or sets an existing numeric lower bound.</summary>
+    [HtmlAttributeName("min")]
+    public decimal? Minimum { get; set; }
+    /// <summary>Gets or sets an existing numeric upper bound.</summary>
+    [HtmlAttributeName("max")]
+    public decimal? Maximum { get; set; }
+    /// <summary>Gets or sets an existing numeric increment.</summary>
+    public decimal? Step { get; set; }
     /// <summary>Gets or sets existing server-provided choices.</summary>
     public IEnumerable<SelectListItem> Choices { get; set; } = [];
 
@@ -46,7 +54,8 @@ public sealed class KnOwlFieldTagHelper(IViewComponentHelper components, KnOwlFo
         var field = fields.Create(For, ViewContext.ViewData, new KnOwlFormFieldSettings
         {
             Kind = Kind, Id = Id, Label = Label, Description = Description, Placeholder = Placeholder,
-            ReadOnly = ReadOnly, Disabled = Disabled, MaximumLength = MaximumLength, Rows = Rows, Choices = Choices
+            ReadOnly = ReadOnly, Disabled = Disabled, MaximumLength = MaximumLength, Rows = Rows, Choices = Choices,
+            Minimum = Minimum, Maximum = Maximum, Step = Step
         });
         if (components is IViewContextAware contextual) contextual.Contextualize(ViewContext);
         var componentName = field switch

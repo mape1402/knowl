@@ -31,6 +31,16 @@ ol.knowl-content-list { list-style: decimal; }
 .knowl-catalog-item a:focus-visible, .knowl-catalog-open:focus-visible { outline: 2px solid var(--z-primary); outline-offset: 3px; }
 .knowl-menu-divider { margin: .3rem 0; border: 0; border-top: 1px solid var(--z-border); opacity: 1; }
 .knowl-catalog-item .z-menu-item { text-decoration: none; }
+.knowl-shared-surface { min-width: 0; margin-block: 1rem; }
+.knowl-shared-surface .z-component-card-body { min-width: 0; }
+.knowl-surface-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--z-border); }
+.knowl-surface-header h1, .knowl-surface-header h2 { margin: 0; color: var(--z-text); font-size: 1.2rem; }
+.knowl-shared-surface .validation-summary-valid { display: none; }
+.knowl-shared-surface .validation-summary-errors { margin-bottom: 1rem; }
+.knowl-shared-surface .event-editor-actions { margin: 1.25rem 0 0; padding: 1rem 0 0; background: transparent; }
+.knowl-shared-surface .od-item-title a { color: var(--z-text); text-decoration: none; }
+.knowl-shared-surface[data-open-url] { cursor: pointer; }
+.knowl-shared-surface .od-item-title a:focus-visible { outline: 2px solid var(--z-primary); outline-offset: 3px; }
 @media (max-width: 600px) {
     .knowl-catalog-header { flex-direction: column; }
     .knowl-catalog-search-form .z-form-field { flex-basis: 100%; }

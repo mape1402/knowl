@@ -1,5 +1,9 @@
 @model KnOwl.ControlPlane.WebUI.Presentation.KnOwlCatalogSearchOptions
 <form method="get" class="knowl-catalog-search-form">
+    @foreach (var hidden in Model.HiddenValues ?? new Dictionary<string, string>())
+    {
+        <input type="hidden" name="@hidden.Key" value="@hidden.Value" />
+    }
     @await Component.InvokeAsync("ZoorceTextInput", new Zoorce.Web.UI.Forms.ZoorceTextInputOptions
     { Id = Model.Id, Name = "search", Label = Model.Label, Value = Model.Value, Placeholder = Model.Placeholder })
     <button type="submit" class="z-button z-button-secondary">Search</button>

@@ -23,6 +23,12 @@ public sealed record KnOwlFormFieldSettings
     public int? MaximumLength { get; init; }
     /// <summary>Gets the visible multiline row count.</summary>
     public int Rows { get; init; } = 4;
+    /// <summary>Gets an existing numeric lower bound.</summary>
+    public decimal? Minimum { get; init; }
+    /// <summary>Gets an existing numeric upper bound.</summary>
+    public decimal? Maximum { get; init; }
+    /// <summary>Gets an existing numeric increment.</summary>
+    public decimal? Step { get; init; }
     /// <summary>Gets existing server-provided selection options.</summary>
     public IEnumerable<SelectListItem> Choices { get; init; } = [];
 }

@@ -5,41 +5,38 @@
 }
 
 <section class="dashboard-section">
-    <div class="platform-card event-editor">
-        <div class="platform-card-header">
-            <span>Edit custom type</span>
-            <a class="btn btn-secondary btn-sm" asp-page="/Contracts/Types/View" asp-route-id="@Model.Id">
+    <knowl-card class="event-editor">
+        <div class="knowl-surface-header">
+            <h1>Edit custom type</h1>
+            <a class="z-button z-button-secondary z-button-sm" asp-page="/Contracts/Types/View" asp-route-id="@Model.Id">
                 <i class="bi bi-arrow-left"></i> Back
             </a>
         </div>
 
         <form method="post">
-            <div asp-validation-summary="ModelOnly" class="knowl-message-box knowl-message-danger"></div>
-            <input asp-for="Id" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="z-message z-message-danger"></div>
+            <knowl-field asp-for="Id" kind="Hidden" />
 
             <div class="row g-3 mb-3">
                 <div class="col-md-5">
-                    <label asp-for="Input.Name" class="form-label"></label>
-                    <input asp-for="Input.Name" class="form-control" />
-                    <span asp-validation-for="Input.Name" class="text-danger"></span>
+                    <knowl-field asp-for="Input.Name" />
+
                 </div>
                 <div class="col-md-5">
-                    <label asp-for="Input.Description" class="form-label"></label>
-                    <input asp-for="Input.Description" class="form-control" />
+                    <knowl-field asp-for="Input.Description" />
                 </div>
                 <div class="col-md-2 d-flex align-items-end">
                     <div class="form-check mb-2">
-                        <input asp-for="Input.IsActive" class="form-check-input" />
-                        <label asp-for="Input.IsActive" class="form-check-label"></label>
-                    </div>
+                        <knowl-field asp-for="Input.IsActive" />
+                        </div>
                 </div>
             </div>
 
             <div class="event-editor-actions mt-3">
-                <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Save changes</button>
+                <button type="submit" class="z-button z-button-primary"><i class="bi bi-save"></i> Save changes</button>
             </div>
         </form>
-    </div>
+    </knowl-card>
 </section>
 
 @section Scripts {

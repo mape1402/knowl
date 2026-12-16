@@ -15,8 +15,10 @@ public sealed class KnOwlFormFieldFactory
         ArgumentNullException.ThrowIfNull(viewData);
         ArgumentNullException.ThrowIfNull(settings);
         var name = viewData.TemplateInfo.GetFullHtmlFieldName(expression.Name);
-        var kind = settings.Kind ?? (expression.Metadata.ModelType == typeof(bool) || expression.Metadata.ModelType == typeof(bool?)
-            ? KnOwlFormFieldKind.Checkbox : KnOwlFormFieldKind.Text);
+        var kind = settings.Kind is null or KnOwlFormFieldKind.Auto
+            ? expression.Metadata.ModelType == typeof(bool) || expression.Metadata.ModelType == typeof(bool?)
+                ? KnOwlFormFieldKind.Checkbox : KnOwlFormFieldKind.Text
+            : settings.Kind.Value;
         var choices = settings.Choices.ToArray();
         var value = Convert.ToString(expression.Model, CultureInfo.InvariantCulture);
         if (expression.Model is null && kind == KnOwlFormFieldKind.Select)
@@ -37,7 +39,7 @@ public sealed class KnOwlFormFieldFactory
                 Choices = choices.Select(choice => new ZoorceFormChoice(choice.Value ?? choice.Text, choice.Text,
                     Disabled: choice.Disabled, Group: choice.Group?.Name)).ToArray()
             },
-            KnOwlFormFieldKind.Number => new ZoorceNumericInputOptions(),
+            KnOwlFormFieldKind.Number => new ZoorceNumericInputOptions { Minimum = settings.Minimum, Maximum = settings.Maximum, Step = settings.Step },
             _ => new ZoorceTextInputOptions { MaximumLength = settings.MaximumLength }
         };
         return field with

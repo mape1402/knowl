@@ -6,10 +6,10 @@
 }
 
 <section class="dashboard-section">
-    <div class="platform-card event-editor">
-        <div class="platform-card-header">
-            <span>New custom field</span>
-            <a class="btn btn-secondary btn-sm" asp-page="/Contracts/MetadataFields/Index">
+    <knowl-card class="event-editor">
+        <div class="knowl-surface-header">
+            <h1>New custom field</h1>
+            <a class="z-button z-button-secondary z-button-sm" asp-page="/Contracts/MetadataFields/Index">
                 <i class="bi bi-arrow-left"></i> Back
             </a>
         </div>
@@ -20,14 +20,14 @@
 
         <div class="event-editor-actions mt-3">
             <button type="button"
-                    class="btn btn-primary"
+                    class="z-button z-button-primary"
                     data-buttermorph-url="@designerUrl"
                     data-buttermorph-title="New custom field"
                     data-buttermorph-redirect-url="@Url.Page("/Contracts/MetadataFields/Index")">
-                <i class="bi bi-box-arrow-up-right"></i> Abrir ButterMorph
+                <i class="bi bi-box-arrow-up-right"></i> Open designer
             </button>
         </div>
-    </div>
+    </knowl-card>
 </section>
 
 @section Scripts {
