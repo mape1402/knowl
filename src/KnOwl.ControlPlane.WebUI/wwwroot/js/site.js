@@ -6,6 +6,7 @@
     const STORAGE_KEY = 'sidebarCollapsed';
     const shell = document.querySelector('.z-app-shell, .app-shell');
     const toggle = document.getElementById('sidebar-toggle');
+    if (!shell || !toggle) return;
 
     // Restore persisted state immediately to avoid flash
     if (localStorage.getItem(STORAGE_KEY) === '1') {
@@ -15,7 +16,7 @@
     toggle?.addEventListener('click', () => {
         shell?.classList.toggle('sidebar-collapsed');
         const isCollapsed = shell?.classList.contains('sidebar-collapsed');
-        localStorage.setItem(STORAGE_KEY, isCollapsed ? '1' : '0');
+        try { localStorage.setItem(STORAGE_KEY, isCollapsed ? '1' : '0'); } catch { /* Browser storage is optional. */ }
     });
 }());
 

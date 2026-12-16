@@ -1,7 +1,7 @@
 # Shared UI composition
 
 EC-14 introduces `KnOwl.WebUI.Shell`, a UI-only Razor library referencing the
-verified local Zoorce package set `1.4.1-ec5.2`. Control Plane and Runtime WebUI
+verified local Zoorce package set `1.4.1-ec5.3` (including the storage-denied theme fix). Control Plane and Runtime WebUI
 reference this module; headless domain/application/API/storage projects do not.
 All three KnOwl UI integration projects retain net9.0/net10.0.
 
