@@ -29,6 +29,7 @@
     <Project Path="samples/KnOwl.RuntimeHost.Sample/KnOwl.RuntimeHost.Sample.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/KnOwl.ReviewProviderChecks/KnOwl.ReviewProviderChecks.csproj" />
     <Project Path="tests/KnOwl.Tests/KnOwl.Tests.csproj" />
   </Folder>
 </Solution>
