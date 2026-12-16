@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using KnOwl.WebUI.Shell;
 
 namespace KnOwl.Documentation.WebUI;
 
@@ -11,5 +12,5 @@ public static class ServiceCollectionExtensions
     /// Adds the Documentation Web UI module.
     /// </summary>
     public static IServiceCollection AddKnOwlDocumentationWebUI(this IServiceCollection services)
-        => services;
+        => services.AddKnOwlWebUIShell();
 }

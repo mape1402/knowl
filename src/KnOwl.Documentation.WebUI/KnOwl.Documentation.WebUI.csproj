@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\KnOwl.Documentation.Application\KnOwl.Documentation.Application.csproj" />
+    <ProjectReference Include="..\KnOwl.WebUI.Shell\KnOwl.WebUI.Shell.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

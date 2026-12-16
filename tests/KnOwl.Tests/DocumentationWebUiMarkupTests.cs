@@ -65,8 +65,8 @@ public sealed class DocumentationWebUiMarkupTests
     {
         var markup = File.ReadAllText(Path.Combine(GetDocumentationPagesPath(), "Topic.cshtml"));
 
-        Assert.Contains("aria-label=\"Page actions\"", markup);
-        Assert.Contains("dropdown-menu dropdown-menu-end", markup);
+        Assert.Contains("<knowl-menu text=\"Page actions\"", markup);
+        Assert.Contains("role=\"menuitem\"", markup);
         Assert.Contains("asp-page=\"/Documentation/Page\"", markup);
         Assert.Contains(">Versions<", markup);
     }
