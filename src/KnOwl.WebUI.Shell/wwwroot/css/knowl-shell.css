@@ -41,6 +41,14 @@ ol.knowl-content-list { list-style: decimal; }
 .knowl-shared-surface .od-item-title a { color: var(--z-text); text-decoration: none; }
 .knowl-shared-surface[data-open-url] { cursor: pointer; }
 .knowl-shared-surface .od-item-title a:focus-visible { outline: 2px solid var(--z-primary); outline-offset: 3px; }
+.od-grid > .knowl-shared-surface, .release-board > .knowl-shared-surface { margin: 0; }
+.knowl-linked-card { display: block; min-width: 0; color: var(--z-text); text-decoration: none; }
+.knowl-linked-card > .knowl-shared-surface { height: 100%; margin: 0; }
+.knowl-linked-card .z-component-card, .od-grid > .knowl-shared-surface > .z-component-card { height: 100%; }
+.knowl-linked-card:focus-visible { outline: 2px solid var(--z-primary); outline-offset: 3px; border-radius: 1rem; }
+.knowl-shared-surface.release-card, .knowl-shared-surface.release-artifact-card,
+.knowl-shared-surface.release-target-card { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.knowl-shared-surface .z-menu-item { text-decoration: none; }
 @media (max-width: 600px) {
     .knowl-catalog-header { flex-direction: column; }
     .knowl-catalog-search-form .z-form-field { flex-basis: 100%; }

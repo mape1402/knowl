@@ -11,6 +11,9 @@
     {
         @await Component.InvokeAsync("ZoorceButton", new Zoorce.Web.UI.Foundation.Components.ZoorceButtonOptions
         { Text = "Clear", Href = Model.ClearUrl, Tone = "secondary" })
-        <span class="knowl-catalog-count" role="status">@Model.Count of @Model.Total</span>
+        @if (Model.ShowCount)
+        {
+            <span class="knowl-catalog-count" role="status">@Model.Count of @Model.Total</span>
+        }
     }
 </form>
