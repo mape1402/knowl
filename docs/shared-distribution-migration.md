@@ -38,5 +38,17 @@ closed. Immutable local package revision `1.4.1-ec5.7` contains the correction.
 Interactive and error-path qualification is recorded separately under EC-36;
 manual QA remains required before acceptance.
 
+EC-36 qualification passed 203 combined route, page-model, distribution-security,
+release, delivery and connection-wizard tests on net9.0. Net10.0 passed 148
+distribution tests followed by 102 route/wizard cases after restoring the two
+script-owned status targets. Delivery coverage includes downstream failures,
+invalid credentials, disabled nodes and Hybrid fallback. Thirteen KnOwl and 27
+shared JavaScript cases passed. Actual browser checks on shared dev Athena covered
+environment creation/edit/cancel, disabled Pull-node persistence, policy progression,
+credential prerequisite errors, node details, release empty state, confirmation
+cancel/Escape, keyboard containment and visible light/dark feedback. Qualification
+console errors were empty. Evidence is retained in the feature's distribution-tests
+folder; narrow-screen qualification is still tracked separately under EC-28/53.
+
 No schema or infrastructure change is required. Rollback restores the prior UI
 package while retaining the same stored contracts, artifacts and release handlers.

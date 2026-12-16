@@ -40,6 +40,77 @@ namespace KnOwl.Tests;
 public sealed class WebUiRouteRenderingCoverageTests
 {
     [Theory]
+    [InlineData("RuntimeEnvironments", "environmentModal")]
+    [InlineData("RuntimeNodes", "runtimeWizardModal")]
+    [InlineData("ContractArtifacts", "artifactDetailModal")]
+    [InlineData("ContractReleases", "releaseModal")]
+    public async Task Distribution_dialogs_render_shared_accessible_surfaces_and_native_forms(string page, string dialog)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var html = await fixture.Client.GetStringAsync($"/Contracts/{page}");
+        Assert.Contains($"id=\"{dialog}\"", html);
+        Assert.Contains("data-z-component-dialog", html);
+        Assert.Contains($"aria-labelledby=\"{dialog}-title\"", html);
+        Assert.Contains("data-z-dialog-close", html);
+        if (page != "ContractArtifacts") Assert.Contains("name=\"__RequestVerificationToken\"", html);
+        Assert.DoesNotContain("bootstrap.Modal", html);
+        Assert.DoesNotContain("<knowl-dialog", html);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Environment_dialog_keeps_nested_binding_and_invalid_attempted_values(bool valid)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        const string url = "/Contracts/RuntimeEnvironments";
+        using var page = await fixture.Client.GetAsync(url);
+        var html = await page.Content.ReadAsStringAsync();
+        var token = Regex.Match(html, "<input(?=[^>]*name=\"__RequestVerificationToken\")[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        Assert.NotEmpty(token);
+        var cookie = page.Headers.GetValues("Set-Cookie").Single(value => value.StartsWith(".AspNetCore.Antiforgery.", StringComparison.Ordinal)).Split(';')[0];
+        using var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.TryAddWithoutValidation("Cookie", cookie);
+        request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Input.Name"] = valid ? "EC36 Test" : "", ["Input.Code"] = "ec36-test",
+            ["Input.IsEnabled"] = "false", ["Input.Description"] = "Attempted environment",
+            ["__RequestVerificationToken"] = WebUtility.HtmlDecode(token)
+        });
+        using var response = await fixture.Client.SendAsync(request);
+        if (valid)
+        {
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            var saved = Assert.Single(fixture.State.Environments, x => x.Code == "ec36-test");
+            Assert.Equal("EC36 Test", saved.Name);
+            Assert.False(saved.IsEnabled);
+            Assert.Equal("Attempted environment", saved.Description);
+        }
+        else
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            html = await response.Content.ReadAsStringAsync();
+            Assert.Contains("name=\"Input.Name\" value=\"\"", html);
+            Assert.Contains("value=\"ec36-test\"", html);
+            Assert.Contains("Attempted environment", html);
+            Assert.Contains("aria-invalid=\"true\"", html);
+            Assert.Contains("if (true) modal.open();", html);
+            Assert.DoesNotContain(fixture.State.Environments, x => x.Code == "ec36-test");
+        }
+    }
+
+    [Fact]
+    public async Task Node_wizard_retains_script_targets_inside_shared_status_badges()
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var html = await fixture.Client.GetStringAsync("/Contracts/RuntimeNodes");
+        foreach (var id in new[] { "runtimeCredentialStatus", "runtimeInboundCredentialStatus" })
+        {
+            Assert.Matches($"id=\"{id}\"><span class=\"z-badge", html);
+        }
+    }
+
+    [Theory]
     [InlineData("RuntimeEnvironments", "No environments match the current search.")]
     [InlineData("RuntimeNodes", "No runtime nodes match the current search.")]
     [InlineData("ContractArtifacts", "No artifact groups match the current search.")]
@@ -855,7 +926,11 @@ public sealed class WebUiRouteRenderingCoverageTests
         Task<IReadOnlyList<RuntimeEnvironment>> IRuntimeEnvironmentRepository.GetAll(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<RuntimeEnvironment>>(Environments);
         Task<IReadOnlyList<RuntimeEnvironment>> IRuntimeEnvironmentRepository.GetEnabled(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<RuntimeEnvironment>>(Environments.Where(x => x.IsEnabled).ToArray());
         Task<RuntimeEnvironment?> IRuntimeEnvironmentRepository.GetById(Guid id, CancellationToken cancellationToken) => Task.FromResult(Environments.FirstOrDefault(x => x.Id == id));
-        Task IRuntimeEnvironmentRepository.Create(RuntimeEnvironment environment, CancellationToken cancellationToken) => Task.CompletedTask;
+        Task IRuntimeEnvironmentRepository.Create(RuntimeEnvironment environment, CancellationToken cancellationToken)
+        {
+            Environments.Add(environment);
+            return Task.CompletedTask;
+        }
         Task IRuntimeEnvironmentRepository.Update(RuntimeEnvironment environment, CancellationToken cancellationToken) => Task.CompletedTask;
 
         Task<IReadOnlyList<RuntimeNode>> IRuntimeNodeRepository.GetAll(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<RuntimeNode>>(RuntimeNodes);
