@@ -37,41 +37,10 @@
             <div class="od-grid">
                 @foreach (var item in Model.Events)
                 {
-                    <article class="od-item-card"
+                    <div class="knowl-catalog-item"
                              data-open-url="@Url.Page("/Contracts/Events/View", new { id = item.Id })">
-                        <div class="od-item-top">
-                            <div>
-                                <h2 class="od-item-title">@item.Name</h2>
-                            </div>
-                            <div class="d-flex align-items-start gap-2">
-                                <span class="od-status @(item.IsActive ? "od-status-active" : "od-status-inactive")">@(item.IsActive ? "Active" : "Inactive")</span>
-                                <div class="dropdown">
-                                    <button class="od-kebab" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Event actions">&#8942;</button>
-                                    <ul class="dropdown-menu dropdown-menu-end">
-                                        <li>
-                                            <a class="dropdown-item" asp-page="/Contracts/Events/View" asp-route-id="@item.Id">Open</a>
-                                        </li>
-                                        <li>
-                                            <a class="dropdown-item" asp-page="/Contracts/Events/Edit" asp-route-id="@item.Id">Edit</a>
-                                        </li>
-                                        @if (item.IsActive)
-                                        {
-                                            <li><hr class="dropdown-divider" /></li>
-                                            <li>
-                                                <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" class="od-inline-form" onsubmit="return confirm('Deactivate this event? Existing versions and artifacts will be preserved.');">
-                                                    <button type="submit" class="dropdown-item text-danger">Deactivate</button>
-                                                </form>
-                                            </li>
-                                        }
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-                        <p class="od-item-description">@(string.IsNullOrWhiteSpace(item.Description) ? "No description." : item.Description)</p>
-                        <div class="od-card-footer">
-                            <span class="od-card-date">Created @item.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</span>
-                        </div>
-                    </article>
+@await Component.InvokeAsync("ZoorceCard", new ZoorceCardOptions { Id = "events-" + item.Id, Body = await Html.PartialAsync("_CatalogItem", item) })
+</div>
                 }
             </div>
             </section>

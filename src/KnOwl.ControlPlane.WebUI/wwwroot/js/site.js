@@ -24,7 +24,7 @@
 (function () {
     document.querySelectorAll('[data-open-url]').forEach(card => {
         card.addEventListener('click', event => {
-            if (event.target.closest('a, button, input, textarea, select, label, form, .dropdown, .dropdown-menu')) {
+            if (event.target.closest('a, button, input, textarea, select, label, form, .dropdown, .dropdown-menu, .z-dropdown-menu')) {
                 return;
             }
 
