@@ -7,15 +7,18 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Events;
 
+/// <summary>Displays contract version content and its guarded review entry points.</summary>
 public class VersionModel(
     IEventInteractionService events,
     IContractVersionPromotionService promotion,
-    IContractArtifactBuilder artifactBuilder) : PageModel
+    IContractArtifactBuilder artifactBuilder, IContractReviewService? reviews = null) : PageModel
 {
     public EventDefinition? Event { get; private set; }
     public EventVersion? Version { get; private set; }
     public string FormattedPayloadSchemaJson { get; private set; } = "{}";
     public IReadOnlyCollection<ContractVersionStatus> AllowedTargets { get; private set; } = [];
+
+    public IReadOnlyList<ContractReviewSummary> ReviewHistory { get; private set; } = [];
 
     [TempData]
     public string? StatusMessage { get; set; }
@@ -49,6 +52,21 @@ public class VersionModel(
         return RedirectToPage(new { id, versionId });
     }
 
+    public async Task<IActionResult> OnPostRequestReviewAsync(Guid id, Guid versionId, ContractReviewOperation operation, CancellationToken cancellationToken)
+    {
+        var loaded = await Load(id, versionId, cancellationToken);
+        if (loaded is not null) return loaded;
+        if (reviews is null) throw new InvalidOperationException("Contract Reviews is not registered.");
+        if (Version!.ActiveReviewId is { } active) return RedirectToPage("/Contracts/Reviews/Details", new { id = active });
+        try
+        {
+            var review = await reviews.Request(KnOwl.Contracts.Artifacts.ContractArtifactType.Event, versionId, operation,
+                User.Identity?.Name ?? "Unauthenticated local user", cancellationToken);
+            return RedirectToPage("/Contracts/Reviews/Details", new { id = review.Id });
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException) { StatusMessage = ex.Message; }
+        return RedirectToPage(new { id, versionId });
+    }
     private async Task<IActionResult?> Load(Guid id, Guid versionId, CancellationToken cancellationToken)
     {
         Event = await events.GetById(id, includeVersions: true, cancellationToken);
@@ -65,6 +83,7 @@ public class VersionModel(
 
         FormattedPayloadSchemaJson = FormatJson(Version.PayloadSchemaJson);
         AllowedTargets = promotion.GetAllowedTargets(Version.Status);
+        if (reviews is not null) ReviewHistory = (await reviews.Query(new(Kind: KnOwl.Contracts.Artifacts.ContractArtifactType.Event, VersionId: versionId, PageSize: 5), cancellationToken)).Items;
         return null;
     }
 

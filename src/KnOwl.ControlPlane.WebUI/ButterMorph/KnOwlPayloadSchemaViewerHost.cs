@@ -13,12 +13,24 @@ using global::ButterMorph.Web.Razor;
 public sealed class KnOwlPayloadSchemaViewerHost(
     IEventInteractionService events,
     ICommandInteractionService commands,
-    IContractArtifactRepository artifacts) : IButterMorphPayloadSchemaViewerHost
+    IContractArtifactRepository artifacts,
+    IContractReviewService? reviews = null) : IButterMorphPayloadSchemaViewerHost
 {
     /// <inheritdoc />
     public async Task<ButterMorphPayloadSchemaViewerLoadResult> Load(ButterMorphPayloadSchemaViewerLoadRequest request)
     {
         var contextKey = request.ContextKey ?? string.Empty;
+        if (contextKey.StartsWith("review:view:", StringComparison.OrdinalIgnoreCase))
+        {
+            var parts = contextKey["review:view:".Length..].Split(':', 2);
+            if (parts.Length != 2 || !Guid.TryParse(parts[1], out var reviewId) || reviews is null)
+                return CreateResult(null, "Review context was not recognized.");
+            var review = await reviews.Get(reviewId);
+            if (review is null) return CreateResult(null, "Review snapshot was not found.");
+            if (review.Kind == ContractArtifactType.Event) return CreateResult(review.PayloadSchemaJson, "Review payload was not found.");
+            var payload = CommandArtifactPayloadDocument.Read(review.PayloadSchemaJson);
+            return CreateResult(parts[0] == "reply" ? payload.ReplyPayloadSchemaJson : payload.RequestPayloadSchemaJson, "This Command has no reply schema.");
+        }
         if (KnOwlButterMorphContext.TryReadGuid(contextKey, "event-version:view:", out var eventVersionId))
         {
             return CreateResult((await events.GetVersionById(eventVersionId))?.PayloadSchemaJson, "Event schema was not found.");

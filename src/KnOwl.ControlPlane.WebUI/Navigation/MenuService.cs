@@ -22,7 +22,8 @@ public class MenuService : IMenuService
                  .Add("Type Bundles", "/contracts/typebundles", "collection")
                  .Add("Type Mappings", "/contracts/typemappings", "braces-asterisk")
                  .Add("Events", "/contracts/events", "broadcast")
-                 .Add("Commands", "/contracts/commands", "terminal");
+                 .Add("Commands", "/contracts/commands", "terminal")
+                 .Add("Reviews", "/contracts/reviews", "clipboard-check");
         Items.Add(contracts);
 
         var distribution = new MenuItem { Text = "Distribution", Icon = "diagram-3" };

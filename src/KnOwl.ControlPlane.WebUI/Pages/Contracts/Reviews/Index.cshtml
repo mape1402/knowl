@@ -1,0 +1,41 @@
+@page
+@model KnOwl.ControlPlane.WebUI.Pages.Contracts.Reviews.IndexModel
+@using KnOwl.ControlPlane.Design.Core
+@using KnOwl.Contracts.Artifacts
+@{ ViewData["Title"] = "Reviews"; }
+<section class="dashboard-section">
+    <div class="knowl-page-heading"><div><h1 class="od-page-title">Reviews</h1><p class="od-page-subtitle">Inspect submitted contracts, record decisions and explicitly apply approved changes.</p></div></div>
+    <knowl-card>
+        <form method="get" class="knowl-review-filters">
+            <knowl-field asp-for="Search" label="Search reviews" placeholder="Name, key, version or requester" />
+            <knowl-field asp-for="Kind" label="Contract" kind="Select" choices="@(new[] { new SelectListItem("All", ""), new SelectListItem("Event", "Event"), new SelectListItem("Command", "Command") })" />
+            <knowl-field asp-for="Operation" kind="Select" choices="@(new[] { new SelectListItem("All", "") }.Concat(Html.GetEnumSelectList<ContractReviewOperation>()))" />
+            <knowl-field asp-for="Decision" kind="Select" choices="@(new[] { new SelectListItem("All", "") }.Concat(Html.GetEnumSelectList<ContractReviewDecision>()))" />
+            <knowl-field asp-for="Application" kind="Select" choices="@(new[] { new SelectListItem("All", "") }.Concat(Html.GetEnumSelectList<ContractReviewApplication>()))" />
+            <input type="hidden" asp-for="VersionId" />
+            <button class="z-button z-button-primary" type="submit">Search</button>
+            <a class="z-button z-button-secondary" asp-page="Index">Clear</a>
+        </form>
+    </knowl-card>
+    <p role="status" class="mt-3">@Model.Results.Total review(s) · Page @Model.Results.Page</p>
+    @if (Model.Results.Items.Count == 0)
+    { <knowl-card><p>No matching reviews. Request a review from an Event or Command version.</p></knowl-card> }
+    <div class="od-grid">
+        @foreach (var review in Model.Results.Items)
+        {
+            <knowl-card>
+                <h2 class="od-section-title"><a asp-page="Details" asp-route-id="@review.Id">@review.Name @review.VersionNumber</a></h2>
+                <p>@review.Kind · @review.ContractKey · @review.Operation</p>
+                <p>Decision: <strong>@review.Decision</strong> · Application: <strong>@review.Application</strong></p>
+                <p class="od-item-meta">Requested by @review.RequestedBy · @review.RequestedAtUtc.ToString("u")</p>
+            </knowl-card>
+        }
+    </div>
+    <nav aria-label="Review pages" class="d-flex gap-2 mt-3">
+        @foreach (var number in new[] { Model.Results.Page - 1, Model.Results.Page + 1 })
+        {
+            if (number < 1 || (number - 1) * Model.Results.PageSize >= Model.Results.Total) { continue; }
+            <a class="z-button z-button-secondary" asp-page="Index" asp-route-pageNumber="@number" asp-route-search="@Model.Search" asp-route-kind="@Model.Kind" asp-route-decision="@Model.Decision" asp-route-application="@Model.Application" asp-route-operation="@Model.Operation" asp-route-versionId="@Model.VersionId">@(number < Model.Results.Page ? "Previous" : "Next")</a>
+        }
+    </nav>
+</section>

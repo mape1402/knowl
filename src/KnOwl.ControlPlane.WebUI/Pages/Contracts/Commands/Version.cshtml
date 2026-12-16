@@ -68,6 +68,7 @@
 
     @if (Model.Command is not null && Model.Version is not null)
     {
+        @await Html.PartialAsync("_ContractReviewVersion", new KnOwl.ControlPlane.WebUI.ContractReviewVersionOptions(KnOwl.Contracts.Artifacts.ContractArtifactType.Command, Model.Command.Id, Model.Version.Id, Model.Version.Status, Model.Version.ActiveReviewId, Model.ReviewHistory))
         <knowl-card>
             <div class="od-version-detail-head">
                 <div>
