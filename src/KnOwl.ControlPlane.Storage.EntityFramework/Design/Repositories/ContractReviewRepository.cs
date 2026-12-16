@@ -51,7 +51,10 @@ public sealed class ContractReviewRepository(KnOwlDbContext db) : IContractRevie
         var size = Math.Clamp(query.PageSize, 1, 100);
         var page = Math.Clamp(query.Page, 1, Math.Max(1, (int)Math.Ceiling(count / (double)size)));
         var items = await source.OrderByDescending(x => x.RequestedAtUtc).ThenBy(x => x.Id)
-            .Skip((page - 1) * size).Take(size).ToListAsync(cancellationToken);
+            .Skip((page - 1) * size).Take(size)
+            .Select(x => new ContractReviewSummary(x.Id, x.Kind, x.DefinitionId, x.VersionId, x.ContractKey, x.Name,
+                x.VersionNumber, x.Operation, x.Decision, x.Application, x.RequestedBy, x.RequestedAtUtc, x.ResultArtifactId))
+            .ToListAsync(cancellationToken);
         return new(items, count, page, size);
     }
 
@@ -60,6 +63,8 @@ public sealed class ContractReviewRepository(KnOwlDbContext db) : IContractRevie
     {
         try
         {
+            if (db.Database.AutoTransactionBehavior == AutoTransactionBehavior.Never)
+                throw new InvalidOperationException("Contract Reviews requires transactional storage; automatic transactions cannot be disabled.");
             var fresh = await GetSource(source.Kind, source.VersionId, cancellationToken)
                 ?? throw new InvalidOperationException("The source version is unavailable.");
             if (fresh != source) throw new InvalidOperationException("The source changed. Reload before acting.");
@@ -123,10 +128,11 @@ public sealed class ContractReviewRepository(KnOwlDbContext db) : IContractRevie
             db.ChangeTracker.Clear();
             throw new InvalidOperationException("A competing change completed first. Reload the version and review.", ex);
         }
-        catch
+        catch (Exception ex)
         {
             db.ChangeTracker.Clear();
-            throw;
+            if (ex is InvalidOperationException or KeyNotFoundException or OperationCanceledException) throw;
+            throw new InvalidOperationException("The atomic review change could not be confirmed. Reload the review and artifact before retrying.", ex);
         }
     }
 

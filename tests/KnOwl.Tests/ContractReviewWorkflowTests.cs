@@ -91,6 +91,30 @@ public sealed class ContractReviewWorkflowTests
     }
 
     [Fact]
+    public async Task RequestRefusesDisabledTransactionsBeforeChangingStoredState()
+    {
+        using var host = CreateHost(); var id = await Seed(host);
+        using var scope = host.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+        db.Database.AutoTransactionBehavior = AutoTransactionBehavior.Never;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => scope.ServiceProvider.GetRequiredService<IContractReviewService>()
+            .Request(ContractArtifactType.Event, id, ContractReviewOperation.Publish, "author"));
+        Assert.Empty(db.ContractReviews); Assert.Equal(ContractVersionStatus.Draft, (await db.EventVersions.FindAsync(id))!.Status);
+    }
+
+    [Fact]
+    public async Task TamperedSubmittedSnapshotCannotBeApproved()
+    {
+        using var host = CreateHost(); var review = await Request(host, await Seed(host));
+        using (var scope = host.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+            var stored = (await db.ContractReviews.FindAsync(review.Id))!;
+            stored.Description = "Changed outside the workflow"; await db.SaveChangesAsync();
+        }
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Act(host, review, "approve"));
+    }
+
+    [Fact]
     public async Task ApplyPublishesExactSnapshotAndAssignedVersion()
     {
         using var host = CreateHost(); var review = await Act(host, await Request(host, await Seed(host)), "approve");

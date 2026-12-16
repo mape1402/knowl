@@ -20,6 +20,10 @@ for (const name of ['EventVersions','CommandVersions']) {
 }
 athena.ContractReviews.createIndex({Kind:1,VersionId:1,RequestedAtUtc:-1});
 athena.ContractReviews.createIndex({Application:1,Decision:1,RequestedAtUtc:-1});
+athena.ContractArtifacts.createIndex({ArtifactType:1,VersionId:1},{unique:true,name:'UX_Artifact_Source'});
+athena.ContractArtifacts.createIndex({ArtifactType:1,ContractKey:1,VersionNumber:1},{unique:true,name:'UX_Artifact_Identity'});
+athena.EventVersions.createIndex({EventDefinitionId:1,VersionNumber:1},{unique:true,name:'UX_Event_Version'});
+athena.CommandVersions.createIndex({CommandDefinitionId:1,VersionNumber:1},{unique:true,name:'UX_Command_Version'});
 print('Prepared Athena review collections and missing concurrency fields; lifecycle values and history preserved.');
 '@
 $script.Replace('ENV', $Environment) | & docker exec -i "elys-$Environment-mongodb" mongosh --quiet --norc --file /dev/stdin
