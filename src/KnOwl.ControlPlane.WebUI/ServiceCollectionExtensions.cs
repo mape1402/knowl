@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using KnOwl.WebUI.Shell;
 using Zoorce.Web.UI.Abstractions.Navigation;
 using Zoorce.Web.UI.Layout;
+using ButterMorph.Web.Razor;
 
 namespace KnOwl.ControlPlane.WebUI;
 
@@ -37,6 +38,10 @@ public static class ServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IConfigureOptions<ZoorceShellOptions>, KnOwlControlPlaneShellConfiguration>());
         services.AddKnOwlWebUIShell();
         services.AddKnOwlButterMorphDesigner(themeOptions);
+        services.TryAddSingleton<KnOwlButterMorphThemeMapper>();
+        services.AddOptions<ButterMorphRazorDesignerOptions>()
+            .Configure<IOptions<ZoorceShellOptions>, KnOwlButterMorphThemeMapper>(
+                (options, shell, mapper) => mapper.Apply(shell.Value, options.Theme));
         return services;
     }
 
