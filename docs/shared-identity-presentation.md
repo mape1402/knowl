@@ -17,11 +17,11 @@ through the existing WolfAuth endpoints; the shared view only presents their
 configured challenge destination. Its standalone layout uses shared theme/assets
 without rendering the application navigation.
 
-The focused net10.0 run passed 36 tests: actual Razor login output, registration
+The focused net9.0 and net10.0 runs each passed 36 tests: actual Razor login output, registration
 orders, custom renderer/endpoint, disabled/headless options, configured paths and
 parameters, PathBase assets, local-return fallback, existing auth handlers and
 Control Plane/Runtime route/account rendering. Evidence is retained in the
-feature's `artifacts/identity-tests/identity-net10-final.trx`. An additional browser
+feature's `artifacts/identity-tests/identity-net10-final.trx` and `identity-net9.trx`. An additional browser
 harness built successfully, but automatic approval review rejected its launch
 with only `blocked by policy`; it was not started. The actual existing development
 host and integrated TestServer remain available for subsequent qualification.
