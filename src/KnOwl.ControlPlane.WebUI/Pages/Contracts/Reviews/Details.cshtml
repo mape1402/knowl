@@ -1,0 +1,80 @@
+@page "{id:guid}"
+@model KnOwl.ControlPlane.WebUI.Pages.Contracts.Reviews.DetailsModel
+@using KnOwl.ControlPlane.Design.Core
+@using KnOwl.Contracts.Artifacts
+@{
+    var review = Model.Review;
+    ViewData["Title"] = $"Review · {review.Name} {review.VersionNumber}";
+    var versionPage = review.Kind == ContractArtifactType.Event ? "/Contracts/Events/Version" : "/Contracts/Commands/Version";
+    var parts = review.Kind == ContractArtifactType.Command ? CommandArtifactPayloadDocument.Read(review.PayloadSchemaJson) : null;
+    var schemas = new List<(string Part, string Label, string Json)> { ("request", review.Kind == ContractArtifactType.Event ? "Event payload" : "Command request", parts?.RequestPayloadSchemaJson ?? review.PayloadSchemaJson) };
+    if (parts?.ReplyPayloadSchemaJson is { } reply) { schemas.Add(("reply", "Command reply", reply)); }
+}
+<section class="dashboard-section">
+    <div class="knowl-page-heading d-flex flex-wrap gap-2 justify-content-between">
+        <div><h1 class="od-page-title">@review.Name @review.VersionNumber</h1><p class="od-page-subtitle">@review.Kind review · @review.Operation · @review.ContractKey</p></div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="z-button z-button-secondary" asp-page="Index">Reviews</a>
+            @if (Model.SourceAvailable)
+            { <a class="z-button z-button-secondary" asp-page="@versionPage" asp-route-id="@review.DefinitionId" asp-route-versionId="@review.VersionId">Open version</a> }
+            <button type="button" class="z-button z-button-secondary" data-review-copy-link>Copy link</button>
+        </div>
+    </div>
+    @await Html.PartialAsync("_StatusMessageBox", Model.StatusMessage)
+    @if (!Model.SourceAvailable)
+    { <p role="status">The source version is unavailable. This retained submission and its history remain readable.</p> }
+    <div class="knowl-review-workspace">
+        <div>
+            @foreach (var schema in schemas)
+            {
+                var viewerUrl = Url.Content($"~/buttermorph/payload-schema/viewer?context=review:view:{schema.Part}:{review.Id}&popup=true");
+                <knowl-card>
+                    <div class="d-flex gap-2 justify-content-between"><h2 class="od-section-title">@schema.Label</h2><button type="button" class="z-button z-button-secondary" data-buttermorph-url="@viewerUrl" data-buttermorph-title="Submitted @schema.Label">Inspect schema</button></div>
+                    <p class="od-item-meta">Immutable submitted content · read only</p>
+                    <pre class="contract-json-output">@KnOwl.ControlPlane.WebUI.Pages.Contracts.Events.VersionModel.FormatJson(schema.Json)</pre>
+                </knowl-card>
+            }
+            @if (parts is not null && parts.ReplyPayloadSchemaJson is null) { <p>This Command has no reply schema.</p> }
+            <knowl-card>
+                <h2 class="od-section-title">Submitted context</h2><p>@review.Description</p><p>@review.Comment</p>
+                <p class="od-item-meta">Review @review.Id · @review.Provenance</p>
+                <p class="od-item-meta knowl-review-hash">Content hash: @review.ContentHash<br />Review fingerprint: @review.Fingerprint</p>
+            </knowl-card>
+        </div>
+        <aside aria-label="Review decision and application">
+            <knowl-card>
+                <h2 class="od-section-title">Decision: @review.Decision</h2><h3 class="od-section-title">Application: @review.Application</h3>
+                <p>@review.SourceStatus → @review.TargetStatus</p>
+                <p>Requested by @review.RequestedBy<br />@review.RequestedAtUtc.ToString("u")</p>
+                @if (review.DecidedAtUtc is { } decided) { <p>Decision by @review.DecidedBy<br />@decided.ToString("u")</p><p>@review.DecisionReason</p> }
+                @if (review.ClosedAtUtc is { } closed) { <p>@review.Application by @review.ClosedBy<br />@closed.ToString("u")</p><p>@review.AbortReason</p> }
+                @if (review.ResultArtifactId is { } artifactId)
+                { <a asp-page="/Contracts/ContractArtifacts/Index" asp-route-groupKey="@($"{review.Kind}:{review.DefinitionId:N}")" asp-route-search="@review.VersionNumber">Open published artifact</a><p class="od-item-meta">Artifact @artifactId</p> }
+                @if (review.Application == ContractReviewApplication.Pending && Model.SourceAvailable)
+                {
+                    <p>Approval records the decision. Apply explicitly performs @review.Operation.ToString().ToLowerInvariant() for version @review.VersionNumber.</p>
+                    <form method="post" asp-page-handler="Action" data-status-transition-form data-confirm-title="Confirm review action" data-confirm-message="Apply the selected review action to @review.ContractKey @review.VersionNumber?" data-confirm-label="Confirm">
+                        <input type="hidden" name="revision" value="@review.Revision" />
+                        <div class="mb-3"><knowl-field asp-for="Reason" kind="TextArea" label="Optional reason" maxlength="2000" rows="3" /></div>
+                        <div class="d-flex gap-2 flex-wrap">
+                            @if (review.Decision == ContractReviewDecision.Pending)
+                            { <button class="z-button z-button-primary" name="action" value="approve">Approve</button><button class="z-button z-button-secondary" name="action" value="reject">Reject</button> }
+                            @if (review.Decision == ContractReviewDecision.Approved)
+                            { <button class="z-button z-button-primary" name="action" value="apply">Apply @review.Operation</button> }
+                            <button class="z-button z-button-secondary" name="action" value="abort">Abort</button>
+                        </div>
+                    </form>
+                }
+                else if (review.Application == ContractReviewApplication.Pending)
+                { <p>Actions require the reserved source version. The submitted snapshot remains available for inspection.</p> }
+                else
+                { <p>This attempt is closed. Rework or request the next lifecycle review from its version.</p> }
+            </knowl-card>
+        </aside>
+    </div>
+</section>
+@section Scripts {
+    <script src="~/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
+    <script src="~/_content/KnOwl.ControlPlane.WebUI/js/buttermorph-knowl-host.js" asp-append-version="true"></script>
+    <script src="~/_content/KnOwl.ControlPlane.WebUI/js/knowl-reviews.js" asp-append-version="true"></script>
+}
