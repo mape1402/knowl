@@ -23,7 +23,7 @@ public sealed class EventRepository(KnOwlDbContext db) : IEventRepository
     /// <inheritdoc />
     public async Task<EventDefinition?> GetById(Guid id, bool includeVersions = false, CancellationToken cancellationToken = default)
     {
-        var eventDefinition = await db.Events.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        var eventDefinition = await db.Events.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (includeVersions)
         {
             await HydrateVersions([eventDefinition], cancellationToken);
@@ -110,7 +110,7 @@ public sealed class EventRepository(KnOwlDbContext db) : IEventRepository
             throw new KeyNotFoundException($"Event version '{versionId}' was not found.");
         }
 
-        if (version.Status != ContractVersionStatus.Draft)
+        if (version.Status != ContractVersionStatus.Draft || version.ActiveReviewId is not null)
         {
             throw new InvalidOperationException("Only draft event versions can be edited.");
         }

@@ -8,17 +8,17 @@ namespace KnOwl.Tests;
 public sealed class ContractVersionPromotionServiceTests
 {
     [Fact]
-    public void TransitionPolicyAllowsOrchestratorLifecycleFlow()
+    public void TransitionPolicyReservesReviewedLifecycleForReviews()
     {
         using var provider = CreateProvider(new PromotionEventRepository(), new PromotionCommandRepository());
         var policy = provider.GetRequiredService<IContractVersionTransitionPolicy>();
 
-        Assert.True(policy.CanTransition(ContractVersionStatus.Draft, ContractVersionStatus.InReview));
+        Assert.False(policy.CanTransition(ContractVersionStatus.Draft, ContractVersionStatus.InReview));
         Assert.True(policy.CanTransition(ContractVersionStatus.Draft, ContractVersionStatus.Abandoned));
-        Assert.True(policy.CanTransition(ContractVersionStatus.InReview, ContractVersionStatus.Approved));
-        Assert.True(policy.CanTransition(ContractVersionStatus.Approved, ContractVersionStatus.Deployed));
-        Assert.True(policy.CanTransition(ContractVersionStatus.Deployed, ContractVersionStatus.Deprecated));
-        Assert.True(policy.CanTransition(ContractVersionStatus.Deprecated, ContractVersionStatus.Archived));
+        Assert.False(policy.CanTransition(ContractVersionStatus.InReview, ContractVersionStatus.Approved));
+        Assert.False(policy.CanTransition(ContractVersionStatus.Approved, ContractVersionStatus.Deployed));
+        Assert.False(policy.CanTransition(ContractVersionStatus.Deployed, ContractVersionStatus.Deprecated));
+        Assert.False(policy.CanTransition(ContractVersionStatus.Deprecated, ContractVersionStatus.Archived));
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public sealed class ContractVersionPromotionServiceTests
     }
 
     [Fact]
-    public async Task TransitionEventVersionPersistsAllowedTarget()
+    public async Task TransitionEventVersionRejectsDirectReviewSubmission()
     {
         var versionId = Guid.NewGuid();
         PromotionEventRepository events = new()
@@ -44,9 +44,9 @@ public sealed class ContractVersionPromotionServiceTests
         using var provider = CreateProvider(events, new PromotionCommandRepository());
         var service = provider.GetRequiredService<IContractVersionPromotionService>();
 
-        await service.TransitionEventVersion(versionId, ContractVersionStatus.InReview);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.TransitionEventVersion(versionId, ContractVersionStatus.InReview));
 
-        Assert.Equal((versionId, ContractVersionStatus.InReview), events.LastStatusUpdate);
+        Assert.Null(events.LastStatusUpdate);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class ContractVersionPromotionServiceTests
     }
 
     [Fact]
-    public async Task TransitionCommandVersionPersistsAllowedTargetAndReportsAllowedTargets()
+    public async Task TransitionCommandVersionCanAbandonDraftAndKeepsReviewedStatesGuarded()
     {
         var versionId = Guid.NewGuid();
         PromotionCommandRepository commands = new()
@@ -96,11 +96,11 @@ public sealed class ContractVersionPromotionServiceTests
         using var provider = CreateProvider(new PromotionEventRepository(), commands);
         var service = provider.GetRequiredService<IContractVersionPromotionService>();
 
-        await service.TransitionCommandVersion(versionId, ContractVersionStatus.InReview);
+        await service.TransitionCommandVersion(versionId, ContractVersionStatus.Abandoned);
         var allowed = service.GetAllowedTargets(ContractVersionStatus.InReview);
 
-        Assert.Equal((versionId, ContractVersionStatus.InReview), commands.LastStatusUpdate);
-        Assert.Contains(ContractVersionStatus.Approved, allowed);
+        Assert.Equal((versionId, ContractVersionStatus.Abandoned), commands.LastStatusUpdate);
+        Assert.Empty(allowed);
     }
 
     private static ServiceProvider CreateProvider(IEventRepository events, ICommandRepository commands)
@@ -183,3 +183,5 @@ public sealed class ContractVersionPromotionServiceTests
         public Task SetVersionActive(Guid metadataFieldId, Guid versionId, bool isActive, DateTime updatedAtUtc, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 }
+
+

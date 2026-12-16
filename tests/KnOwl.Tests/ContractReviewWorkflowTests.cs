@@ -24,6 +24,63 @@ public sealed class ContractReviewWorkflowTests
     }
 
     [Fact]
+    public async Task RequestAfterVersionPageReadDoesNotAttachDuplicateVersions()
+    {
+        using var host = CreateHost(); var id = await Seed(host);
+        using var scope = host.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+        var version = await db.EventVersions.AsNoTracking().FirstAsync(x => x.Id == id);
+        var source = await scope.ServiceProvider.GetRequiredService<IEventRepository>().GetById(version.EventDefinitionId, true);
+        Assert.Single(source!.Versions);
+        var review = await scope.ServiceProvider.GetRequiredService<IContractReviewService>()
+            .Request(ContractArtifactType.Event, id, ContractReviewOperation.Publish, "author");
+        Assert.Equal(id, review.VersionId);
+    }
+
+    [Fact]
+    public async Task LifecycleReviewsPreservePublishedArtifactAndStopAtControlPlane()
+    {
+        using var host = CreateHost(); var published = await Act(host, await Act(host, await Request(host, await Seed(host)), "approve"), "apply");
+        foreach (var operation in new[] { ContractReviewOperation.Deprecate, ContractReviewOperation.Archive })
+        {
+            ContractReview request;
+            using (var scope = host.CreateScope()) request = await scope.ServiceProvider.GetRequiredService<IContractReviewService>()
+                .Request(ContractArtifactType.Event, published.VersionId, operation, "author");
+            var result = await Act(host, await Act(host, request, "approve"), "apply");
+            Assert.Equal(published.ResultArtifactId, result.ResultArtifactId);
+        }
+        using var verify = host.CreateScope(); var db = verify.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+        Assert.Equal(ContractVersionStatus.Archived, (await db.EventVersions.FindAsync(published.VersionId))!.Status);
+        Assert.Single(db.ContractArtifacts); Assert.Empty(db.ContractReleases); Assert.Empty(db.ContractReleaseTargets);
+    }
+
+    [Fact]
+    public async Task ReviewHistoryUsesSubmittedMetadataAfterDefinitionChanges()
+    {
+        using var host = CreateHost(); var review = await Request(host, await Seed(host));
+        using (var scope = host.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+            var definition = (await db.Events.FindAsync(review.DefinitionId))!;
+            definition.Name = "Renamed later"; definition.IsActive = false; await db.SaveChangesAsync();
+        }
+        using var verify = host.CreateScope(); var stored = await verify.ServiceProvider.GetRequiredService<IContractReviewService>().Get(review.Id);
+        Assert.Equal("Registered", stored!.Name); Assert.Equal(review.PayloadSchemaJson, stored.PayloadSchemaJson);
+    }
+
+    [Fact]
+    public async Task CatalogFiltersFullSetBeforePagingAndKeepsStableHistory()
+    {
+        using var host = CreateHost();
+        for (var i = 0; i < 24; i++) await Act(host, await Request(host, await Seed(host)), "abort");
+        using var scope = host.CreateScope(); var service = scope.ServiceProvider.GetRequiredService<IContractReviewService>();
+        var first = await service.Query(new(Search: "REGISTERED", Application: ContractReviewApplication.Aborted, Page: 1, PageSize: 10));
+        var third = await service.Query(new(Search: "registered", Application: ContractReviewApplication.Aborted, Page: 3, PageSize: 10));
+        Assert.Equal(24, first.Total); Assert.Equal(10, first.Items.Count); Assert.Equal(4, third.Items.Count);
+        Assert.Empty(first.Items.Select(x => x.Id).Intersect(third.Items.Select(x => x.Id)));
+        Assert.Empty((await service.Query(new(Search: "missing"))).Items);
+    }
+
+    [Fact]
     public async Task ApprovalDoesNotPublish()
     {
         using var host = CreateHost(); var review = await Request(host, await Seed(host));

@@ -23,7 +23,7 @@ public sealed class CommandRepository(KnOwlDbContext db) : ICommandRepository
     /// <inheritdoc />
     public async Task<CommandDefinition?> GetById(Guid id, bool includeVersions = false, CancellationToken cancellationToken = default)
     {
-        var command = await db.Commands.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        var command = await db.Commands.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         if (includeVersions)
         {
             await HydrateVersions([command], cancellationToken);
@@ -110,7 +110,7 @@ public sealed class CommandRepository(KnOwlDbContext db) : ICommandRepository
             throw new KeyNotFoundException($"Command version '{versionId}' was not found.");
         }
 
-        if (version.Status != ContractVersionStatus.Draft)
+        if (version.Status != ContractVersionStatus.Draft || version.ActiveReviewId is not null)
         {
             throw new InvalidOperationException("Only draft command versions can be edited.");
         }
