@@ -5,38 +5,17 @@
     var newBundleUrl = "/buttermorph/language-type-bundles/designer?mode=create&popup=true";
 }
 
-<div class="od-page-head">
-    <div>
-        <h1 class="od-page-title">Type Bundles</h1>
-        <p class="od-page-subtitle">Language-native custom type bundles available to ButterMorph mappings.</p>
-    </div>
-    <button type="button"
-            class="btn btn-primary"
-            data-buttermorph-url="@newBundleUrl"
-            data-buttermorph-title="New type bundle">
-        <i class="bi bi-plus-lg"></i> New type bundle
-    </button>
-</div>
+@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Type Bundles", "Language-native custom type bundles available to ButterMorph mappings.", "New type bundle", newBundleUrl, OpensDesigner: true, DesignerTitle: "New type bundle"))
 
-<form method="get" class="od-search-bar">
-    <label class="od-search-field" for="type-bundles-search">
-        <span>Search type bundles</span>
-        <input id="type-bundles-search" name="search" value="@Model.Search" class="form-control" placeholder="Assembly, language, version, description, status" />
-    </label>
-    <button type="submit" class="btn btn-secondary"><i class="bi bi-search"></i> Search</button>
-    @if (!string.IsNullOrWhiteSpace(Model.Search))
-    {
-        <a class="btn btn-secondary" asp-page="/Contracts/TypeBundles/Index">Clear</a>
-        <span class="od-search-count">@Model.Items.Count of @Model.TotalItems</span>
-    }
-</form>
+@await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("type-bundles-search", "Search type bundles", Model.Search, "Assembly, language, version, description, status", Url.Page("/Contracts/TypeBundles/Index")!, Model.Items.Count, Model.TotalItems))
 
 @Html.AntiForgeryToken()
 
 <section class="od-list-shell">
     @if (Model.Items.Count == 0)
     {
-        <p class="od-empty">@(string.IsNullOrWhiteSpace(Model.Search) ? "No type bundles found." : "No type bundles match the current search.")</p>
+        @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions
+        { Id = "type-bundles-empty", Title = string.IsNullOrWhiteSpace(Model.Search) ? "No type bundles found." : "No type bundles match the current search." })
     }
     else
     {

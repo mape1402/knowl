@@ -4,39 +4,22 @@
     ViewData["Title"] = "Commands";
 }
 
-<div class="od-page-head">
-    <div>
-        <h1 class="od-page-title">Commands</h1>
-        <p class="od-page-subtitle">Global commands with request and optional reply schemas.</p>
-    </div>
-    <a class="btn btn-primary" asp-page="/Contracts/Commands/New">
-        <i class="bi bi-plus-lg"></i> New command
-    </a>
-</div>
+@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Commands", "Global commands with request and optional reply schemas.", "New command", Url.Page("/Contracts/Commands/New")!, OpensDesigner: false, DesignerTitle: "New command"))
 
-<form method="get" class="od-search-bar">
-    <label class="od-search-field" for="commands-search">
-        <span>Search commands</span>
-        <input id="commands-search" name="search" value="@Model.Search" class="form-control" placeholder="Name, key, description, version, status" />
-    </label>
-    <button type="submit" class="btn btn-secondary"><i class="bi bi-search"></i> Search</button>
-    @if (!string.IsNullOrWhiteSpace(Model.Search))
-    {
-        <a class="btn btn-secondary" asp-page="/Contracts/Commands/Index">Clear</a>
-        <span class="od-search-count">@Model.Commands.Count of @Model.TotalCommands</span>
-    }
-</form>
+@await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("commands-search", "Search commands", Model.Search, "Name, key, description, version, status", Url.Page("/Contracts/Commands/Index")!, Model.Commands.Count, Model.TotalCommands))
 
 @if (Model.Commands.Count == 0)
 {
     <section class="od-panel">
         <div class="events-empty-state">
-            <i class="bi bi-inbox"></i>
-            <h3>@(string.IsNullOrWhiteSpace(Model.Search) ? "No saved commands" : "No matching commands")</h3>
-            <p>@(string.IsNullOrWhiteSpace(Model.Search) ? "Start by creating your first command contract." : "Try another name, key, description, version, or status.")</p>
+            @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions
+            {
+                Id = "commands-empty", Title = string.IsNullOrWhiteSpace(Model.Search) ? "No saved commands" : "No matching commands",
+                Description = string.IsNullOrWhiteSpace(Model.Search) ? "Start by creating your first command contract." : "Try another name, key, description, version, or status."
+            })
             @if (string.IsNullOrWhiteSpace(Model.Search))
             {
-                <a class="btn btn-primary btn-sm" asp-page="/Contracts/Commands/New">
+                <a class="z-button z-button-primary z-button-sm" asp-page="/Contracts/Commands/New">
                     Add command
                 </a>
             }

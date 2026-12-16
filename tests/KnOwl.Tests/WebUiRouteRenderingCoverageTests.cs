@@ -38,6 +38,40 @@ namespace KnOwl.Tests;
 /// <summary>Verifies routed UI behavior, host customization and optional authenticated presentation.</summary>
 public sealed class WebUiRouteRenderingCoverageTests
 {
+    [Theory]
+    [InlineData("MetadataFields", "metadata-fields-search", "No custom fields match the current search.")]
+    [InlineData("Types", "types-search", "No data types match the current search.")]
+    [InlineData("TypeBundles", "type-bundles-search", "No type bundles match the current search.")]
+    [InlineData("TypeMappings", "type-mappings-search", "No type mappings match the current search.")]
+    [InlineData("Events", "events-search", "No matching events")]
+    [InlineData("Commands", "commands-search", "No matching commands")]
+    public async Task Catalog_search_preserves_get_binding_and_no_match_feedback(string catalog, string id, string emptyMessage)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var html = await fixture.Client.GetStringAsync($"/Contracts/{catalog}?search=unmatched-catalog-query");
+        Assert.Contains("method=\"get\"", html);
+        Assert.Contains($"id=\"{id}\"", html);
+        Assert.Contains("name=\"search\"", html);
+        Assert.Contains("value=\"unmatched-catalog-query\"", html);
+        Assert.Contains(emptyMessage, html);
+        Assert.Contains("0 of ", html);
+        Assert.Contains(">Clear</span>", html);
+        Assert.DoesNotContain("od-item-card", html);
+    }
+
+    [Theory]
+    [InlineData("MetadataFields", "Classification", "PII Classification")]
+    [InlineData("Types", "customer", "Customer Reference")]
+    [InlineData("Events", "customer", "Customer Created")]
+    [InlineData("Commands", "register", "Register Customer")]
+    public async Task Catalog_search_keeps_matching_items_and_existing_counts(string catalog, string search, string title)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var html = await fixture.Client.GetStringAsync($"/Contracts/{catalog}?search={search}");
+        Assert.Contains(title, html);
+        Assert.Contains("1 of 1", html);
+    }
+
     [Fact]
     public async Task ControlPlaneWebUiRoutesRenderWithRepresentativeData()
     {

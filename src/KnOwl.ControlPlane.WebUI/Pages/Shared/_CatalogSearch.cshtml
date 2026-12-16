@@ -1,0 +1,5 @@
+@model KnOwl.ControlPlane.WebUI.Presentation.KnOwlCatalogSearchOptions
+<section class="knowl-catalog-search" aria-label="@Model.Label">
+    @await Component.InvokeAsync("ZoorceCard", new Zoorce.Web.UI.Foundation.Components.ZoorceCardOptions
+    { Id = Model.Id + "-surface", Body = await Html.PartialAsync("_CatalogSearchFields", Model) })
+</section>
