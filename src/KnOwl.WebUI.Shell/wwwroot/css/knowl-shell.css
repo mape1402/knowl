@@ -2,6 +2,20 @@
 .z-sidebar a { text-decoration: none; }
 .z-topbar-context > .z-eyebrow { display: none; }
 .z-brand-mark { background: var(--knowl-sidebar-brand-bg, var(--z-primary)); }
+.knowl-page-heading { margin-bottom: 1.5rem; }
+.knowl-page-heading h1 { margin: 0 0 .5rem; color: var(--z-text); font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 750; }
+.knowl-page-heading p { color: var(--z-muted); }
+.knowl-home-section { margin-block: 1.5rem; }
+.knowl-home-section > h2 { margin-bottom: 1rem; color: var(--z-text); font-size: 1.1rem; }
+.knowl-home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.knowl-home-card-link { color: inherit; text-decoration: none; border-radius: 1rem; }
+.knowl-home-card-link .z-component-card { height: 100%; border-top-color: var(--knowl-home-accent, var(--z-primary)); }
+.knowl-home-card-link:focus-visible { outline: 3px solid var(--z-primary); outline-offset: 3px; }
+.knowl-home-card-icon { color: var(--knowl-home-accent, var(--z-primary)); margin-right: .75rem; }
+.knowl-content-list { padding-left: 1.5rem; list-style: disc; color: var(--z-text); }
+ol.knowl-content-list { list-style: decimal; }
+.knowl-content-list li + li { margin-top: .75rem; }
+.knowl-page-actions { margin-top: 1.25rem; }
 .z-app-shell.documentation-focus-mode .z-sidebar,
 .z-app-shell.documentation-focus-mode .z-topbar,
 .z-app-shell.documentation-focus-mode .od-page-head { display: none; }

@@ -1,17 +1,13 @@
 @page
+@using Zoorce.Web.UI.Layout.Components
 @model ErrorModel
-@{
-    ViewData["Title"] = "Error";
-}
-
-<section class="platform-card">
-    <h1 class="text-danger">Error.</h1>
-    <h2 class="text-danger">An error occurred while processing your request.</h2>
-
-    @if (Model.ShowRequestId)
-    {
-        <p>
-            <strong>Request ID:</strong> <code>@Model.RequestId</code>
-        </p>
-    }
-</section>
+@inject Microsoft.Extensions.Options.IOptions<Zoorce.Web.UI.Layout.ZoorceShellOptions> ShellOptions
+@{ ViewData["Title"] = "Error"; }
+@await Component.InvokeAsync("ZoorceStatusPage", new ZoorceStatusPageOptions
+{
+    StatusCode = 500, ApplicationName = ShellOptions.Value.ApplicationName, BrandSubtitle = null,
+    Title = "An error occurred while processing your request.",
+    Description = "Please try again or return to your workspace.",
+    Details = Model.ShowRequestId ? Model.RequestId : null, DetailsLabel = "Request ID",
+    Actions = [new ZoorceStatusPageAction("Go to home", ShellOptions.Value.HomeUrl)]
+})
