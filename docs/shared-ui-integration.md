@@ -1,5 +1,11 @@
 # Shared UI composition
 
+The current local integration candidate uses Zoorce `1.4.1-ec5.10` across its
+twelve net9/net10 modules. The owning feature retains immutable packages,
+framework/consumer checks, browser evidence and actual qualification limits.
+Earlier package references below describe incremental implementation milestones.
+The public release marker remains unchanged.
+
 EC-14 introduces `KnOwl.WebUI.Shell`, a UI-only Razor library referencing the
 verified local Zoorce package set `1.4.1-ec5.3` (including the storage-denied theme fix). Control Plane and Runtime WebUI
 reference this module; headless domain/application/API/storage projects do not.

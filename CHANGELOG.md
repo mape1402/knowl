@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+- Adds the optional `KnOwl.WebUI.Shell` package and composes Control Plane, Runtime and Documentation with shared Zoorce layout, branding, theme, account presentation, fields, cards, menus, feedback and dialogs on `net9.0` and `net10.0`.
+- Preserves native Razor binding, validation, antiforgery, handler URLs and domain behavior while migrating authoring, distribution, documentation and the conditional Runtime connection wizard.
+- Integrates ButterMorph frames with the shared dialog and resolved theme while retaining the designer's session and completion lifecycle.
+- Preserves reader search, table of contents, focus mode, diagrams and source/ZIP downloads, including narrow browsing contexts.
+- Corrects Runtime detail endpoint text to advertise the existing exact consumer routes and deployed catalog.
+- Adds an optional Runtime sample schema/history guard and idempotent deployment script for cohosting inside shared Athena without altering Control Plane tables.
+- Removes the superseded Runtime Bootstrap modal shim and JavaScript card-grid sizing. Required domain scripts, compatibility styles and host overrides remain supported.
+- Documents migration, package qualification and reversible application/storage rollout. Local prerelease candidates do not change the public release marker.
+
 ## [v2.4.5]
 
 - Adds the host-configurable `KnOwl:Features:ContractCatalog:Enabled` flag, enabled by default, for disabling the public deployed-contract catalog surface.
