@@ -40,6 +40,133 @@ namespace KnOwl.Tests;
 public sealed class WebUiRouteRenderingCoverageTests
 {
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Documentation_create_preserves_native_binding_and_invalid_attempted_values(bool valid)
+    {
+        await using var fixture = await DocumentationWebUiFixture.Start();
+        var (token, cookie) = await DocumentationAntiforgery(fixture.Client, "/documentation/spaces");
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/documentation/spaces?handler=CreateSpace");
+        request.Headers.TryAddWithoutValidation("Cookie", cookie);
+        request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["NewSpace.Key"] = "ec44-space", ["NewSpace.Name"] = valid ? "EC44 Space" : "",
+            ["NewSpace.Description"] = "Attempted documentation", ["__RequestVerificationToken"] = token
+        });
+        using var response = await fixture.Client.SendAsync(request);
+        if (valid)
+        {
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            var saved = Assert.Single(fixture.State.SavedSpaces);
+            Assert.Equal("ec44-space", saved.Key);
+            Assert.Equal("EC44 Space", saved.Name);
+            Assert.Equal("Attempted documentation", saved.Description);
+        }
+        else
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var html = await response.Content.ReadAsStringAsync();
+            Assert.Contains("name=\"NewSpace.Name\" value=\"\"", html);
+            Assert.Contains("value=\"ec44-space\"", html);
+            Assert.Contains("Attempted documentation", html);
+            Assert.Contains("aria-invalid=\"true\"", html);
+            Assert.Empty(fixture.State.SavedSpaces);
+        }
+    }
+
+    [Fact]
+    public async Task Documentation_upload_preserves_multipart_file_and_route_identity()
+    {
+        await using var fixture = await DocumentationWebUiFixture.Start();
+        var state = fixture.State;
+        var url = $"/documentation/spaces/{state.Space.Id}/topics/{state.Topic.Id}/pages/{state.Page.Id}/versions";
+        var (token, cookie) = await DocumentationAntiforgery(fixture.Client, url);
+        using var request = new HttpRequestMessage(HttpMethod.Post, url + "?handler=UploadVersion");
+        request.Headers.TryAddWithoutValidation("Cookie", cookie);
+        var multipart = new MultipartFormDataContent();
+        multipart.Add(new StringContent("1.0.1"), "NewVersion.VersionNumber");
+        multipart.Add(new StringContent("index.md"), "NewVersion.EntryPath");
+        multipart.Add(new StringContent(token), "__RequestVerificationToken");
+        multipart.Add(new StringContent("# EC44\n\nVerification.", System.Text.Encoding.UTF8, "text/markdown"), "NewVersion.File", "ec44.md");
+        request.Content = multipart;
+        using var response = await fixture.Client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var imported = Assert.Single(state.ImportedVersions);
+        Assert.Equal(state.Page.Id, imported.PageId);
+        Assert.Equal("1.0.1", imported.Version);
+        Assert.Equal("ec44.md", imported.File);
+        Assert.Equal("index.md", imported.EntryPath);
+        Assert.Equal("# EC44\n\nVerification.", imported.Content);
+    }
+
+    [Fact]
+    public async Task Documentation_downloads_preserve_content_and_attachment_names()
+    {
+        await using var fixture = await DocumentationWebUiFixture.Start();
+        var state = fixture.State;
+        var prefix = $"/documentation/spaces/{state.Space.Id}/topics/{state.Topic.Id}/pages/{state.Page.Id}/versions/{state.Version.Id}";
+        using var source = await fixture.Client.GetAsync(prefix + "/source");
+        using var package = await fixture.Client.GetAsync(prefix + "/zip");
+        Assert.Equal(HttpStatusCode.OK, source.StatusCode);
+        Assert.Contains("overview-1.0.0.md", source.Content.Headers.ContentDisposition!.ToString());
+        Assert.Equal("# Overview\n\n## Details\n\nBody", await source.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, package.StatusCode);
+        Assert.Contains("docs.zip", package.Content.Headers.ContentDisposition!.ToString());
+        Assert.Equal("zip", await package.Content.ReadAsStringAsync());
+    }
+
+    private static async Task<(string Token, string Cookie)> DocumentationAntiforgery(HttpClient client, string url)
+    {
+        using var page = await client.GetAsync(url);
+        var html = await page.Content.ReadAsStringAsync();
+        var token = Regex.Match(html, "<input(?=[^>]*name=\"__RequestVerificationToken\")[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        Assert.NotEmpty(token);
+        var cookie = page.Headers.GetValues("Set-Cookie").Single(value => value.StartsWith(".AspNetCore.Antiforgery.", StringComparison.Ordinal)).Split(';')[0];
+        return (WebUtility.HtmlDecode(token), cookie);
+    }
+
+    [Fact]
+    public async Task Documentation_browsing_keeps_search_route_context_and_shared_dialog_fields()
+    {
+        await using var fixture = await DocumentationWebUiFixture.Start();
+        var state = fixture.State;
+        var urls = new[]
+        {
+            "/documentation/spaces",
+            $"/documentation/spaces/{state.Space.Id}/topics",
+            $"/documentation/spaces/{state.Space.Id}/topics/{state.Topic.Id}/pages",
+            $"/documentation/spaces/{state.Space.Id}/topics/{state.Topic.Id}/pages/{state.Page.Id}/versions"
+        };
+        foreach (var url in urls)
+        {
+            var html = await fixture.Client.GetStringAsync(url + "?search=ec44-no-match");
+            Assert.Contains("name=\"search\" value=\"ec44-no-match\"", html);
+            Assert.Contains("data-z-message", html);
+            Assert.Contains("data-z-component-dialog", html);
+            Assert.Contains("name=\"__RequestVerificationToken\"", html);
+            Assert.Contains($"href=\"{url}\"", html, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("bootstrap.Modal", html);
+            Assert.DoesNotContain("<knowl-field", html);
+        }
+    }
+
+    [Fact]
+    public async Task Documentation_reader_composes_shared_search_and_preserves_download_targets()
+    {
+        await using var fixture = await DocumentationWebUiFixture.Start();
+        var state = fixture.State;
+        var prefix = $"/documentation/spaces/{state.Space.Id}/topics/{state.Topic.Id}/pages/{state.Page.Id}/versions/{state.Version.Id}";
+        var html = await fixture.Client.GetStringAsync(prefix + "/view");
+        Assert.Contains("z-component-card", html);
+        Assert.Contains("id=\"documentation-render-search\"", html);
+        Assert.Contains("type=\"search\"", html);
+        Assert.Contains("data-documentation-search-input", html);
+        Assert.Contains(prefix + "/source", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(prefix + "/zip", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("documentation-reader", html);
+    }
+
+    [Theory]
     [InlineData("Types/New", "/buttermorph/schema-types/designer?context=")]
     [InlineData("MetadataFields/New", "/buttermorph/metadata-fields/designer?context=")]
     [InlineData("Events", "/buttermorph/payload-schema/designer?context=")]
@@ -1087,17 +1214,28 @@ public sealed class WebUiRouteRenderingCoverageTests
         public DocumentationPage Page { get; } = new() { Key = "overview", Title = "Overview", Description = "Contract overview." };
         public DocumentationPageVersion Version { get; } = new() { VersionNumber = "1.0.0", EntryPath = "index.md", ContentHash = "hash", Status = DocPageVersionStatus.Published, PublishedAtUtc = DateTime.UtcNow };
         public DocumentationAsset Source { get; } = new() { LogicalPath = "index.md", FileName = "index.md", ContentType = "text/markdown", ContentHash = "hash", Kind = DocAssetKind.SourceMarkdown, StorageKey = "source" };
+        public List<(string Key, string Name, string? Description)> SavedSpaces { get; } = [];
+        public List<(Guid PageId, string Version, string File, string? EntryPath, string Content)> ImportedVersions { get; } = [];
 
         Task<IReadOnlyList<DocumentationSpace>> IDocumentationInteractionService.GetSpaces(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<DocumentationSpace>>([Space]);
         Task<DocumentationSpace?> IDocumentationInteractionService.GetSpace(Guid id, CancellationToken cancellationToken) => Task.FromResult(id == Space.Id ? Space : null);
-        Task<DocumentationSpace> IDocumentationInteractionService.UpsertSpace(string key, string name, string? description, bool isActive, CancellationToken cancellationToken) => Task.FromResult(Space);
+        Task<DocumentationSpace> IDocumentationInteractionService.UpsertSpace(string key, string name, string? description, bool isActive, CancellationToken cancellationToken)
+        {
+            SavedSpaces.Add((key, name, description));
+            return Task.FromResult(Space);
+        }
         Task<IReadOnlyList<DocumentationTopic>> IDocumentationInteractionService.GetTopics(string spaceKey, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<DocumentationTopic>>(spaceKey == Space.Key ? [Topic] : []);
         Task<DocumentationTopic?> IDocumentationInteractionService.GetTopic(Guid id, CancellationToken cancellationToken) => Task.FromResult(id == Topic.Id ? Topic : null);
         Task<DocumentationTopic> IDocumentationInteractionService.UpsertTopic(string spaceKey, string key, string name, string? description, bool isActive, CancellationToken cancellationToken) => Task.FromResult(Topic);
         Task<IReadOnlyList<DocumentationPage>> IDocumentationInteractionService.GetPages(string spaceKey, string topicKey, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<DocumentationPage>>(spaceKey == Space.Key && topicKey == Topic.Key ? [Page] : []);
         Task<DocumentationPage?> IDocumentationInteractionService.GetPage(Guid id, bool includeVersions, CancellationToken cancellationToken) => Task.FromResult(id == Page.Id ? Page : null);
         Task<DocumentationPage> IDocumentationInteractionService.UpsertPage(string spaceKey, string topicKey, string key, string title, string? description, bool isActive, CancellationToken cancellationToken) => Task.FromResult(Page);
-        Task<DocumentationPageVersion> IDocumentationInteractionService.ImportVersion(DocumentationVersionInput input, CancellationToken cancellationToken) => Task.FromResult(Version);
+        async Task<DocumentationPageVersion> IDocumentationInteractionService.ImportVersion(DocumentationVersionInput input, CancellationToken cancellationToken)
+        {
+            using var reader = new StreamReader(input.Content, leaveOpen: true);
+            ImportedVersions.Add((input.PageId, input.VersionNumber, input.FileName, input.EntryPath, await reader.ReadToEndAsync(cancellationToken)));
+            return Version;
+        }
         Task IDocumentationInteractionService.PublishVersion(Guid versionId, CancellationToken cancellationToken) => Task.CompletedTask;
         Task IDocumentationInteractionService.ArchiveVersion(Guid versionId, CancellationToken cancellationToken) => Task.CompletedTask;
         Task<RenderedDocumentation?> IDocumentationInteractionService.Render(string spaceKey, string topicKey, string pageKey, string? versionNumber, CancellationToken cancellationToken)

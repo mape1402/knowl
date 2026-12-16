@@ -1,5 +1,6 @@
 using KnOwl.ControlPlane.WebUI;
 using KnOwl.ControlPlane.WebUI.Navigation;
+using KnOwl.Documentation.WebUI;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,18 @@ namespace KnOwl.Tests;
 /// <summary>Verifies shared component discovery and preservation of host navigation/options.</summary>
 public sealed class SharedShellRegistrationTests
 {
+    [Fact]
+    public void Documentation_registration_preserves_the_composed_host_branding()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddKnOwlControlPlaneWebUI(theme => theme.Title = "Documentation host");
+        services.AddKnOwlDocumentationWebUI();
+        using var provider = services.BuildServiceProvider();
+        Assert.Equal("Documentation host", provider.GetRequiredService<IOptions<ZoorceShellOptions>>().Value.ApplicationName);
+        Assert.NotNull(provider.GetRequiredService<KnOwl.WebUI.Shell.Forms.KnOwlFormFieldFactory>());
+    }
+
     [Fact]
     public void Control_plane_registration_preserves_host_branding_and_home()
     {
