@@ -518,6 +518,7 @@ public sealed class WebUiRouteRenderingCoverageTests
             if (response.StatusCode == HttpStatusCode.OK)
             {
                 Assert.Contains("<", html);
+                Assert.DoesNotContain("asp-append-version", html);
             }
         }
     }
