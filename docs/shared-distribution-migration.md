@@ -15,8 +15,28 @@ strings map through presentation-only shared badge adapters.
 The focused net10.0 route/markup run passed 43 tests, including four no-match/clear
 queries and a rendered artifact detail card with the shared activation contract.
 Evidence: `artifacts/distribution-tests/distribution-surfaces-final.trx` in the
-active feature context. EC-35/36 continue dialog/form/notification migration and
-interactive/error-path qualification before final QA.
+active feature context.
+
+EC-35 replaces the seven distribution Bootstrap modals with `knowl-dialog`, which
+composes native Razor content through the shared `ZoorceDialog` component. Its
+accessible name, close/backdrop behavior, Escape handling and focus containment
+come from the shared library. Environment and release text fields use the same
+typed field adapter as authoring. Runtime wizard controls retain their names,
+identifiers, credential packages and existing AJAX submission boundaries.
+
+Control Plane status messages use dismissible shared messages; runtime-node AJAX
+feedback uses shared toast APIs. A shared confirmation partial and small native
+submission bridge preserve the original submitter, validation and antiforgery.
+Cancellation never submits; confirmation resumes once. Host layouts that omit the
+shared dialog retain native browser confirmation. Catalog deactivation actions use
+the same confirmation presentation as version status transitions.
+
+Browser qualification found initial Shift+Tab escaping the shared dialog. Zoorce
+now contains initial and boundary navigation, includes native form fields, skips
+hidden wizard steps and avoids stealing focus when an already hidden dialog is
+closed. Immutable local package revision `1.4.1-ec5.7` contains the correction.
+Interactive and error-path qualification is recorded separately under EC-36;
+manual QA remains required before acceptance.
 
 No schema or infrastructure change is required. Rollback restores the prior UI
 package while retaining the same stored contracts, artifacts and release handlers.

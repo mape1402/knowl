@@ -7,10 +7,12 @@
 <link rel="stylesheet" href="~/_content/KnOwl.ControlPlane.WebUI/css/site.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/_content/KnOwl.WebUI.Shell/css/knowl-shell.css" asp-append-version="true" />
 <div class="knowl-workspace content-body">@RenderBody()</div>
+@await Html.PartialAsync("_KnOwlConfirmationDialog")
 @section Scripts {
     <script src="~/_content/KnOwl.ControlPlane.WebUI/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/_content/KnOwl.ControlPlane.WebUI/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/_content/KnOwl.WebUI.Shell/js/knowl-shell.js" asp-append-version="true"></script>
+    <script src="~/_content/KnOwl.WebUI.Shell/js/knowl-feedback.js" asp-append-version="true"></script>
     <script src="~/_content/KnOwl.ControlPlane.WebUI/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 }

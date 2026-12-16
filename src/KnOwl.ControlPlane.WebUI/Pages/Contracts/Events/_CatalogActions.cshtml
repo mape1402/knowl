@@ -5,7 +5,7 @@
 @if (item.IsActive)
 {
     <hr class="knowl-menu-divider" role="separator" />
-        <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" class="od-inline-form" onsubmit="return confirm('Deactivate this event? Existing versions and artifacts will be preserved.');">
+        <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" class="od-inline-form" data-status-transition-form data-confirm-title="Confirm deactivation" data-confirm-message="Deactivate this event? Existing versions and artifacts will be preserved." data-confirm-label="Deactivate">
             <button type="submit" role="menuitem" class="z-menu-item text-danger">Deactivate</button>
         </form>
 }

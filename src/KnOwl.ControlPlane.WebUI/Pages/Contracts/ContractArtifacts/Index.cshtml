@@ -98,25 +98,22 @@ else
     </section>
 }
 
-<div class="modal fade" id="artifactDetailModal" tabindex="-1" aria-labelledby="artifactDetailModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
+<knowl-dialog id="artifactDetailModal" title="Artifact details" size="wide">
+            <div class="knowl-dialog-header">
                 <div>
-                    <h5 class="modal-title" id="artifactDetailModalLabel">Artifact details</h5>
+                    <h5 class="knowl-dialog-title" id="artifactDetailModalLabel">Artifact details</h5>
                     <p class="od-item-meta mb-0" id="artifactDetailSubtitle"></p>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>
             </div>
-            <div class="modal-body">
+            <div class="knowl-dialog-body">
                 <div id="artifactDetailContent"></div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="z-button z-button-secondary" data-bs-dismiss="modal">Close</button>
+            <div class="knowl-dialog-actions">
+                <button type="button" class="z-button z-button-secondary" data-z-dialog-close>Close</button>
             </div>
-        </div>
-    </div>
-</div>
+
+</knowl-dialog>
 
 @section Scripts {
 <script>
@@ -125,11 +122,11 @@ else
     const content = document.getElementById('artifactDetailContent');
     const title = document.getElementById('artifactDetailModalLabel');
     const subtitle = document.getElementById('artifactDetailSubtitle');
-    if (!modalElement || !content || !window.bootstrap?.Modal) return;
+    if (!modalElement || !content || typeof modalElement.open !== 'function') return;
 
     const artifacts = @Html.Raw(artifactDetails);
     const artifactByKey = new Map(artifacts.map(item => [item.key.toLowerCase(), item]));
-    const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+    const modal = modalElement;
 
     const escapeHtml = value => (value ?? '').toString()
         .replace(/&/g, '&amp;')
@@ -182,7 +179,7 @@ else
                     });
                 });
             });
-            modal.show();
+            modal.open();
         });
     });
 })();

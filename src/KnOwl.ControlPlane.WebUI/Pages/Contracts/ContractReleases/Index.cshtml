@@ -21,7 +21,7 @@
             <h1>Contract Releases</h1>
             <p>Bundle released Event and Command artifacts and distribute them to runtime nodes.</p>
         </div>
-        <button class="z-button z-button-primary z-button-sm" type="button" data-bs-toggle="modal" data-bs-target="#releaseModal">
+        <button class="z-button z-button-primary z-button-sm" type="button" data-z-dialog-open="#releaseModal">
             <i class="bi bi-plus-lg"></i> New release
         </button>
     </div>
@@ -40,7 +40,7 @@
             })
             @if (string.IsNullOrWhiteSpace(Model.Search))
             {
-                <button class="z-button z-button-primary z-button-sm" type="button" data-bs-toggle="modal" data-bs-target="#releaseModal">Create release</button>
+                <button class="z-button z-button-primary z-button-sm" type="button" data-z-dialog-open="#releaseModal">Create release</button>
             }
         </div>
     }
@@ -80,31 +80,27 @@
     }
 </section>
 
-<div class="modal fade" id="releaseModal" tabindex="-1" aria-hidden="true" data-show="@Model.ShowReleaseModal.ToString().ToLowerInvariant()" data-initial-step="@Model.InitialReleaseStep">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
+<knowl-dialog id="releaseModal" title="New release" size="wide">
             <form method="post" id="releaseWizardForm">
-                <div class="modal-header">
+                <div class="knowl-dialog-header">
                     <div>
-                        <h5 class="modal-title">New release</h5>
+                        <h5 class="knowl-dialog-title">New release</h5>
                         <div class="release-step-indicator">
                             <span class="active" data-step-label="1">1. Artifacts</span>
                             <span data-step-label="2">2. Runtime nodes</span>
                         </div>
                     </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>
                 </div>
-                <div class="modal-body">
+                <div class="knowl-dialog-body">
                     <div asp-validation-summary="All" class="knowl-message-box knowl-message-danger"></div>
                     <div class="release-step" data-step="1">
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
-                                <label class="form-label" asp-for="Input.Name">Release name</label>
-                                <input class="form-control" asp-for="Input.Name" placeholder="Release 2026-09-19" />
+                                <knowl-field asp-for="Input.Name" label="Release name" placeholder="Release 2026-09-19" />
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label" asp-for="Input.Description">Description</label>
-                                <input class="form-control" asp-for="Input.Description" placeholder="Optional notes" />
+                                <knowl-field asp-for="Input.Description" label="Description" placeholder="Optional notes" />
                             </div>
                         </div>
 
@@ -119,9 +115,9 @@
                         {
                             <div class="release-builder">
                                 <div class="release-builder-picker">
-                                    <label class="form-label" for="releaseArtifactPicker">Add artifact</label>
+                                    <label class="z-form-label" for="releaseArtifactPicker">Add artifact</label>
                                     <div class="input-group">
-                                        <select class="form-select" id="releaseArtifactPicker">
+                                        <select class="z-form-input" id="releaseArtifactPicker">
                                             <option value="">Select Event or Command version</option>
                                             @foreach (var option in Model.ReleaseOptions)
                                             {
@@ -185,16 +181,15 @@
                         }
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="z-button z-button-secondary" data-bs-dismiss="modal">Cancel</button>
+                <div class="knowl-dialog-actions">
+                    <button type="button" class="z-button z-button-secondary" data-z-dialog-close>Cancel</button>
                     <button type="button" class="z-button z-button-secondary d-none" id="releaseBackStep">Back</button>
                     <button type="button" class="z-button z-button-primary" id="releaseNextStep">Next</button>
                     <button type="submit" class="z-button z-button-primary d-none" id="releaseSubmit">Create and distribute</button>
                 </div>
             </form>
-        </div>
-    </div>
-</div>
+
+</knowl-dialog>
 
 @section Scripts {
 <script>
@@ -304,11 +299,11 @@
     nodeChecks().forEach(x => x.addEventListener('change', updateActions));
     renderSelectedArtifacts();
 
-    if (modal?.dataset.show === 'true') {
-        bootstrap.Modal.getOrCreateInstance(modal).show();
-        setStep(Number(modal.dataset.initialStep || '1'));
+    if (@Model.ShowReleaseModal.ToString().ToLowerInvariant()) {
+        modal?.open();
+        setStep(@Model.InitialReleaseStep);
     }
-    modal?.addEventListener('hidden.bs.modal', () => setStep(1));
+    modal?.addEventListener('zoorce:dialog:close', () => setStep(1));
     updateActions();
 })();
 </script>

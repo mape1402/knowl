@@ -9,7 +9,7 @@
         <h1 class="od-page-title">Environments</h1>
         <p class="od-page-subtitle">Runtime deployment targets used to organize nodes and releases.</p>
     </div>
-    <button class="z-button z-button-primary" type="button" data-bs-toggle="modal" data-bs-target="#environmentModal" data-mode="new">
+    <button class="z-button z-button-primary" type="button" data-z-dialog-open="#environmentModal" data-mode="new">
         <i class="bi bi-plus-lg"></i> New environment
     </button>
 </div>
@@ -46,8 +46,7 @@ else
                             <knowl-menu text="Environment actions">
 
                                         <button role="menuitem" class="z-menu-item" type="button"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#environmentModal"
+                                                data-z-dialog-open="#environmentModal"
                                                 data-mode="edit"
                                                 data-id="@env.Id"
                                                 data-name="@env.Name"
@@ -70,62 +69,50 @@ else
     </section>
 }
 
-<div class="modal fade" id="environmentModal" tabindex="-1" aria-hidden="true" data-show="@Model.ShowEnvironmentModal.ToString().ToLowerInvariant()">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
+<knowl-dialog id="environmentModal" title="Runtime Environment" size="wide">
             <form method="post">
-                <div class="modal-header">
-                    <h5 class="modal-title">Runtime Environment</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <div class="knowl-dialog-header">
+                    <h5 class="knowl-dialog-title">Runtime Environment</h5>
+                    <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>
                 </div>
-                <div class="modal-body">
+                <div class="knowl-dialog-body">
                     <div asp-validation-summary="All" class="knowl-message-box knowl-message-danger"></div>
-                    <input type="hidden" asp-for="Input.Id" />
+                    <knowl-field asp-for="Input.Id" kind="Hidden" />
                     <div class="mb-3">
-                        <label class="form-label" asp-for="Input.Name"></label>
-                        <input class="form-control" asp-for="Input.Name" />
-                        <span class="text-danger" asp-validation-for="Input.Name"></span>
+                        <knowl-field asp-for="Input.Name" />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label" asp-for="Input.Code"></label>
-                        <input class="form-control" asp-for="Input.Code" />
-                        <span class="text-danger" asp-validation-for="Input.Code"></span>
+                        <knowl-field asp-for="Input.Code" />
                     </div>
                     <div class="form-check mb-3">
-                        <input class="form-check-input" asp-for="Input.IsEnabled" />
-                        <label class="form-check-label" asp-for="Input.IsEnabled"></label>
+                        <knowl-field asp-for="Input.IsEnabled" />
                     </div>
                     <div class="mb-3">
-                        <label class="form-label" asp-for="Input.Description"></label>
-                        <textarea class="form-control" asp-for="Input.Description"></textarea>
+                        <knowl-field asp-for="Input.Description" kind="TextArea" />
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="z-button z-button-secondary" data-bs-dismiss="modal">Cancel</button>
+                <div class="knowl-dialog-actions">
+                    <button type="button" class="z-button z-button-secondary" data-z-dialog-close>Cancel</button>
                     <button type="submit" class="z-button z-button-primary">Save environment</button>
                 </div>
             </form>
-        </div>
-    </div>
-</div>
+
+</knowl-dialog>
 
 @section Scripts {
 <script>
 (() => {
     const modal = document.getElementById('environmentModal');
     if (!modal) return;
-    if (modal.dataset.show === 'true') {
-        bootstrap.Modal.getOrCreateInstance(modal).show();
-    }
-    modal.addEventListener('show.bs.modal', event => {
-        const button = event.relatedTarget;
+    if (@Model.ShowEnvironmentModal.ToString().ToLowerInvariant()) modal.open();
+    document.querySelectorAll('[data-z-dialog-open="#environmentModal"]').forEach(button => button.addEventListener('click', () => {
         const isEdit = button?.dataset.mode === 'edit';
         modal.querySelector('[name="Input.Id"]').value = isEdit ? button.dataset.id : '';
         modal.querySelector('[name="Input.Name"]').value = isEdit ? button.dataset.name : '';
         modal.querySelector('[name="Input.Code"]').value = isEdit ? button.dataset.code : '';
         modal.querySelector('[name="Input.IsEnabled"]').checked = isEdit ? button.dataset.enabled === 'true' : true;
         modal.querySelector('[name="Input.Description"]').value = isEdit ? (button.dataset.description || '') : '';
-    });
+    }));
 })();
 </script>
 }
