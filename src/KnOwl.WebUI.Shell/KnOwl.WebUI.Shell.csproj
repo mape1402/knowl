@@ -8,6 +8,6 @@
   <ItemGroup>
     <ProjectReference Include="..\KnOwl.WolfAuth\KnOwl.WolfAuth.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="Zoorce.Web.UI" Version="1.4.1-ec5.4" />
+    <PackageReference Include="Zoorce.Web.UI" Version="1.4.1-ec5.5" />
   </ItemGroup>
 </Project>
