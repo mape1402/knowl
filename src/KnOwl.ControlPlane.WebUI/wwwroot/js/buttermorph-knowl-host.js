@@ -1,5 +1,90 @@
 (function () {
     let activeRedirectUrl = "";
+    let activeFrame = null;
+    const dialog = document.getElementById('knowl-designer-dialog');
+    const frameContainer = dialog?.querySelector('[data-knowl-designer-frame-container]');
+    const savedMessages = new Set([
+        'ButterMorphDesignerSaved', 'ButterMorphSchemaTypeDesignerSaved',
+        'ButterMorphFieldMetadataDesignerSaved', 'ButterMorphPayloadSchemaDesignerSaved',
+        'ButterMorphSchemaDesignerSaved', 'ButterMorphValidationDesignerSaved',
+        'ButterMorphLanguageTypeBundleSaved', 'ButterMorphLanguageTypeMappingsSaved'
+    ]);
+
+    function isActiveMessage(event) {
+        return event.origin === window.location.origin && !!activeFrame && event.source === activeFrame.contentWindow;
+    }
+
+    function initializeFrameKeyboard(frame) {
+        frame.addEventListener('load', () => {
+            try {
+                const editor = frame.contentDocument;
+                editor?.addEventListener('keydown', event => {
+                    if (activeFrame !== frame || dialog.hidden || event.defaultPrevented) return;
+                    if (event.key !== 'Escape' && event.key !== 'Tab') return;
+                    const nestedDialog = [...editor.querySelectorAll('[aria-modal="true"],dialog[open],.modal.show')]
+                        .some(element => !element.hidden && element.getClientRects().length > 0);
+                    if (nestedDialog) return;
+                    if (event.key === 'Escape') {
+                        event.preventDefault();
+                        dialog.close();
+                    }
+                    if (event.key !== 'Tab') return;
+                    const controls = [...editor.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+                        .filter(element => element.tabIndex >= 0 && element.getClientRects().length > 0 && editor.defaultView.getComputedStyle(element).visibility !== 'hidden');
+                    if ((!event.shiftKey && editor.activeElement === controls[controls.length - 1]) ||
+                        (event.shiftKey && editor.activeElement === controls[0])) {
+                        event.preventDefault();
+                        const target = event.shiftKey ? '[data-theme-toggle]' : '[data-z-dialog-close]';
+                        dialog.querySelector(target)?.focus();
+                    }
+                });
+            } catch {
+                // A custom cross-origin frame retains its shared header's close control.
+            }
+        });
+    }
+
+    function openFrame(url, settings = {}) {
+        const opener = document.activeElement;
+        if (!window.ButterMorphHost?.openFrame) {
+            window.location.href = url;
+            return null;
+        }
+        if (activeFrame && dialog && !dialog.hidden) dialog.close();
+        syncThemeMode();
+        // Keep ButterMorph's frame creation, load handlers and session registration intact.
+        const frame = window.ButterMorphHost.openFrame(url, settings);
+        activeFrame = frame;
+        if (!frame || !frameContainer || typeof dialog?.open !== 'function') return frame;
+        initializeFrameKeyboard(frame);
+        const libraryDialog = frame.closest('[role="dialog"]');
+        frame.classList.add('knowl-designer-frame');
+        frame.tabIndex = 0;
+        frame.title = settings.title || 'ButterMorph';
+        frameContainer.replaceChildren(frame);
+        libraryDialog?.remove();
+        document.getElementById('knowl-designer-dialog-title').textContent = frame.title;
+        dialog.open(opener);
+        return frame;
+    }
+
+    dialog?.addEventListener('zoorce:dialog:close', () => {
+        if (activeFrame) window.ButterMorphHost?.closeFrame?.();
+        frameContainer?.replaceChildren();
+        activeFrame = null;
+        activeRedirectUrl = '';
+    });
+    document.addEventListener('focusin', event => {
+        if (!activeFrame || !dialog || dialog.hidden || dialog.contains(event.target)) return;
+        dialog.querySelector('[data-z-dialog-close]')?.focus();
+    });
+    window.addEventListener('message', event => {
+        if (!isActiveMessage(event) || !savedMessages.has(event.data?.type)) return;
+        const completedFrame = activeFrame;
+        // A timer runs after all message listeners; microtasks can run between listeners.
+        window.setTimeout(() => { if (activeFrame === completedFrame && dialog && !dialog.hidden) dialog.close(); }, 0);
+    });
+    window.KnOwlDesignerHost = Object.freeze({ openFrame, isActiveMessage });
 
     function openDesigner(url, title) {
         if (!window.ButterMorphHost) {
@@ -7,12 +92,13 @@
             return;
         }
 
-        syncThemeMode();
-        window.ButterMorphHost.openFrame(url, {
+        const redirectUrl = activeRedirectUrl;
+        openFrame(url, {
             title: title || "ButterMorph",
             width: 1280,
             height: 840
         });
+        activeRedirectUrl = redirectUrl;
     }
 
     function currentThemeMode() {
@@ -73,7 +159,7 @@
         });
 
         window.addEventListener("message", async function (event) {
-            if (event.origin !== window.location.origin || !event.data || event.data.type !== "ButterMorphPayloadSchemaDesignerSaved") {
+            if (!isActiveMessage(event) || !event.data || event.data.type !== "ButterMorphPayloadSchemaDesignerSaved") {
                 return;
             }
 
@@ -129,7 +215,7 @@
         }
 
         window.addEventListener("message", async function (event) {
-            if (event.origin !== window.location.origin || !event.data) {
+            if (!isActiveMessage(event) || !event.data) {
                 return;
             }
 

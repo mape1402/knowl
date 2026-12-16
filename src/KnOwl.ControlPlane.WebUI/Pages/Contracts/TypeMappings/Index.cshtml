@@ -51,7 +51,7 @@
                         return;
                     }
 
-                    window.ButterMorphHost?.openFrame(url, {
+                    window.KnOwlDesignerHost?.openFrame(url, {
                         title: card.getAttribute("data-type-mapping-title") || "Type mapping",
                         width: 1280,
                         height: 840
@@ -60,7 +60,7 @@
             });
 
             window.addEventListener("message", async event => {
-                if (event.origin !== window.location.origin || !event.data || event.data.type !== "ButterMorphLanguageTypeMappingsSaved") {
+                if (!window.KnOwlDesignerHost?.isActiveMessage(event) || !event.data || event.data.type !== "ButterMorphLanguageTypeMappingsSaved") {
                     return;
                 }
 
