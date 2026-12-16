@@ -846,7 +846,8 @@
         return;
     }
 
-    const input = search.querySelector('[data-documentation-search-input]');
+    const searchField = search.querySelector('[data-documentation-search-input]');
+    const input = searchField?.matches('input') ? searchField : searchField?.querySelector('input');
     const count = search.querySelector('[data-documentation-search-count]');
     const previous = search.querySelector('[data-documentation-search-prev]');
     const next = search.querySelector('[data-documentation-search-next]');
