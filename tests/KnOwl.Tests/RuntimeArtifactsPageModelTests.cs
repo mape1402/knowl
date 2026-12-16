@@ -5,6 +5,7 @@ using RuntimeArtifactsIndexModel = KnOwl.Runtime.WebUI.Pages.Artifacts.IndexMode
 
 namespace KnOwl.Tests;
 
+/// <summary>Verifies Runtime artifact grouping, filtering and advertised consumer routes.</summary>
 public sealed class RuntimeArtifactsPageModelTests
 {
     [Theory]

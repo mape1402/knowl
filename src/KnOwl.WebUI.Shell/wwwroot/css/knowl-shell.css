@@ -56,6 +56,12 @@ ol.knowl-content-list { list-style: decimal; }
 .runtime-filter-panel .z-form-field { flex: 1; min-width: 10rem; margin: 0; }
 .runtime-artifact-grid .od-item-title a { color: var(--z-text); text-decoration: none; }
 .runtime-artifact-grid .od-item-title a:focus-visible { outline: 2px solid var(--z-primary); outline-offset: 3px; }
+.runtime-connection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+.runtime-connection-title { padding: 0; border: 0; background: transparent; color: var(--z-text); font: inherit; text-align: left; cursor: pointer; }
+.runtime-connection-title:focus-visible { outline: 2px solid var(--z-primary); outline-offset: 3px; }
+#runtime-connection-wizard { min-width: 0; }
+#runtime-connection-wizard .z-wizard-content { min-width: 0; }
+#runtime-connection-wizard .runtime-section-head h2 { color: var(--z-text); }
 .knowl-dialog-header, .knowl-dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem; }
 .knowl-dialog-header { border-bottom: 1px solid var(--z-border); }
 .knowl-dialog-title { margin: 0; color: var(--z-text); font-size: 1.1rem; }
