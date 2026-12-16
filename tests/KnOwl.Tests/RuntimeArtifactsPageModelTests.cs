@@ -7,6 +7,29 @@ namespace KnOwl.Tests;
 
 public sealed class RuntimeArtifactsPageModelTests
 {
+    [Theory]
+    [InlineData(ContractArtifactType.Event, "events")]
+    [InlineData(ContractArtifactType.Command, "commands")]
+    [InlineData(ContractArtifactType.CommandRequest, "commands")]
+    [InlineData(ContractArtifactType.CommandReply, "commands")]
+    public async Task DetailAdvertisesRegisteredConsumerRoutes(ContractArtifactType type, string segment)
+    {
+        var artifact = CreateArtifact(Guid.NewGuid(), Guid.NewGuid(), type, "Inspection", "inspection/key");
+        var model = new KnOwl.Runtime.WebUI.Pages.Artifacts.ViewModel(new InMemoryRuntimeContractCatalogService(artifact))
+        {
+            PageContext = new Microsoft.AspNetCore.Mvc.RazorPages.PageContext
+            {
+                HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext()
+            }
+        };
+        model.HttpContext.Request.PathBase = "/tenant";
+
+        await model.OnGet(artifact.Id, CancellationToken.None);
+
+        Assert.Equal($"/tenant/runtime/contracts/{segment}/inspection%2Fkey/versions/1.0.0", model.ExactEndpoint);
+        Assert.Equal("/tenant/runtime/contracts/artifacts", model.CatalogEndpoint);
+    }
+
     [Fact]
     public void ArtifactTypesExposeOnlyEventAndCommand()
     {

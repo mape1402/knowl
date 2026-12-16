@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using KnOwl.Runtime.Core;
+using KnOwl.Contracts.Artifacts;
 using KnOwl.Runtime.Application.Catalog;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -28,9 +29,9 @@ public sealed class ViewModel(IRuntimeContractCatalogService catalog) : PageMode
     public string ExactEndpoint { get; private set; } = string.Empty;
 
     /// <summary>
-    /// Gets the REST endpoint for the latest artifact version.
+    /// Gets the REST endpoint for the deployed artifact catalog.
     /// </summary>
-    public string LatestEndpoint { get; private set; } = string.Empty;
+    public string CatalogEndpoint { get; private set; } = string.Empty;
 
     /// <summary>
     /// Loads artifact details by runtime artifact id.
@@ -44,11 +45,12 @@ public sealed class ViewModel(IRuntimeContractCatalogService catalog) : PageMode
         }
 
         PrettyPayloadSchemaJson = FormatJson(Artifact.PayloadSchemaJson);
-        var typeSegment = Artifact.ArtifactType.ToString().ToLowerInvariant();
+        var typeSegment = Artifact.ArtifactType == ContractArtifactType.Event ? "events" : "commands";
         var contractKey = Uri.EscapeDataString(Artifact.ContractKey);
         var version = Uri.EscapeDataString(Artifact.VersionNumber);
-        ExactEndpoint = $"/runtime/contracts/{typeSegment}/{contractKey}/versions/{version}";
-        LatestEndpoint = $"/runtime/contracts/{typeSegment}/{contractKey}/latest";
+        var pathBase = HttpContext?.Request.PathBase.Value ?? string.Empty;
+        ExactEndpoint = $"{pathBase}/runtime/contracts/{typeSegment}/{contractKey}/versions/{version}";
+        CatalogEndpoint = $"{pathBase}/runtime/contracts/artifacts";
 
         return Page();
     }
