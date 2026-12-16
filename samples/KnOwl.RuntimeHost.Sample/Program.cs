@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 var migrationsAssembly = typeof(Program).Assembly.GetName().Name!;
+var storageSchema = builder.Configuration["RuntimeStorage:Schema"];
 var connectionString = FirstConfiguredConnectionString(
         builder.Configuration.GetConnectionString("KnOwlRuntimeDb"),
         builder.Configuration.GetConnectionString("KnOwlDb"))
@@ -28,7 +29,8 @@ builder.Services.AddKnOwlRuntime(builder.Configuration, options =>
     options.Theme.Dark.SidebarMutedTextColor = "#bfdbfe";
     options.ConfigureStorage = db => db.UseSqlServer(
         connectionString,
-        sql => sql.MigrationsAssembly(migrationsAssembly));
+        sql => sql.MigrationsAssembly(migrationsAssembly)
+            .MigrationsHistoryTable("__EFMigrationsHistory", storageSchema));
 });
 
 var app = builder.Build();
@@ -36,6 +38,24 @@ var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<KnOwlRuntimeDbContext>();
+    if (!string.IsNullOrWhiteSpace(storageSchema))
+    {
+        // Unqualified Runtime mappings must resolve to the application's isolated
+        // default schema before any historical migration can execute.
+        await db.Database.OpenConnectionAsync();
+        try
+        {
+            await using var command = db.Database.GetDbConnection().CreateCommand();
+            command.CommandText = "SELECT SCHEMA_NAME()";
+            var actualSchema = (string?)await command.ExecuteScalarAsync();
+            if (!string.Equals(actualSchema, storageSchema, StringComparison.Ordinal))
+                throw new InvalidOperationException("RuntimeStorage:Schema must match the SQL user's default schema.");
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync();
+        }
+    }
     await db.Database.MigrateAsync();
 }
 
