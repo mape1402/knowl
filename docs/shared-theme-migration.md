@@ -48,8 +48,21 @@ control updates or lifecycle notification.
 JavaScript verification: seven KnOwl bootstrap/bridge cases passed, including
 canonical precedence, legacy migration, invalid values, denied storage and single
 embedded notification; all fifteen Zoorce JavaScript tests passed, including its
-blocked-storage theme regression. EC-20 still owns actual browser visual states,
-first render, persistence across reload and designer/documentation qualification.
+blocked-storage theme regression.
+
+EC-20 qualified the actual Control Plane sample against shared dev Athena:
+configured dark first render; light preference retained across reload; matching
+shared/legacy palette values; an opaque sandbox that denies browser storage while
+both modes remain usable; and configured dark fallback on sandbox reload. The
+documentation guide rendered its code block and Mermaid SVG in both modes. Its
+focus view delegated the reader toggle to the shared lifecycle and returned to
+the normal frame. New-event ButterMorph surfaces opened in both modes and were
+closed without saving. Both browser console error records were empty. Evidence
+is retained in the feature's `artifacts/theme-tests/browser` directory.
+
+The focused theme, registration and route suite passed 31 tests on each of net9.0
+and net10.0 using local shared packages `1.4.1-ec5.3`. Runtime configuration is
+covered by those tests; Runtime browser workflow qualification remains EC-48.
 
 Run `node --test tests/js/knowl-shell.test.cjs` in KnOwl and `npm run test:js` in
 zoorce. These are behavior checks of the actual scripts, using isolated page mocks.
