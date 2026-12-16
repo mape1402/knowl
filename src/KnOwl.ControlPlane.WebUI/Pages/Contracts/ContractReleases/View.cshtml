@@ -10,15 +10,6 @@
             or ContractReleaseTargetStatus.AvailableForPull
             or ContractReleaseTargetStatus.Failed) == true;
 
-    string ReleaseStatusClass(ContractReleaseStatus status) => status switch
-    {
-        ContractReleaseStatus.Completed => "knowl-status knowl-status-deployed",
-        ContractReleaseStatus.Failed or ContractReleaseStatus.Canceled => "knowl-status knowl-status-archived",
-        ContractReleaseStatus.InProgress => "knowl-status knowl-status-review",
-        ContractReleaseStatus.Draft => "knowl-status knowl-status-draft",
-        _ => "knowl-status"
-    };
-
     string TargetStatusClass(ContractReleaseTargetStatus status) => status switch
     {
         ContractReleaseTargetStatus.Activated => "knowl-stage knowl-stage-done",
@@ -52,10 +43,10 @@
             {
                 <form method="post" asp-page-handler="PushAll">
                     <input type="hidden" name="id" value="@Model.Release.Id" />
-                    <button type="submit" class="btn btn-primary btn-sm">Distribute all</button>
+                    <button type="submit" class="z-button z-button-primary z-button-sm">Distribute all</button>
                 </form>
             }
-            <a class="btn btn-secondary btn-sm" asp-page="/Contracts/ContractReleases/Index">Back</a>
+            <a class="z-button z-button-secondary z-button-sm" asp-page="/Contracts/ContractReleases/Index">Back</a>
         </div>
     </div>
 
@@ -66,7 +57,7 @@
         <div class="release-detail-summary">
             <div>
                 <span class="event-meta-label">Status</span>
-                <p><span class="@ReleaseStatusClass(Model.Release.Status)">@Model.Release.Status</span></p>
+                <p>@await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = Model.Release.Status.ToString(), Tone = Model.Release.Status.ToSharedBadgeTone() })</p>
             </div>
             <div>
                 <span class="event-meta-label">Artifacts</span>
@@ -82,24 +73,13 @@
             </div>
         </div>
 
-        <form method="get" class="od-search-bar">
-            <input type="hidden" name="id" value="@Model.Release.Id" />
-            <label class="od-search-field" for="release-detail-search">
-                <span>Search release details</span>
-                <input id="release-detail-search" name="search" value="@Model.Search" class="form-control" placeholder="Contract, contractKey, version, runtime node, status" />
-            </label>
-            <button type="submit" class="btn btn-secondary"><i class="bi bi-search"></i> Search</button>
-            @if (!string.IsNullOrWhiteSpace(Model.Search))
-            {
-                <a class="btn btn-secondary" asp-page="/Contracts/ContractReleases/View" asp-route-id="@Model.Release.Id">Clear</a>
-            }
-        </form>
+        @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("release-detail-search", "Search release details", Model.Search, "Contract, contractKey, version, runtime node, status", Url.Page("/Contracts/ContractReleases/View", new { id = Model.Release.Id })!, 0, 0, new Dictionary<string, string> { ["id"] = Model.Release.Id.ToString() }, ShowCount: false))
 
         @if (!Model.ArtifactGroups.Any())
         {
-            <section class="od-panel">
-                <p class="od-empty">No release artifacts match the current search.</p>
-            </section>
+            <knowl-card class="">
+                @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "empty-contractreleases-view-" + Guid.NewGuid().ToString("N"), Title = "No release artifacts match the current search." })
+            </knowl-card>
         }
         else
         {
@@ -109,10 +89,10 @@
                 var groupItems = contractGroup.Items;
                 var groupTargets = contractGroup.Targets;
 
-                <article class="release-artifact-card">
+                <knowl-card class="release-artifact-card">
                     <div class="release-artifact-card-head">
                         <div>
-                            <span class="knowl-status knowl-status-approved">@contractGroup.ContractKind</span>
+                            @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = contractGroup.ContractKind.ToString(), Tone = "info" })
                             <h2>@contractGroup.ContractName</h2>
                             <p>@contractGroup.ContractKey @contractGroup.VersionNumber</p>
                         </div>
@@ -151,7 +131,7 @@
                                     <form method="post" asp-page-handler="PushTarget" class="mt-2">
                                         <input type="hidden" name="id" value="@Model.Release.Id" />
                                         <input type="hidden" name="targetId" value="@target.Id" />
-                                        <button type="submit" class="btn btn-primary btn-sm w-100">Push</button>
+                                        <button type="submit" class="z-button z-button-primary z-button-sm w-100">Push</button>
                                     </form>
                                 }
                                 else if (target.Status == ContractReleaseTargetStatus.Activated)
@@ -165,7 +145,7 @@
                             </div>
                         }
                     </div>
-                </article>
+                </knowl-card>
             }
         </div>
         }

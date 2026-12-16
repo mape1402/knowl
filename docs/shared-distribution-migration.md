@@ -1,0 +1,22 @@
+# Shared distribution presentation
+
+EC-34 composes existing environment, runtime-node, artifact and release boards and
+release details with shared cards, menus, badges, search and empty messages.
+Native links remain links; artifact detail cards use the shared keyboard/card
+activation event. Existing node metadata attributes, artifact grouping, payload
+hash formatting, release actions and target states remain owned by their current
+application code. No paging, sorting or domain API is introduced.
+
+Search preserves `search`, the selected artifact `groupKey` and release-detail
+`id`. Counts use the existing filtered release-card projection; views that did not
+show counts still omit them. Distribution enums and serialized release-card status
+strings map through presentation-only shared badge adapters.
+
+The focused net10.0 route/markup run passed 43 tests, including four no-match/clear
+queries and a rendered artifact detail card with the shared activation contract.
+Evidence: `artifacts/distribution-tests/distribution-surfaces-final.trx` in the
+active feature context. EC-35/36 continue dialog/form/notification migration and
+interactive/error-path qualification before final QA.
+
+No schema or infrastructure change is required. Rollback restores the prior UI
+package while retaining the same stored contracts, artifacts and release handlers.

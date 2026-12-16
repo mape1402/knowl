@@ -12,6 +12,8 @@ public sealed class KnOwlCardTagHelper(IViewComponentHelper components) : TagHel
 {
     /// <summary>Gets or sets the optional card identifier.</summary>
     public string? Id { get; set; }
+    /// <summary>Gets or sets whether the shared surface exposes keyboard activation for a host action.</summary>
+    public bool Interactive { get; set; }
     /// <summary>Gets or sets the current view context.</summary>
     [ViewContext, HtmlAttributeNotBound]
     public ViewContext ViewContext { get; set; } = default!;
@@ -23,7 +25,7 @@ public sealed class KnOwlCardTagHelper(IViewComponentHelper components) : TagHel
         if (components is IViewContextAware contextual) contextual.Contextualize(ViewContext);
         var card = await components.InvokeAsync("ZoorceCard", new
         {
-            options = new ZoorceCardOptions { Id = Id ?? $"knowl-card-{Guid.NewGuid():N}", Body = body }
+            options = new ZoorceCardOptions { Id = Id ?? $"knowl-card-{Guid.NewGuid():N}", Body = body, Interactive = Interactive }
         });
         output.TagName = "div";
         output.TagMode = TagMode.StartTagAndEndTag;

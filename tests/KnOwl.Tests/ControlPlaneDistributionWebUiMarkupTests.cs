@@ -13,7 +13,8 @@ public sealed class ControlPlaneDistributionWebUiMarkupTests
         var releases = File.ReadAllText(Path.Combine(pagesPath, "Contracts", "ContractReleases", "Index.cshtml"));
 
         Assert.Contains("od-grid", environments);
-        Assert.Contains("od-item-card", environments);
+        Assert.Contains("<knowl-card", environments);
+        Assert.Contains("<knowl-menu", environments);
         Assert.Contains("od-grid od-runtime-node-grid", runtimeNodes);
         Assert.Contains("od-runtime-node-card", runtimeNodes);
         Assert.Contains("od-grid od-artifact-group-grid", artifacts);

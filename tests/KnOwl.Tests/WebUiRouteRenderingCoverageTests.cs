@@ -39,6 +39,34 @@ namespace KnOwl.Tests;
 /// <summary>Verifies routed UI behavior, host customization and optional authenticated presentation.</summary>
 public sealed class WebUiRouteRenderingCoverageTests
 {
+    [Theory]
+    [InlineData("RuntimeEnvironments", "No environments match the current search.")]
+    [InlineData("RuntimeNodes", "No runtime nodes match the current search.")]
+    [InlineData("ContractArtifacts", "No artifact groups match the current search.")]
+    [InlineData("ContractReleases", "No matching releases")]
+    public async Task Distribution_search_preserves_no_match_feedback_and_clear_action(string catalog, string message)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var html = await fixture.Client.GetStringAsync($"/Contracts/{catalog}?search=ec34-unmatched-query");
+        Assert.Contains("name=\"search\" value=\"ec34-unmatched-query\"", html);
+        Assert.Contains(message, html);
+        Assert.Contains(">Clear</span>", html);
+        Assert.Contains("data-z-message", html);
+    }
+
+    [Fact]
+    public async Task Artifact_detail_card_retains_shared_keyboard_activation_and_group_context()
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var group = "Event:" + fixture.State.Events.Single().Id.ToString("N");
+        var html = await fixture.Client.GetStringAsync("/Contracts/ContractArtifacts?groupKey=" + Uri.EscapeDataString(group));
+        Assert.Contains("data-z-card", html);
+        Assert.Contains("role=\"button\"", html);
+        Assert.Contains("zoorce:card:activate", html);
+        Assert.Contains("name=\"groupKey\"", html);
+        Assert.DoesNotContain("<knowl-card", html);
+    }
+
     [Fact]
     public async Task Shared_boolean_field_uses_one_accessible_caption()
     {
