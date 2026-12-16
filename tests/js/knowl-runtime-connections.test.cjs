@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../../src/KnOwl.Runtime.WebUI/wwwroot/js/knowl-runtime-connections.js'), 'utf8');
 
-function page() {
+function page(existing = null) {
   const nodes = new Map(), requests = [], notifications = [];
   const element = id => {
     if (!nodes.has(id)) nodes.set(id, {
@@ -21,6 +21,11 @@ function page() {
     return nodes.get(id);
   };
   const opener = element('new-connection'), modal = element('controlPlaneWizardModal');
+  if (existing) {
+    const card = element('existing-card');
+    card.dataset = { ...existing, enabled: String(existing.isEnabled), canCheckConnection: 'true' };
+    opener.closest = selector => selector === '[data-control-plane-card]' ? card : null;
+  }
   const wizardRoot = element('runtime-connection-wizard');
   const next = element('next'), back = element('back');
   let currentStep = 'basic', snapshot = [], responseOverride = null, reloads = 0;
@@ -42,7 +47,7 @@ function page() {
     activeElement: element('unrelated-focus'), getElementById: element,
     querySelectorAll: selector => selector === '.js-open-control-plane-wizard' ? [opener] : []
   };
-  let savedNode = { id: 'fixture-node', name: 'Fixture', key: 'fixture', distributionMode: 'Hybrid', status: 'Pending', isEnabled: false, inboundCredentialStatus: 'Missing', outboundCredentialStatus: 'Missing' };
+  let savedNode = { id: 'fixture-node', name: 'Fixture', key: 'fixture', distributionMode: 'Hybrid', status: 'Pending', isEnabled: false, inboundCredentialStatus: 'Missing', outboundCredentialStatus: 'Missing', ...existing };
   const fetch = async (action, options) => {
     requests.push({ action, body: options.body });
     if (responseOverride) return responseOverride(action, options);
@@ -173,4 +178,16 @@ test('closing after a persisted edit refreshes cards before reopening', async ()
   const p = page(); p.open(); await p.action(); await p.action('cancel');
   assert.equal(p.reloads, 1);
   assert.equal(p.requests.length, 1);
+});
+
+test('a failed verification reports feedback and leaves the ready connection in its Verify panel', async () => {
+  const p = page({ id: 'ready-fixture', name: 'Ready fixture', key: 'ready-fixture', distributionMode: 'Pull', status: 'Enabled', isEnabled: true,
+    inboundCredentialStatus: 'Missing', outboundCredentialStatus: 'Active', endpointBaseUri: 'http://fixture.invalid', remoteRuntimeNodeId: 'remote-fixture' });
+  p.open(); await p.action(); await p.action(); await p.action();
+  assert.equal(p.step, 'verify');
+  p.response(async () => ({ ok: true, text: async () => JSON.stringify({ succeeded: false, message: 'Connection unavailable.' }) }));
+  await p.element('controlPlaneValidateButton').click();
+  assert.equal(p.notifications.at(-1)[1], 'Connection unavailable.');
+  assert.equal(p.step, 'verify');
+  assert.equal(p.modal.hidden, false);
 });
