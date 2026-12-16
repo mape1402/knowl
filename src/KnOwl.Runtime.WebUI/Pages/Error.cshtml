@@ -1,11 +1,13 @@
 @page
+@using Zoorce.Web.UI.Layout.Components
 @model ErrorModel
-@{
-    ViewData["Title"] = "Runtime Error";
-}
-
-<section class="runtime-card">
-    <p class="eyebrow">Unhandled error</p>
-    <h2>Runtime could not render the request.</h2>
-    <p class="muted">Request id: <code>@Model.RequestId</code></p>
-</section>
+@inject Microsoft.Extensions.Options.IOptions<Zoorce.Web.UI.Layout.ZoorceShellOptions> ShellOptions
+@{ ViewData["Title"] = "Runtime Error"; }
+@await Component.InvokeAsync("ZoorceStatusPage", new ZoorceStatusPageOptions
+{
+    StatusCode = 500, ApplicationName = ShellOptions.Value.ApplicationName, BrandSubtitle = null,
+    Title = "Runtime could not render the request.",
+    Description = "Please try again or return to the Runtime workspace.",
+    Details = Model.RequestId, DetailsLabel = "Request ID",
+    Actions = [new ZoorceStatusPageAction("Go to home", ShellOptions.Value.HomeUrl)]
+})
