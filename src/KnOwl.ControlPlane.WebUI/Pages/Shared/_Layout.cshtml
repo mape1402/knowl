@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="~/_content/KnOwl.WebUI.Shell/css/knowl-shell.css" asp-append-version="true" />
 <div class="knowl-workspace content-body">@RenderBody()</div>
 @await Html.PartialAsync("_KnOwlConfirmationDialog")
+@await Html.PartialAsync("_ButterMorphHostDialog")
 @section Scripts {
     <script src="~/_content/KnOwl.ControlPlane.WebUI/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/_content/KnOwl.ControlPlane.WebUI/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

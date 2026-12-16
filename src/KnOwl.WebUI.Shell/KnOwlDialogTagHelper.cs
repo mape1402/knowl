@@ -16,6 +16,8 @@ public sealed class KnOwlDialogTagHelper(IViewComponentHelper components) : TagH
     public string Title { get; set; } = string.Empty;
     /// <summary>Gets or sets the shared width token.</summary>
     public string Size { get; set; } = "default";
+    /// <summary>Gets or sets a fixed dialog height for an embedded workspace.</summary>
+    public string? FixedHeight { get; set; }
     /// <summary>Gets or sets the generated header treatment.</summary>
     public ZoorceDialogHeaderMode HeaderMode { get; set; } = ZoorceDialogHeaderMode.None;
     /// <summary>Gets or sets whether the generated header includes a close control.</summary>
@@ -35,7 +37,7 @@ public sealed class KnOwlDialogTagHelper(IViewComponentHelper components) : TagH
         {
             options = new ZoorceDialogOptions
             {
-                Id = Id, Title = Title, Size = Size, Body = body,
+                Id = Id, Title = Title, Size = Size, FixedHeight = FixedHeight, Body = body,
                 HeaderMode = HeaderMode, ShowCloseButton = ShowCloseButton, BodyPadding = BodyPadding
             }
         });
