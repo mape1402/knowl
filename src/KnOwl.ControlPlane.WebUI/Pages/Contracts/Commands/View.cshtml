@@ -4,18 +4,6 @@
 @{
     ViewData["Title"] = "Command Details";
 
-    string StatusClass(ContractVersionStatus status) => status switch
-    {
-        ContractVersionStatus.Draft => "knowl-status knowl-status-draft",
-        ContractVersionStatus.InReview => "knowl-status knowl-status-review",
-        ContractVersionStatus.Abandoned => "knowl-status knowl-status-abandoned",
-        ContractVersionStatus.Approved => "knowl-status knowl-status-approved",
-        ContractVersionStatus.Deployed => "knowl-status knowl-status-deployed",
-        ContractVersionStatus.Deprecated => "knowl-status knowl-status-deprecated",
-        ContractVersionStatus.Archived => "knowl-status knowl-status-archived",
-        _ => "knowl-status"
-    };
-
     string StatusLabel(ContractVersionStatus status) => status switch
     {
         ContractVersionStatus.InReview => "In review",
@@ -37,30 +25,30 @@
 }
 
 <section class="dashboard-section">
-    <div class="od-page-head">
+    <div class="knowl-catalog-header knowl-page-heading">
         <div>
             <h1 class="od-page-title">@Model.Command?.Name</h1>
             <p class="od-page-subtitle">@(string.IsNullOrWhiteSpace(Model.Command?.Key) ? "Command" : Model.Command.Key)</p>
         </div>
         <div class="d-flex gap-2">
-            <a class="btn btn-outline-secondary" asp-page="/Contracts/Commands/Index">Back</a>
+            <a class="z-button z-button-secondary" asp-page="/Contracts/Commands/Index">Back</a>
             @if (Model.Command is not null)
             {
-                <a class="btn btn-outline-secondary" asp-page="/Contracts/Commands/Edit" asp-route-id="@Model.Command.Id">Edit command</a>
-                <a class="btn btn-primary" asp-page="/Contracts/Commands/NewVersion" asp-route-id="@Model.Command.Id">New version</a>
+                <a class="z-button z-button-secondary" asp-page="/Contracts/Commands/Edit" asp-route-id="@Model.Command.Id">Edit command</a>
+                <a class="z-button z-button-primary" asp-page="/Contracts/Commands/NewVersion" asp-route-id="@Model.Command.Id">New version</a>
             }
         </div>
     </div>
 
     @if (Model.Command is null)
     {
-        <section class="od-panel"><p class="od-empty">Command not found.</p></section>
+        <knowl-card><p class="od-empty">Command not found.</p></knowl-card>
     }
     else
     {
         @await Html.PartialAsync("_StatusMessageBox", Model.StatusMessage)
 
-        <section class="od-panel">
+        <knowl-card>
             <div class="contract-detail-summary">
                 <div><span class="event-meta-label">Name</span><p class="event-meta-value">@Model.Command.Name</p></div>
                 <div><span class="event-meta-label">Key</span><p class="event-meta-value">@(string.IsNullOrWhiteSpace(Model.Command.Key) ? "-" : Model.Command.Key)</p></div>
@@ -70,22 +58,10 @@
                 <span class="event-meta-label">Description</span>
                 <p class="event-meta-value">@(string.IsNullOrWhiteSpace(Model.Command.Description) ? "-" : Model.Command.Description)</p>
             </div>
-        </section>
+        </knowl-card>
 
         <section class="od-list-shell mt-3">
-            <form method="get" class="od-search-bar od-search-bar-compact">
-                <input type="hidden" name="id" value="@Model.Command.Id" />
-                <label class="od-search-field" for="command-versions-search">
-                    <span>Search versions</span>
-                    <input id="command-versions-search" name="search" value="@Model.Search" class="form-control" placeholder="Version, notes, status, schema kind" />
-                </label>
-                <button type="submit" class="btn btn-secondary"><i class="bi bi-search"></i> Search</button>
-                @if (!string.IsNullOrWhiteSpace(Model.Search))
-                {
-                    <a class="btn btn-secondary" asp-page="/Contracts/Commands/View" asp-route-id="@Model.Command.Id">Clear</a>
-                    <span class="od-search-count">@Model.Versions.Count of @Model.Command.Versions.Count</span>
-                }
-            </form>
+            @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("command-versions-search", "Search versions", Model.Search, "Version, notes, status, schema kind", Url.Page("/Contracts/Commands/View", new { id = Model.Command.Id })!, Model.Versions.Count, Model.Command.Versions.Count, new Dictionary<string, string> { ["id"] = Model.Command.Id.ToString() }))
 
             @if (!Model.Versions.Any())
             {
@@ -96,47 +72,45 @@
                 <div class="od-grid od-versions-grid">
                     @foreach (var version in Model.Versions)
                     {
-                        <article class="od-item-card od-version-card"
+                        <knowl-card class="od-version-card"
                                  data-open-url="@Url.Page("/Contracts/Commands/Version", new { id = Model.Command.Id, versionId = version.Id })">
                             <div class="od-item-top">
                                 <div>
-                                    <h2 class="od-item-title">@version.VersionNumber</h2>
+                                    <h2 class="od-item-title"><a href="@Url.Page("/Contracts/Commands/Version", new { id = Model.Command.Id, versionId = version.Id })">@version.VersionNumber</a></h2>
                                     <p class="od-item-meta">@(string.IsNullOrWhiteSpace(version.Comment) ? "No version notes" : version.Comment)</p>
                                 </div>
                                 <div class="d-flex align-items-start gap-2">
-                                    <span class="@StatusClass(version.Status)">@StatusLabel(version.Status)</span>
-                                    <div class="dropdown">
-                                        <button class="od-kebab" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Version actions">&#8942;</button>
-                                        <ul class="dropdown-menu dropdown-menu-end">
-                                            <li>
-                                                <a class="dropdown-item" asp-page="/Contracts/Commands/Version" asp-route-id="@Model.Command.Id" asp-route-versionId="@version.Id">Open</a>
-                                            </li>
+                                    @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = StatusLabel(version.Status), Tone = version.Status.ToSharedBadgeTone() })
+                                    <knowl-menu text="Version actions">
+
+                                                <a role="menuitem" class="z-menu-item" asp-page="/Contracts/Commands/Version" asp-route-id="@Model.Command.Id" asp-route-versionId="@version.Id">Open</a>
+
                                             @if (version.Status == ContractVersionStatus.Draft)
                                             {
                                                 var editRequestUrl = $"/buttermorph/payload-schema/designer?context={KnOwl.ControlPlane.WebUI.ButterMorph.KnOwlButterMorphContext.EditCommandVersionRequest(version.Id)}&mode=edit&popup=true";
                                                 var editReplyUrl = $"/buttermorph/payload-schema/designer?context={KnOwl.ControlPlane.WebUI.ButterMorph.KnOwlButterMorphContext.EditCommandVersionReply(version.Id)}&mode=edit&popup=true";
-                                                <li>
+
                                                     <button type="button"
-                                                            class="dropdown-item"
+                                                            role="menuitem" class="z-menu-item"
                                                             data-buttermorph-url="@editRequestUrl"
                                                             data-buttermorph-title="Edit command request draft"
                                                             data-buttermorph-redirect-url="@Url.Page("/Contracts/Commands/Version", new { id = Model.Command.Id, versionId = version.Id })">
                                                         Edit request
                                                     </button>
-                                                </li>
-                                                <li>
+
+
                                                     <button type="button"
-                                                            class="dropdown-item"
+                                                            role="menuitem" class="z-menu-item"
                                                             data-buttermorph-url="@editReplyUrl"
                                                             data-buttermorph-title="Edit command reply draft"
                                                             data-buttermorph-redirect-url="@Url.Page("/Contracts/Commands/Version", new { id = Model.Command.Id, versionId = version.Id })">
                                                         Edit reply
                                                     </button>
-                                                </li>
+
                                             }
                                             @foreach (var target in Model.GetAllowedTargets(version.Status))
                                             {
-                                                <li>
+
                                                     <form method="post"
                                                           asp-page-handler="Transition"
                                                           class="od-inline-form"
@@ -147,18 +121,17 @@
                                                         <input type="hidden" name="id" value="@Model.Command.Id" />
                                                         <input type="hidden" name="versionId" value="@version.Id" />
                                                         <input type="hidden" name="targetStatus" value="@target" />
-                                                        <button type="submit" class="dropdown-item @(target is ContractVersionStatus.Abandoned or ContractVersionStatus.Archived ? "text-danger" : string.Empty)">@ActionLabel(target)</button>
+                                                        <button type="submit" role="menuitem" class="z-menu-item @(target is ContractVersionStatus.Abandoned or ContractVersionStatus.Archived ? "text-danger" : string.Empty)">@ActionLabel(target)</button>
                                                     </form>
-                                                </li>
+
                                             }
-                                        </ul>
-                                    </div>
+                                        </knowl-menu>
                                 </div>
                             </div>
                             <div class="od-card-footer">
                                 <span class="od-card-date">Created @version.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</span>
                             </div>
-                        </article>
+                        </knowl-card>
                     }
                 </div>
             }
