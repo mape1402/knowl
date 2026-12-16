@@ -17,9 +17,14 @@ content URL resolution. Sample sidebar availability copy is disabled. Verdant is
 the base preset; exact palette override and theme preference compatibility are
 qualified by EC-17/EC-18/EC-19. Registration does not change endpoint or domain APIs.
 
-The existing layouts are migrated separately in EC-15, with page-family migration
-and qualification tracked in the route coverage register. Until that step, existing
-presentation remains active while the new components are discoverable.
+EC-15 replaces both duplicated layouts with wrappers around `_ZoorceLayout`.
+The shared frame owns sidebar, top bar, command palette and theme controls. Existing
+page scripts/static dependencies remain during incremental page-family migration.
+A UI-only request-scoped account adapter retains the existing WolfAuth registration
+and authenticated-principal gate; headless consumers acquire no new UI dependency.
+The shared theme bootstrap/bridge keeps legacy embedded-tool/theme event consumers
+working while Zoorce owns the actual control. EC-17 qualifies preference migration
+and complete palette compatibility. Page-family qualification remains in the route register.
 
 Local restore/build uses the owning feature's `artifacts/NuGet.Config`, which lists
 its local package feed plus nuget.org and avoids missing inherited workstation
@@ -29,6 +34,14 @@ Verification: compile both KnOwl UI compositions against the shared package set;
 focused tests cover host branding/home, scoped menu customization/PathBase,
 Runtime destinations, shared component discovery and host-provider overrides.
 Evidence is retained in the feature's artifacts/integration-tests directory.
+
+Layout verification: 28 routed/rendering, registration, theme-option and page-owned
+markup tests passed on net10. Existing authenticated/unauthenticated menu behavior
+was retained; assertions now inspect the shared menu marker. The obsolete test
+requiring Runtime to duplicate sidebar HTML was removed in favor of routed behavior
+coverage. The SQL Control Plane candidate at port 5184 passed actual branding/image,
+home/menu navigation, theme synchronization, designer opening/cancellation and mobile
+navigation checks without console errors. Evidence: artifacts/shared-layout.
 
 Rollback: return to the previous KnOwl packages/configuration. Infrastructure and
 Athena data do not need to be reverted for this registration-only change.

@@ -1,21 +1,8 @@
 namespace KnOwl.Tests;
 
+/// <summary>Verifies page-owned Runtime and host-home presentation contracts.</summary>
 public sealed class RuntimeAndHomeWebUiMarkupTests
 {
-    [Fact]
-    public void RuntimeLayoutUsesControlPlaneShellPattern()
-    {
-        var markup = File.ReadAllText(Path.Combine(GetRuntimePagesPath(), "Shared", "_Layout.cshtml"));
-
-        Assert.Contains("app-shell", markup);
-        Assert.Contains("sidebar-toggle", markup);
-        Assert.Contains("nav-item-link", markup);
-        Assert.Contains("content-shell", markup);
-        Assert.DoesNotContain("runtime-shell", markup);
-        Assert.DoesNotContain("runtime-sidebar", markup);
-        Assert.DoesNotContain("runtime-topbar", markup);
-    }
-
     [Fact]
     public void RuntimeArtifactsPageUsesCards()
     {

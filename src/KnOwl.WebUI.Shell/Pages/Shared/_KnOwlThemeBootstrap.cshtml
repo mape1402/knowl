@@ -1,0 +1,17 @@
+<script>
+    (() => {
+        const root = document.documentElement;
+        root.dataset.knowlShell = 'zoorce';
+        try {
+            const current = localStorage.getItem('zoorce-theme');
+            const legacy = localStorage.getItem('knowlThemeMode');
+            if (current !== 'light' && current !== 'dark' && (legacy === 'light' || legacy === 'dark')) {
+                root.dataset.zoorceTheme = legacy;
+                localStorage.setItem('zoorce-theme', legacy);
+            }
+        } catch { /* Keep the configured shared theme when storage is unavailable. */ }
+        const mode = root.dataset.zoorceTheme === 'dark' ? 'dark' : 'light';
+        root.dataset.knowlTheme = mode;
+        root.dataset.bsTheme = mode;
+    })();
+</script>

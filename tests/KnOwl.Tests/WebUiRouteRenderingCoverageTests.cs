@@ -35,6 +35,7 @@ using RuntimeDesignNodeStatus = KnOwl.Runtime.Distribution.RuntimeDesignNodeStat
 
 namespace KnOwl.Tests;
 
+/// <summary>Verifies routed UI behavior, host customization and optional authenticated presentation.</summary>
 public sealed class WebUiRouteRenderingCoverageTests
 {
     [Fact]
@@ -133,7 +134,7 @@ public sealed class WebUiRouteRenderingCoverageTests
 
         var html = await fixture.Client.GetStringAsync("/");
 
-        Assert.DoesNotContain("topbar-user-menu", html);
+        Assert.DoesNotContain("data-z-user-menu", html);
         Assert.DoesNotContain("Sign out", html);
     }
 
@@ -144,7 +145,7 @@ public sealed class WebUiRouteRenderingCoverageTests
 
         var html = await fixture.Client.GetStringAsync("/");
 
-        Assert.Contains("topbar-user-menu", html);
+        Assert.Contains("data-z-user-menu", html);
         Assert.Contains("Test User", html);
         Assert.Contains("Sign out", html);
     }
@@ -189,7 +190,7 @@ public sealed class WebUiRouteRenderingCoverageTests
 
         var html = await fixture.Client.GetStringAsync("/");
 
-        Assert.DoesNotContain("topbar-user-menu", html);
+        Assert.DoesNotContain("data-z-user-menu", html);
         Assert.DoesNotContain("Sign out", html);
     }
 

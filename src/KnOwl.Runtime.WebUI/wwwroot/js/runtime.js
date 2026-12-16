@@ -191,6 +191,7 @@
 })();
 
 (() => {
+    if (document.documentElement.dataset.knowlShell === 'zoorce') return;
     const STORAGE_KEY = 'knowlThemeMode';
     const root = document.documentElement;
     const toggle = document.getElementById('theme-toggle');

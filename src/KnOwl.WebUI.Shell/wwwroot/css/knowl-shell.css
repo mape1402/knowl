@@ -1,0 +1,11 @@
+.z-main > .knowl-workspace { min-width: 0; padding: 0; overflow: visible; }
+.z-sidebar a { text-decoration: none; }
+.z-topbar-context > .z-eyebrow { display: none; }
+.z-brand-mark { background: var(--knowl-sidebar-brand-bg, var(--z-primary)); }
+.z-app-shell.documentation-focus-mode .z-sidebar,
+.z-app-shell.documentation-focus-mode .z-topbar,
+.z-app-shell.documentation-focus-mode .od-page-head { display: none; }
+.z-app-shell.documentation-focus-mode { display: block; }
+.z-app-shell.documentation-focus-mode .z-main { padding: 0; }
+.z-app-shell.documentation-focus-mode .documentation-render-panel { border: 0; border-radius: 0; min-height: 100dvh; }
+.z-app-shell.documentation-focus-mode .documentation-focus-controls { display: flex; position: fixed; top: 1rem; right: 1.5rem; z-index: 1000; }
