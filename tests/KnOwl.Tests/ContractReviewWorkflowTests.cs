@@ -194,6 +194,30 @@ public sealed class ContractReviewWorkflowTests
     }
 
     [Fact]
+    public async Task ExplicitApplyActivatesMatchingLegacyApprovedArtifactWithoutReplacingIt()
+    {
+        using var host = CreateHost(); var id = await Seed(host, ContractVersionStatus.Approved);
+        Guid artifactId; var originalCreated = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        using (var scope = host.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+            var version = (await db.EventVersions.FindAsync(id))!;
+            var artifact = new ContractArtifact { ArtifactType = ContractArtifactType.Event, DefinitionId = version.EventDefinitionId,
+                VersionId = id, ContractKey = "registered", Name = "Original name", VersionNumber = "3.2.1",
+                PayloadSchemaJson = "{}", SourceStatus = "Approved", CreatedAtUtc = originalCreated };
+            artifact.ContentHash = new KnOwl.ControlPlane.Application.Distribution.Artifacts.ContractArtifactFingerprint().Compute(artifact);
+            artifactId = artifact.Id; db.ContractArtifacts.Add(artifact); await db.SaveChangesAsync();
+        }
+        var request = await Request(host, id);
+        Assert.Null(request.DecidedBy);
+        var applied = await Act(host, await Act(host, request, "approve"), "apply");
+        using var verify = host.CreateScope(); var stored = Assert.Single(verify.ServiceProvider.GetRequiredService<KnOwlDbContext>().ContractArtifacts);
+        Assert.Equal(artifactId, stored.Id); Assert.Equal("Deployed", stored.SourceStatus);
+        Assert.Equal(originalCreated, stored.CreatedAtUtc); Assert.Equal("Original name", stored.Name);
+        Assert.Equal(request.ContentHash, stored.ContentHash); Assert.Contains("Approved", applied.ApplicationNote);
+    }
+
+    [Fact]
     public async Task DraftEditWithOldRevisionCannotOverwriteReservation()
     {
         using var host = CreateHost(); var id = await Seed(host);

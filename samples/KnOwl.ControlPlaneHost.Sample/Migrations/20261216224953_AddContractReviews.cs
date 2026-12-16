@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace KnOwl.ControlPlaneHost.Sample.Migrations
 {
-    /// <inheritdoc />
+    /// <summary>Adds durable review history and additive version concurrency reservations.</summary>
     public partial class AddContractReviews : Migration
     {
         /// <inheritdoc />
@@ -89,7 +89,7 @@ namespace KnOwl.ControlPlaneHost.Sample.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.Sql("IF EXISTS (SELECT 1 FROM [ContractReviews]) THROW 50001, 'Export and deliberately preserve review history before removing this schema.', 1;");
+            migrationBuilder.Sql("IF EXISTS (SELECT 1 FROM [ContractReviews]) OR EXISTS (SELECT 1 FROM [EventVersions] WHERE [ActiveReviewId] IS NOT NULL) OR EXISTS (SELECT 1 FROM [CommandVersions] WHERE [ActiveReviewId] IS NOT NULL) THROW 50001, 'Export and deliberately preserve review history and reservations before removing this schema.', 1;");
             migrationBuilder.DropTable(
                 name: "ContractReviews");
 

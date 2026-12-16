@@ -39,6 +39,24 @@ public sealed class ReviewProviderQualification
         Require(artifacts.Count == 1 && artifacts[0].ContentHash == applied.ContentHash, "Apply must publish the exact snapshot once.");
         await ExpectFailure(() => Act(host, applied, "apply"));
 
+        var legacyId = await Seed(host, run + "-legacy-approved", ContractVersionStatus.Approved);
+        Guid legacyArtifactId;
+        using (var scope = host.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+            var legacyVersion = await db.EventVersions.FirstAsync(x => x.Id == legacyId);
+            var artifact = new ContractArtifact { ArtifactType = ContractArtifactType.Event, DefinitionId = legacyVersion.EventDefinitionId,
+                VersionId = legacyId, ContractKey = run + "-legacy-approved", Name = "Legacy presentation",
+                VersionNumber = "1.0.0", PayloadSchemaJson = "{}", SourceStatus = "Approved" };
+            artifact.ContentHash = scope.ServiceProvider.GetRequiredService<KnOwl.ControlPlane.Application.Distribution.Artifacts.ContractArtifactFingerprint>().Compute(artifact);
+            legacyArtifactId = artifact.Id; db.ContractArtifacts.Add(artifact); await db.SaveChangesAsync();
+        }
+        var recovered = await Act(host, await Act(host, await Request(host, legacyId), "approve"), "apply");
+        var legacyArtifacts = await Artifacts(host, legacyId);
+        Require(legacyArtifacts.Count == 1 && legacyArtifacts[0].Id == legacyArtifactId && legacyArtifacts[0].SourceStatus == "Deployed" &&
+            legacyArtifacts[0].Name == "Legacy presentation" && recovered.ApplicationNote?.Contains("Approved", StringComparison.Ordinal) == true,
+            "Legacy Approved artifact activation must preserve identity and record explicit provenance.");
+
         var decisionId = await Seed(host, run + "-decision-race");
         var undecided = await Request(host, decisionId);
         var decisions = await Task.WhenAll(TryAct(host, undecided, "approve"), TryAct(host, undecided, "reject"));
@@ -148,11 +166,11 @@ public sealed class ReviewProviderQualification
         Console.WriteLine($"PASS {provider}: approval isolation, immutable Apply, decision/apply-abort/reservation/draft races, review+artifact rollback, unified Command/reply, approved abort/resubmit, lifecycle preservation and catalog projection/paging. Fixture prefix: {run}");
     }
 
-    private static async Task<Guid> Seed(ServiceProvider host, string key)
+    private static async Task<Guid> Seed(ServiceProvider host, string key, ContractVersionStatus status = ContractVersionStatus.Draft)
     {
         using var scope = host.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
         var definition = new EventDefinition { Name = key, Key = key };
-        var version = new EventVersion { EventDefinitionId = definition.Id, VersionNumber = "1.0.0", PayloadSchemaJson = "{}" };
+        var version = new EventVersion { EventDefinitionId = definition.Id, VersionNumber = "1.0.0", PayloadSchemaJson = "{}", Status = status };
         db.Events.Add(definition); db.EventVersions.Add(version); await db.SaveChangesAsync(); return version.Id;
     }
     private static async Task<ContractReview> Request(ServiceProvider host, Guid id, ContractArtifactType kind = ContractArtifactType.Event,

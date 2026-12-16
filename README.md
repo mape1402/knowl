@@ -59,6 +59,10 @@ existing dependency boundary. See [shared UI integration](docs/shared-ui-integra
 [shared Athena Runtime storage](docs/shared-runtime-storage.md) for configuration
 and rollback details.
 
+Contract versions now use [Reviews](docs/contract-reviews.md) for immutable submission,
+independent decisions and explicit lifecycle application. Approval alone does not
+publish an artifact; legacy direct promotion/build paths cannot bypass Apply.
+
 The `*.Storage.EntityFramework` and bootstrap packages depend on EF Core relational APIs, not on a concrete database provider. Hosts choose the provider by configuring the DbContext options, the same way they would configure EF Core directly.
 
 ## Getting Started

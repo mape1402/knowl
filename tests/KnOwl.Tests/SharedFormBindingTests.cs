@@ -14,6 +14,25 @@ namespace KnOwl.Tests;
 /// <summary>Verifies the MVC submission contract retained by shared fields.</summary>
 public sealed class SharedFormBindingTests
 {
+    [Fact]
+    public void Empty_select_choice_becomes_a_clearable_placeholder()
+    {
+        var field = Assert.IsType<ZoorceSelectOptions>(_fields.Create(Expression("Filter", ""), CreateView(),
+            new() { Kind = KnOwlFormFieldKind.Select, Choices = [new("All", ""), new("Pending", "0")] }));
+        Assert.Equal("All", field.Placeholder); Assert.True(field.AllowClear);
+        Assert.Equal("0", Assert.Single(field.Choices).Value);
+    }
+
+    [Fact]
+    public void Nullable_enum_attempted_name_matches_numeric_MVC_choices()
+    {
+        var expression = new ModelExpression("Decision", _metadata.GetModelExplorerForType(typeof(KnOwl.ControlPlane.Design.Core.ContractReviewDecision?), KnOwl.ControlPlane.Design.Core.ContractReviewDecision.Approved));
+        var view = CreateView(); view.ModelState.SetModelValue("Decision", "Approved", "Approved");
+        var field = Assert.IsType<ZoorceSelectOptions>(_fields.Create(expression, view,
+            new() { Kind = KnOwlFormFieldKind.Select, Choices = [new("All", ""), new("Pending", "0"), new("Approved", "1")] }));
+        Assert.Equal("1", field.Value); Assert.False(field.Required);
+    }
+
     private readonly EmptyModelMetadataProvider _metadata = new();
     private readonly KnOwlFormFieldFactory _fields = new();
 

@@ -4,7 +4,7 @@ Publishes the qualified immutable candidate to shared Elysium QA and starts loop
 #>
 [CmdletBinding()]
 param(
-    [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+-[A-Za-z0-9.]+$')][string]$CandidateVersion = '2.4.6-ec55.2',
+    [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+-[A-Za-z0-9.]+$')][string]$CandidateVersion = '2.4.6-ec55.3',
     [string]$FeatureRoot = 'C:\elysium\Features\Active\KnOwl-Reviews',
     [string]$InfrastructureRoot = 'C:\elysium\infrastructure'
 )

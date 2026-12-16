@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Adds durable Event/Command Reviews with immutable submissions, independent decisions, approved abort/rework, explicit publication Apply, deprecation/archive and retained queue/history.
+- Reserves versions with optimistic concurrency and commits review/lifecycle/artifact changes transactionally on SQL Server and replica-set MongoDB, preserving assigned versions, artifact hashes and explicit legacy provenance.
+- Guards direct promotion/publication bypasses and adds reusable Reviews API operations and shared queue, inspector, decisions and history.
+- Fixes nullable enum/empty-choice shared select binding and physical Razor import collisions when publishing combined UI hosts.
+
 - Adds the optional `KnOwl.WebUI.Shell` package and composes Control Plane, Runtime and Documentation with shared Zoorce layout, branding, theme, account presentation, fields, cards, menus, feedback and dialogs on `net9.0` and `net10.0`.
 - Preserves native Razor binding, validation, antiforgery, handler URLs and domain behavior while migrating authoring, distribution, documentation and the conditional Runtime connection wizard.
 - Integrates ButterMorph frames with the shared dialog and resolved theme while retaining the designer's session and completion lifecycle.

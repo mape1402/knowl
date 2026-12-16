@@ -109,6 +109,15 @@ public sealed class ContractReviewRepository(KnOwlDbContext db) : IContractRevie
                 {
                     if (existing.ContentHash != artifact.ContentHash) throw new InvalidOperationException("An immutable artifact already exists with different content.");
                     review.ResultArtifactId = existing.Id;
+                    if (existing.SourceStatus == ContractVersionStatus.Approved.ToString())
+                    {
+                        db.ContractArtifacts.Attach(existing);
+                        existing.SourceStatus = ContractVersionStatus.Deployed.ToString();
+                        review.ApplicationNote = "Explicit Apply activated the pre-existing Approved artifact. Its identity, payload, hash, original presentation metadata and creation time were retained.";
+                    }
+                    else if (existing.SourceStatus != ContractVersionStatus.Deployed.ToString())
+                        throw new InvalidOperationException("The existing artifact has unsupported legacy publication metadata. Reconcile its provenance before applying this review.");
+                    else review.ApplicationNote = "Reused the matching published artifact, retaining its original presentation metadata and creation time.";
                 }
                 else db.ContractArtifacts.Add(artifact);
             }

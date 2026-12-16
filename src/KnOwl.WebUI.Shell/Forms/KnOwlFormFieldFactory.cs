@@ -20,6 +20,7 @@ public sealed class KnOwlFormFieldFactory
                 ? KnOwlFormFieldKind.Checkbox : KnOwlFormFieldKind.Text
             : settings.Kind.Value;
         var choices = settings.Choices.ToArray();
+        var emptyChoice = choices.FirstOrDefault(choice => choice.Value == string.Empty);
         var value = Convert.ToString(expression.Model, CultureInfo.InvariantCulture);
         if (expression.Model is null && kind == KnOwlFormFieldKind.Select)
             value = choices.FirstOrDefault(choice => choice.Selected)?.Value;
@@ -27,6 +28,14 @@ public sealed class KnOwlFormFieldFactory
         if (state is not null && state.RawValue is not null)
             value = kind == KnOwlFormFieldKind.Checkbox && state.RawValue is string[] values
                 ? values.FirstOrDefault() : state.AttemptedValue;
+        var enumType = Nullable.GetUnderlyingType(expression.Metadata.ModelType) ?? expression.Metadata.ModelType;
+        if (kind == KnOwlFormFieldKind.Select && enumType.IsEnum && value is not null &&
+            !choices.Any(choice => string.Equals(choice.Value, value, StringComparison.OrdinalIgnoreCase)) &&
+            Enum.TryParse(enumType, value, true, out var enumValue))
+        {
+            var numeric = Convert.ToString(Convert.ChangeType(enumValue, Enum.GetUnderlyingType(enumType), CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+            if (choices.Any(choice => choice.Value == numeric)) value = numeric;
+        }
         var errors = state?.Errors.Select(error => string.IsNullOrWhiteSpace(error.ErrorMessage)
             ? "The value is invalid." : error.ErrorMessage).ToArray() ?? [];
         var label = settings.Label ?? expression.Metadata.DisplayName ?? expression.Metadata.PropertyName ?? expression.Name;
@@ -37,8 +46,10 @@ public sealed class KnOwlFormFieldFactory
             KnOwlFormFieldKind.TextArea => new ZoorceTextAreaOptions { Rows = settings.Rows, MaximumLength = settings.MaximumLength },
             KnOwlFormFieldKind.Select => new ZoorceSelectOptions
             {
-                Choices = choices.Select(choice => new ZoorceFormChoice(choice.Value ?? choice.Text, choice.Text,
-                    Disabled: choice.Disabled, Group: choice.Group?.Name)).ToArray()
+                Choices = choices.Where(choice => choice.Value != string.Empty)
+                    .Select(choice => new ZoorceFormChoice(choice.Value ?? choice.Text, choice.Text,
+                    Disabled: choice.Disabled, Group: choice.Group?.Name)).ToArray(),
+                AllowClear = emptyChoice is not null && !emptyChoice.Disabled
             },
             KnOwlFormFieldKind.Number => new ZoorceNumericInputOptions { Minimum = settings.Minimum, Maximum = settings.Maximum, Step = settings.Step },
             _ => new ZoorceTextInputOptions { MaximumLength = settings.MaximumLength }
@@ -49,7 +60,7 @@ public sealed class KnOwlFormFieldFactory
             Id = settings.Id ?? TagBuilder.CreateSanitizedId(name, "_"),
             Label = kind == KnOwlFormFieldKind.Checkbox ? null : label,
             Description = settings.Description,
-            Placeholder = settings.Placeholder ?? (kind == KnOwlFormFieldKind.Checkbox ? label : null),
+            Placeholder = settings.Placeholder ?? (kind == KnOwlFormFieldKind.Checkbox ? label : kind == KnOwlFormFieldKind.Select ? emptyChoice?.Text : null),
             Value = value,
             Required = kind != KnOwlFormFieldKind.Checkbox && expression.Metadata.IsRequired,
             ReadOnly = settings.ReadOnly,
