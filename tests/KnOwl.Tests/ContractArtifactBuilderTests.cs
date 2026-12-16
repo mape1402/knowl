@@ -12,210 +12,33 @@ namespace KnOwl.Tests;
 
 public sealed class ContractArtifactBuilderTests
 {
-    [Fact]
-    public async Task BuildEventArtifactCreatesImmutableArtifactForApprovedVersion()
+    [Theory]
+    [InlineData(ContractArtifactType.Event)]
+    [InlineData(ContractArtifactType.Command)]
+    public async Task LegacyBuildEndpointCannotCreateUnreviewedArtifact(ContractArtifactType kind)
     {
-        var versionId = Guid.NewGuid();
-        ArtifactEventRepository events = new()
-        {
-            Version = new EventVersion
-            {
-                Id = versionId,
-                EventDefinitionId = Guid.NewGuid(),
-                VersionNumber = "1.0.0",
-                Status = ContractVersionStatus.Approved,
-                PayloadSchemaJson = "{\"properties\":{},\"$defs\":{}}",
-                EventDefinition = new EventDefinition { Name = "Customer Registered", Key = "customer.registered" }
-            }
-        };
-        ArtifactRepository artifacts = new();
-
-        using var provider = CreateProvider(events, new ArtifactCommandRepository(), artifacts);
+        var artifacts = new ArtifactRepository();
+        using var provider = CreateProvider(new ArtifactEventRepository(), new ArtifactCommandRepository(), artifacts);
         var builder = provider.GetRequiredService<IContractArtifactBuilder>();
-
-        var artifact = await builder.BuildEventArtifact(versionId);
-
-        Assert.Equal(ContractArtifactType.Event, artifact.ArtifactType);
-        Assert.Equal(versionId, artifact.VersionId);
-        Assert.Equal("customer.registered", artifact.ContractKey);
-        Assert.Equal("1.0.0", artifact.VersionNumber);
-        Assert.False(string.IsNullOrWhiteSpace(artifact.ContentHash));
-        Assert.Single(artifacts.Items);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => kind == ContractArtifactType.Event
+            ? builder.BuildEventArtifact(Guid.NewGuid()) : builder.BuildCommandArtifact(Guid.NewGuid()));
+        Assert.Empty(artifacts.Items);
     }
 
-    [Fact]
-    public async Task BuildEventArtifactIsIdempotentForSameSourceVersion()
+    [Theory]
+    [InlineData(ContractArtifactType.Event)]
+    [InlineData(ContractArtifactType.Command)]
+    public async Task LegacyBuildEndpointReturnsExistingImmutableArtifact(ContractArtifactType kind)
     {
-        var versionId = Guid.NewGuid();
-        ArtifactEventRepository events = new()
-        {
-            Version = new EventVersion
-            {
-                Id = versionId,
-                EventDefinitionId = Guid.NewGuid(),
-                VersionNumber = "1.0.0",
-                Status = ContractVersionStatus.Approved,
-                PayloadSchemaJson = "{\"properties\":{},\"$defs\":{}}",
-                EventDefinition = new EventDefinition { Name = "Customer Registered", Key = "customer.registered" }
-            }
-        };
-        ArtifactRepository artifacts = new();
-
-        using var provider = CreateProvider(events, new ArtifactCommandRepository(), artifacts);
+        var artifact = new ContractArtifact { ArtifactType = kind, VersionId = Guid.NewGuid(), ContentHash = "preserved", PayloadSchemaJson = "{}" };
+        var artifacts = new ArtifactRepository(); artifacts.Items.Add(artifact);
+        using var provider = CreateProvider(new ArtifactEventRepository(), new ArtifactCommandRepository(), artifacts);
         var builder = provider.GetRequiredService<IContractArtifactBuilder>();
-
-        var first = await builder.BuildEventArtifact(versionId);
-        var second = await builder.BuildEventArtifact(versionId);
-
-        Assert.Same(first, second);
-        Assert.Single(artifacts.Items);
+        var first = kind == ContractArtifactType.Event ? await builder.BuildEventArtifact(artifact.VersionId) : await builder.BuildCommandArtifact(artifact.VersionId);
+        var second = kind == ContractArtifactType.Event ? await builder.BuildEventArtifact(artifact.VersionId) : (await builder.BuildCommandArtifacts(artifact.VersionId)).Single();
+        Assert.Same(artifact, first); Assert.Same(first, second); Assert.Single(artifacts.Items);
+        Assert.Equal("preserved", artifact.ContentHash);
     }
-
-    [Fact]
-    public async Task BuildCommandArtifactBlocksDraftVersion()
-    {
-        var versionId = Guid.NewGuid();
-        ArtifactCommandRepository commands = new()
-        {
-            Version = new CommandVersion
-            {
-                Id = versionId,
-                CommandDefinitionId = Guid.NewGuid(),
-                VersionNumber = "1.0.0",
-                Status = ContractVersionStatus.Draft,
-                PayloadSchemaJson = "{\"properties\":{},\"$defs\":{}}",
-                CommandDefinition = new CommandDefinition { Name = "Register Customer", Key = "customer.register" }
-            }
-        };
-
-        using var provider = CreateProvider(new ArtifactEventRepository(), commands, new ArtifactRepository());
-        var builder = provider.GetRequiredService<IContractArtifactBuilder>();
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => builder.BuildCommandArtifact(versionId));
-    }
-
-    [Fact]
-    public async Task BuildEventArtifactRejectsMissingDefinitionSnapshot()
-    {
-        var versionId = Guid.NewGuid();
-        using var provider = CreateProvider(
-            new ArtifactEventRepository
-            {
-                Version = new EventVersion
-                {
-                    Id = versionId,
-                    EventDefinitionId = Guid.NewGuid(),
-                    VersionNumber = "1.0.0",
-                    Status = ContractVersionStatus.Approved,
-                    PayloadSchemaJson = "{}"
-                }
-            },
-            new ArtifactCommandRepository(),
-            new ArtifactRepository());
-
-        var builder = provider.GetRequiredService<IContractArtifactBuilder>();
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => builder.BuildEventArtifact(versionId));
-    }
-
-    [Fact]
-    public async Task BuildCommandArtifactRejectsMissingDefinitionSnapshot()
-    {
-        var versionId = Guid.NewGuid();
-        using var provider = CreateProvider(
-            new ArtifactEventRepository(),
-            new ArtifactCommandRepository
-            {
-                Version = new CommandVersion
-                {
-                    Id = versionId,
-                    CommandDefinitionId = Guid.NewGuid(),
-                    VersionNumber = "1.0.0",
-                    Status = ContractVersionStatus.Approved,
-                    PayloadSchemaJson = "{}"
-                }
-            },
-            new ArtifactRepository());
-
-        var builder = provider.GetRequiredService<IContractArtifactBuilder>();
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => builder.BuildCommandArtifact(versionId));
-    }
-
-    [Fact]
-    public async Task BuildArtifactRejectsExistingArtifactForSameSourceWithDifferentHash()
-    {
-        var sourceConflictVersion = CreateApprovedEventVersion("customer.created", "1.0.0");
-        var sourceConflictArtifacts = new ArtifactRepository();
-        sourceConflictArtifacts.Items.Add(new ContractArtifact
-        {
-            ArtifactType = ContractArtifactType.Event,
-            VersionId = sourceConflictVersion.Id,
-            ContractKey = "customer.created",
-            VersionNumber = "1.0.0",
-            ContentHash = "different"
-        });
-        using var provider = CreateProvider(new ArtifactEventRepository { Version = sourceConflictVersion }, new ArtifactCommandRepository(), sourceConflictArtifacts);
-
-        var builder = provider.GetRequiredService<IContractArtifactBuilder>();
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => builder.BuildEventArtifact(sourceConflictVersion.Id));
-    }
-
-    [Fact]
-    public async Task BuildArtifactRejectsExistingArtifactWithSameIdentityAndDifferentSource()
-    {
-        var identityConflictVersion = CreateApprovedEventVersion("customer.created", "1.0.0");
-        var identityConflictArtifacts = new ArtifactRepository();
-        identityConflictArtifacts.Items.Add(new ContractArtifact
-        {
-            ArtifactType = ContractArtifactType.Event,
-            VersionId = Guid.NewGuid(),
-            ContractKey = "customer.created",
-            VersionNumber = "1.0.0",
-            ContentHash = "different"
-        });
-        using var provider = CreateProvider(new ArtifactEventRepository { Version = identityConflictVersion }, new ArtifactCommandRepository(), identityConflictArtifacts);
-
-        var builder = provider.GetRequiredService<IContractArtifactBuilder>();
-
-        await Assert.ThrowsAsync<InvalidOperationException>(() => builder.BuildEventArtifact(identityConflictVersion.Id));
-    }
-
-    [Fact]
-    public async Task BuildCommandArtifactsCreatesSingleCommandArtifactWithRequestAndReplySchemas()
-    {
-        var versionId = Guid.NewGuid();
-        ArtifactCommandRepository commands = new()
-        {
-            Version = new CommandVersion
-            {
-                Id = versionId,
-                CommandDefinitionId = Guid.NewGuid(),
-                VersionNumber = "1.0.0",
-                Status = ContractVersionStatus.Approved,
-                PayloadSchemaJson = "{\"type\":\"object\",\"properties\":{\"customerId\":{\"type\":\"string\"}}}",
-                ReplyPayloadSchemaJson = "{\"type\":\"object\",\"properties\":{\"accepted\":{\"type\":\"boolean\"}}}",
-                CommandDefinition = new CommandDefinition { Name = "Register Customer", Key = "customer.register" }
-            }
-        };
-        ArtifactRepository artifacts = new();
-
-        using var provider = CreateProvider(new ArtifactEventRepository(), commands, artifacts);
-        var builder = provider.GetRequiredService<IContractArtifactBuilder>();
-
-        var created = await builder.BuildCommandArtifacts(versionId);
-
-        var artifact = Assert.Single(created);
-        Assert.Equal(ContractArtifactType.Command, artifact.ArtifactType);
-        Assert.Equal("Register Customer", artifact.Name);
-        Assert.Equal("customer.register", artifact.ContractKey);
-        var payload = CommandArtifactPayloadDocument.Read(artifact.PayloadSchemaJson);
-        Assert.Contains("customerId", payload.RequestPayloadSchemaJson, StringComparison.Ordinal);
-        Assert.Contains("accepted", payload.ReplyPayloadSchemaJson!, StringComparison.Ordinal);
-        Assert.Single(artifacts.Items);
-    }
-
     [Fact]
     public void CommandArtifactPayloadDocumentReadsEmptyAndLegacyPayloads()
     {
@@ -348,4 +171,5 @@ public sealed class ContractArtifactBuilderTests
         public Task SetVersionActive(Guid metadataFieldId, Guid versionId, bool isActive, DateTime updatedAtUtc, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 }
+
 
