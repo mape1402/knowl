@@ -3,6 +3,7 @@ using RuntimeThemeMode = KnOwl.Runtime.WebUI.KnOwlThemeMode;
 
 namespace KnOwl.Tests;
 
+/// <summary>Verifies UI palette defaults, public host overrides and transitional CSS contracts.</summary>
 public sealed class ThemeOptionsTests
 {
     [Fact]
@@ -17,10 +18,10 @@ public sealed class ThemeOptionsTests
 
         Assert.Equal("dark", options.CssMode);
         Assert.Contains("--knowl-color-scheme: dark;", css);
-        Assert.Contains("--knowl-content-bg: #0f172a;", css);
-        Assert.Contains("--knowl-surface: #1e293b;", css);
-        Assert.Contains("--knowl-text: #e5e7eb;", css);
-        Assert.Contains("--bs-body-bg: #0f172a;", css);
+        Assert.Contains("--knowl-content-bg: #050b0a;", css);
+        Assert.Contains("--knowl-surface: #0b1613;", css);
+        Assert.Contains("--knowl-text: #edfff7;", css);
+        Assert.Contains("--bs-body-bg: #050b0a;", css);
     }
 
     [Fact]
@@ -77,7 +78,7 @@ public sealed class ThemeOptionsTests
         Assert.Equal("#707070", options.Dark.TextColor);
         Assert.Contains("--bs-primary-rgb: 170, 187, 204;", css);
         Assert.Contains("--bs-link-hover-color-rgb: 18, 52, 86;", css);
-        Assert.Contains("--knowl-muted-text: #6b6e8c;", css);
+        Assert.Contains("--knowl-muted-text: #52675e;", css);
         Assert.Contains("--knowl-shadow-color: rgba(1, 2, 3, 0.4);", css);
         Assert.Contains(":root[data-knowl-theme=\"light\"]", darkCss);
         Assert.Contains(":root[data-knowl-theme=\"dark\"]", darkCss);
@@ -95,10 +96,10 @@ public sealed class ThemeOptionsTests
 
         Assert.Equal("dark", options.CssMode);
         Assert.Contains("--knowl-color-scheme: dark;", css);
-        Assert.Contains("--knowl-content-bg: #0f172a;", css);
-        Assert.Contains("--knowl-surface: #1e293b;", css);
-        Assert.Contains("--knowl-text: #e5e7eb;", css);
-        Assert.Contains("--bs-body-color: #e5e7eb;", css);
+        Assert.Contains("--knowl-content-bg: #050b0a;", css);
+        Assert.Contains("--knowl-surface: #0b1613;", css);
+        Assert.Contains("--knowl-text: #edfff7;", css);
+        Assert.Contains("--bs-body-color: #edfff7;", css);
     }
 
     [Fact]
