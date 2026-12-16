@@ -34,7 +34,17 @@ rendering, unchecked booleans and rejected posts without antiforgery tokens.
 Existing designer tests cover metadata/type create/edit/version branches and
 event/command payload success/failure behavior. Evidence:
 `artifacts/authoring-tests/authoring-submissions-final.trx` in the active context.
-Browser and net9.0 qualification continue before the final UI handoff.
+The same 215-test suite passed on net9.0. The final net10.0 suite includes the
+additional single-caption regression and passed 216 tests (`authoring-qualified.trx`).
+Feature-wide qualification continues before the final UI handoff.
+
+The dev Athena browser verified the actual invalid type-name submission: attempted
+name and description retained, explicit `aria-invalid=true`, validation message,
+light/dark renderings and unchanged stored type after returning to detail. Version
+search retained its hidden entity ID; Clear and keyboard menu opening reached the
+existing version detail. Console errors were empty. The same check found a duplicated
+boolean label: KnOwl has one caption, so the adapter now supplies the shared checkbox
+caption slot alone rather than also adding a second field label.
 
 No database migration is needed. Rollback restores the prior KnOwl UI and shared
 package versions while retaining the same stored payloads and server handlers.

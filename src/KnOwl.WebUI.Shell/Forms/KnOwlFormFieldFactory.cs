@@ -29,6 +29,7 @@ public sealed class KnOwlFormFieldFactory
                 ? values.FirstOrDefault() : state.AttemptedValue;
         var errors = state?.Errors.Select(error => string.IsNullOrWhiteSpace(error.ErrorMessage)
             ? "The value is invalid." : error.ErrorMessage).ToArray() ?? [];
+        var label = settings.Label ?? expression.Metadata.DisplayName ?? expression.Metadata.PropertyName ?? expression.Name;
         ZoorceFieldOptions field = kind switch
         {
             KnOwlFormFieldKind.Hidden => new ZoorceHiddenInputOptions(),
@@ -46,9 +47,9 @@ public sealed class KnOwlFormFieldFactory
         {
             Name = name,
             Id = settings.Id ?? TagBuilder.CreateSanitizedId(name, "_"),
-            Label = settings.Label ?? expression.Metadata.DisplayName ?? expression.Metadata.PropertyName ?? expression.Name,
+            Label = kind == KnOwlFormFieldKind.Checkbox ? null : label,
             Description = settings.Description,
-            Placeholder = settings.Placeholder,
+            Placeholder = settings.Placeholder ?? (kind == KnOwlFormFieldKind.Checkbox ? label : null),
             Value = value,
             Required = kind != KnOwlFormFieldKind.Checkbox && expression.Metadata.IsRequired,
             ReadOnly = settings.ReadOnly,
