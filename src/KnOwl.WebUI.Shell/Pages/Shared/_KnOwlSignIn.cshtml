@@ -1,0 +1,4 @@
+@model Zoorce.Web.UI.Layout.Components.ZoorceSignInOptions
+@{ Layout = "_ZoorceStandaloneLayout"; ViewData["Title"] = "Sign in"; }
+@await Html.PartialAsync("_KnOwlThemeBootstrap")
+@await Component.InvokeAsync("ZoorceSignIn", new { options = Model })
