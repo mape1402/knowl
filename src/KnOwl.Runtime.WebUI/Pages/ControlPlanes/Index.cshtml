@@ -141,17 +141,15 @@ else
     </div>
 }
 
-<div class="modal" id="controlPlaneWizardModal" tabindex="-1" aria-labelledby="controlPlaneWizardModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
+<knowl-dialog id="controlPlaneWizardModal" title="Control Plane setup" size="wide">
+            <div class="knowl-dialog-header">
                 <div>
-                    <h5 class="modal-title" id="controlPlaneWizardModalLabel">Control Plane setup</h5>
+                    <h5 class="knowl-dialog-title" id="controlPlaneWizardModalLabel">Control Plane setup</h5>
                     <p class="text-muted mb-0" id="controlPlaneWizardSubtitle">Create the connection, choose policy, exchange credentials, then verify.</p>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>
             </div>
-            <div class="modal-body runtime-wizard-body">
+            <div class="knowl-dialog-body runtime-wizard-body">
                 <aside class="runtime-wizard-rail" aria-label="Control Plane setup steps">
                     <button type="button" class="runtime-wizard-step active" data-control-plane-step-target="basic"><span>1</span> Basic data</button>
                     <button type="button" class="runtime-wizard-step" data-control-plane-step-target="policy"><span>2</span> Policy</button>
@@ -176,16 +174,16 @@ else
                             <input type="hidden" name="Input.IsEnabled" data-control-plane-field="isEnabled" value="false" />
                             <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label class="form-label" for="controlPlaneNameInput">Name</label>
-                                    <input class="form-control" id="controlPlaneNameInput" name="Input.Name" data-control-plane-field="name" autocomplete="off" />
+                                    <label class="z-form-label" for="controlPlaneNameInput">Name</label>
+                                    <input class="z-form-input" id="controlPlaneNameInput" name="Input.Name" data-control-plane-field="name" autocomplete="off" />
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label" for="controlPlaneKeyInput">Key</label>
-                                    <input class="form-control" id="controlPlaneKeyInput" name="Input.Key" data-control-plane-field="key" autocomplete="off" />
+                                    <label class="z-form-label" for="controlPlaneKeyInput">Key</label>
+                                    <input class="z-form-input" id="controlPlaneKeyInput" name="Input.Key" data-control-plane-field="key" autocomplete="off" />
                                 </div>
                                 <div class="col-12">
-                                    <label class="form-label" for="controlPlaneDescriptionInput">Description</label>
-                                    <textarea class="form-control" id="controlPlaneDescriptionInput" name="Input.Description" data-control-plane-field="description" rows="3"></textarea>
+                                    <label class="z-form-label" for="controlPlaneDescriptionInput">Description</label>
+                                    <textarea class="z-form-input" id="controlPlaneDescriptionInput" name="Input.Description" data-control-plane-field="description" rows="3"></textarea>
                                 </div>
                             </div>
                         </form>
@@ -288,69 +286,62 @@ else
                     </section>
                 </div>
             </div>
-            <div class="modal-footer">
+            <div class="knowl-dialog-actions">
                 <button type="button" class="btn btn-secondary" id="controlPlaneWizardBack">Back</button>
                 <button type="button" class="btn btn-primary" id="controlPlaneWizardNext">Next</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-z-dialog-close>Close</button>
             </div>
-        </div>
-    </div>
-</div>
 
-<div class="modal" id="runtimeGeneratedCredentialsModal" tabindex="-1" aria-labelledby="runtimeGeneratedCredentialsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
+</knowl-dialog>
+
+<knowl-dialog id="runtimeGeneratedCredentialsModal" title="Generated Runtime credentials" size="wide">
+            <div class="knowl-dialog-header">
                 <div>
-                    <h5 class="modal-title" id="runtimeGeneratedCredentialsModalLabel">Generated Runtime credentials</h5>
+                    <h5 class="knowl-dialog-title" id="runtimeGeneratedCredentialsModalLabel">Generated Runtime credentials</h5>
                     <p class="text-muted mb-0" id="runtimeGeneratedCredentialNodeName">Control Plane</p>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>
             </div>
-            <div class="modal-body">
+            <div class="knowl-dialog-body">
                 <div class="alert alert-warning">Copy this package now. It includes a secret and will not be shown again after closing this modal.</div>
                 <div class="d-flex justify-content-between align-items-center">
-                    <label class="form-label">JSON</label>
+                    <label class="z-form-label">JSON</label>
                     <button type="button" class="btn btn-secondary btn-sm" data-runtime-copy="#runtimeGeneratedJson">Copy JSON</button>
                 </div>
-                <textarea id="runtimeGeneratedJson" class="form-control font-monospace" rows="10" readonly></textarea>
+                <textarea id="runtimeGeneratedJson" class="z-form-input font-monospace" rows="10" readonly></textarea>
                 <div class="d-flex justify-content-between align-items-center mt-3">
-                    <label class="form-label">Base64</label>
+                    <label class="z-form-label">Base64</label>
                     <button type="button" class="btn btn-secondary btn-sm" data-runtime-copy="#runtimeGeneratedBase64">Copy Base64</button>
                 </div>
-                <textarea id="runtimeGeneratedBase64" class="form-control font-monospace" rows="4" readonly></textarea>
+                <textarea id="runtimeGeneratedBase64" class="z-form-input font-monospace" rows="4" readonly></textarea>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Done</button>
+            <div class="knowl-dialog-actions">
+                <button type="button" class="btn btn-primary" data-z-dialog-close>Done</button>
             </div>
-        </div>
-    </div>
-</div>
 
-<div class="modal" id="controlPlaneImportCredentialsModal" tabindex="-1" aria-labelledby="controlPlaneImportCredentialsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
+</knowl-dialog>
+
+<knowl-dialog id="controlPlaneImportCredentialsModal" title="Import Control Plane credentials" size="wide">
             <form method="post" asp-page-handler="WizardImportCredentials" id="controlPlaneImportCredentialForm" data-control-plane-wizard-form>
-                <div class="modal-header">
+                <div class="knowl-dialog-header">
                     <div>
-                        <h5 class="modal-title" id="controlPlaneImportCredentialsModalLabel">Import Control Plane credentials</h5>
+                        <h5 class="knowl-dialog-title" id="controlPlaneImportCredentialsModalLabel">Import Control Plane credentials</h5>
                         <p class="text-muted mb-0">Paste the JSON generated by the Control Plane.</p>
                     </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>
                 </div>
-                <div class="modal-body">
+                <div class="knowl-dialog-body">
                     <input type="hidden" name="CredentialImportInput.DesignNodeId" data-control-plane-field="id" />
-                    <label class="form-label" for="controlPlaneCredentialsJson">Control Plane credentials JSON</label>
-                    <textarea class="form-control font-monospace" id="controlPlaneCredentialsJson" name="CredentialImportInput.Package" rows="12" placeholder="Paste JSON or Base64 package"></textarea>
+                    <label class="z-form-label" for="controlPlaneCredentialsJson">Control Plane credentials JSON</label>
+                    <textarea class="z-form-input font-monospace" id="controlPlaneCredentialsJson" name="CredentialImportInput.Package" rows="12" placeholder="Paste JSON or Base64 package"></textarea>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <div class="knowl-dialog-actions">
+                    <button type="button" class="btn btn-secondary" data-z-dialog-close>Cancel</button>
                     <button type="submit" class="btn btn-primary">Import and continue</button>
                 </div>
             </form>
-        </div>
-    </div>
-</div>
+
+</knowl-dialog>
 
 @functions {
     private static string RuntimeCredentialReadiness(RuntimeDesignNode node)
@@ -400,11 +391,11 @@ else
 <script>
 (() => {
     const modalElement = document.getElementById('controlPlaneWizardModal');
-    if (!modalElement || !window.bootstrap?.Modal) return;
+    if (!modalElement || typeof modalElement.open !== 'function') return;
 
-    const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
-    const generatedModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('runtimeGeneratedCredentialsModal'));
-    const importModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('controlPlaneImportCredentialsModal'));
+    const modal = modalElement;
+    const generatedModal = document.getElementById('runtimeGeneratedCredentialsModal');
+    const importModal = document.getElementById('controlPlaneImportCredentialsModal');
     const baseSteps = {
         Push: ['basic', 'policy', 'runtimeCredentials'],
         Pull: ['basic', 'policy', 'controlPlaneCredentials'],
@@ -421,13 +412,8 @@ else
     const nextButton = document.getElementById('controlPlaneWizardNext');
 
     const showToast = (message, type = 'info') => {
-        const toast = document.createElement('div');
-        toast.className = `runtime-toast runtime-toast-${type}`;
-        toast.innerHTML = `<strong>${type === 'error' ? 'Review' : 'Message'}</strong><span></span><button type="button" aria-label="Close">x</button>`;
-        toast.querySelector('span').textContent = message;
-        document.body.appendChild(toast);
-        toast.querySelector('button')?.addEventListener('click', () => toast.remove());
-        window.setTimeout(() => toast.remove(), type === 'error' ? 7200 : 4200);
+        const notify = type === 'error' ? window.Zoorce?.danger : type === 'success' ? window.Zoorce?.success : window.Zoorce?.info;
+        notify?.(type === 'error' ? 'Review' : 'Message', message);
     };
 
     const value = key => current?.[key] ?? '';
@@ -673,7 +659,7 @@ else
             return;
         }
 
-        modal.hide();
+        modal.close();
         if (createdDuringSession) {
             window.location.reload();
         }
@@ -699,7 +685,7 @@ else
         document.getElementById('controlPlaneWizardSubtitle').textContent = current.id ? `${current.key || '-'} - ${current.distributionModeLabel || '-'}` : 'Create the connection, choose policy, exchange credentials, then verify.';
         document.getElementById('controlPlaneCredentialsJson').value = '';
         setStep('basic');
-        modal.show();
+        modal.open(document.activeElement);
     };
 
     document.querySelectorAll('.js-open-control-plane-wizard').forEach(button => {
@@ -779,7 +765,7 @@ else
             document.getElementById('runtimeGeneratedJson').value = payload.credentialsJson || '';
             document.getElementById('runtimeGeneratedBase64').value = payload.credentialsBase64 || '';
             document.getElementById('runtimeGeneratedCredentialNodeName').textContent = value('name') || 'Control Plane';
-            generatedModal.show();
+            generatedModal.open(document.activeElement);
             showToast(payload.message || 'Runtime credentials generated.');
         } catch (error) {
             showToast(error.message || 'Credential generation failed.', 'error');
@@ -793,7 +779,7 @@ else
         }
 
         document.getElementById('controlPlaneCredentialsJson').value = '';
-        importModal.show();
+        importModal.open(document.activeElement);
     });
 
     document.getElementById('controlPlaneImportCredentialForm').addEventListener('submit', async event => {
@@ -802,7 +788,7 @@ else
         try {
             const payload = await postForm(event.currentTarget);
             applyPayloadNode(payload);
-            importModal.hide();
+            importModal.close();
             showToast(payload.message || 'Control Plane credentials imported.');
         } catch (error) {
             showToast(error.message || 'Credential import failed.', 'error');
