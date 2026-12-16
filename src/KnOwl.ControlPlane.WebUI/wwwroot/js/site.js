@@ -4,7 +4,7 @@
 // ── Sidebar toggle ────────────────────────────────────────
 (function () {
     const STORAGE_KEY = 'sidebarCollapsed';
-    const shell = document.querySelector('.app-shell');
+    const shell = document.querySelector('.z-app-shell, .app-shell');
     const toggle = document.getElementById('sidebar-toggle');
 
     // Restore persisted state immediately to avoid flash
@@ -126,7 +126,7 @@
 
 // ── Documentation focus mode ────────────────────────────
 (function () {
-    const shell = document.querySelector('.app-shell');
+    const shell = document.querySelector('.z-app-shell, .app-shell');
     const panel = document.querySelector('.documentation-render-panel');
     const toggles = Array.from(document.querySelectorAll('[data-documentation-focus-toggle]'));
     const exits = Array.from(document.querySelectorAll('[data-documentation-focus-exit]'));
@@ -372,6 +372,7 @@
 
 // ── Theme toggle ──────────────────────────────────────────
 (function () {
+    if (document.documentElement.dataset.knowlShell === 'zoorce') return;
     const STORAGE_KEY = 'knowlThemeMode';
     const root = document.documentElement;
     const toggles = Array.from(new Set([

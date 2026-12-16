@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Zoorce.Web.UI;
+using Zoorce.Web.UI.Abstractions.UserContext;
 
 namespace KnOwl.WebUI.Shell;
 
@@ -11,6 +13,7 @@ public static class KnOwlShellServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddHttpContextAccessor();
+        services.TryAddScoped<IUserMenuProvider, KnOwlUserMenuProvider>();
         services.AddRazorPages().AddApplicationPart(typeof(KnOwlShellServiceCollectionExtensions).Assembly).AddZoorceWebUI();
         return services;
     }
