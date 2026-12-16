@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/KnOwl.WebUI.Shell/KnOwl.WebUI.Shell.csproj" />
     <Project Path="src/KnOwl.Contracts/KnOwl.Contracts.csproj" />
     <Project Path="src/KnOwl.ControlPlane/KnOwl.ControlPlane.csproj" />
     <Project Path="src/KnOwl.ControlPlane.Api/KnOwl.ControlPlane.Api.csproj" />
