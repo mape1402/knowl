@@ -33,6 +33,7 @@ Install only the layer your host needs:
 | Package | Purpose |
 | --- | --- |
 | `KnOwl.Contracts` | Shared DTOs for artifacts, delivery, catalog responses, and distribution credential primitives. |
+| `KnOwl.WebUI.Shell` | Optional shared Zoorce presentation, theme/account adapters and native Razor form/dialog composition. |
 | `KnOwl.ControlPlane` | Control Plane domain model and repository contracts. |
 | `KnOwl.ControlPlane.Application` | Control Plane services for design, lifecycle, artifacts, releases, and delivery. |
 | `KnOwl.ControlPlane.Api` | Minimal API endpoints for Control Plane automation and external integrations. |
@@ -48,6 +49,15 @@ Install only the layer your host needs:
 | `KnOwl.WolfAuth` | Optional WolfAuth authentication integration and login shell for KnOwl hosts. |
 
 All packages target `net9.0` and `net10.0`.
+
+The WebUI modules register the shared shell automatically. Hosts retain their
+navigation, home content, branding, authentication configuration and domain
+handlers. Headless domain, application, API and storage consumers retain their
+existing dependency boundary. See [shared UI integration](docs/shared-ui-integration.md),
+[native form binding](docs/shared-form-binding.md),
+[Runtime presentation](docs/shared-runtime-migration.md) and
+[shared Athena Runtime storage](docs/shared-runtime-storage.md) for configuration
+and rollback details.
 
 The `*.Storage.EntityFramework` and bootstrap packages depend on EF Core relational APIs, not on a concrete database provider. Hosts choose the provider by configuring the DbContext options, the same way they would configure EF Core directly.
 
