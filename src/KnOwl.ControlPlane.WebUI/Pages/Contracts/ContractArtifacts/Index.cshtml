@@ -24,7 +24,7 @@
     </div>
     @if (Model.SelectedGroup is not null)
     {
-        <a class="z-button z-button-secondary z-button-sm" asp-page="/Contracts/ContractArtifacts/Index">Back</a>
+
     }
 </div>
 
@@ -44,7 +44,7 @@
             <knowl-catalog id="contractartifacts-index-1" label="artifact groups" icon="box-seam" columns="Name,Key,Contract,Versions,Latest" class="od-grid od-artifact-group-grid">
                 @foreach (var group in Model.Groups)
                 {
-                    <a data-catalog-key="@group.Key" data-catalog-contract="@group.ContractKind" data-catalog-versions="@group.VersionCount" data-catalog-latest="@group.LatestVersion" class="od-orch-card od-artifact-summary-card text-decoration-none knowl-linked-card"
+                    <a data-catalog-id="@group.Key" data-catalog-name="@group.Name" data-catalog-key="@group.Key" data-catalog-contract="@group.ContractKind" data-catalog-versions="@group.VersionCount" data-catalog-latest="@group.LatestVersion" class="od-orch-card od-artifact-summary-card text-decoration-none knowl-linked-card"
                        asp-page="/Contracts/ContractArtifacts/Index"
                        asp-route-groupKey="@group.Key"><knowl-card>
                         <div class="od-item-top">
@@ -80,7 +80,7 @@ else
                 @foreach (var artifact in Model.SelectedArtifacts)
                 {
                     <knowl-card
-                            data-catalog-created="@artifact.CreatedAtUtc.ToString("u")" data-catalog-hash="@(artifact.Artifacts.FirstOrDefault()?.ContentHash ?? string.Empty)" class="od-artifact-card-button od-artifact-summary-card js-open-artifact-detail"
+                            data-catalog-id="@artifact.Key" data-catalog-version="@artifact.VersionNumber" data-catalog-status="@artifact.SourceStatus" data-catalog-created="@artifact.CreatedAtUtc.ToString("u")" data-catalog-hash="@(artifact.Artifacts.FirstOrDefault()?.ContentHash ?? string.Empty)" class="od-artifact-card-button od-artifact-summary-card js-open-artifact-detail"
                             data-artifact-key="@artifact.Key" interactive="true">
                         <div class="od-item-top">
                             <h2 class="od-item-title">@artifact.VersionNumber</h2>

@@ -17,6 +17,7 @@ public static class KnOwlShellServiceCollectionExtensions
         services.AddHttpContextAccessor();
         services.AddOptions<KnOwlWolfAuthOptions>();
         services.TryAddSingleton<KnOwlThemeColorResolver>();
+        services.TryAddScoped<KnOwlTopBarNavigationResolver>();
         services.TryAddSingleton<KnOwlFormFieldFactory>();
         services.TryAddScoped<IUserMenuProvider, KnOwlUserMenuProvider>();
         services.TryAddKnOwlLoginPageRenderer<KnOwlLoginPageRenderer>();

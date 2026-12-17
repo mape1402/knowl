@@ -45,6 +45,18 @@ public sealed class CatalogCompositionTests
         Assert.Contains("&lt;img", output.Content.GetContent());
     }
 
+    [Fact]
+    public async Task CatalogResolvesPersistedModeBeforeRenderingEitherPresentation()
+    {
+        var output = Output("<div class=\"knowl-catalog-item\">One</div>");
+        await new KnOwlCatalogTagHelper { Id = "events", Label = "events" }.ProcessAsync(Context(), output);
+        var html = output.Content.GetContent();
+        Assert.Equal("grid", output.Attributes["data-catalog-view-mode"].Value);
+        Assert.True(html.IndexOf("localStorage.getItem", StringComparison.Ordinal) < html.IndexOf("data-catalog-cards", StringComparison.Ordinal));
+        Assert.Contains("data-catalog-sentinel", html);
+        Assert.DoesNotContain("data-catalog-pager", html);
+    }
+
     private TagHelperContext Context() => new("knowl-catalog", new TagHelperAttributeList(), new Dictionary<object, object>(), "catalog-test");
     private TagHelperOutput Output(string content) => new("knowl-catalog", new TagHelperAttributeList(), (_, _) =>
         Task.FromResult<TagHelperContent>(new DefaultTagHelperContent().SetHtmlContent(content)));

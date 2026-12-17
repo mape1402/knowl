@@ -8,7 +8,7 @@
         root.classList.remove('is-open'); trigger.setAttribute('aria-expanded', 'false'); active = null;
         if (restoreFocus && trigger.isConnected) trigger.focus();
     };
-    const open = root => {
+    const open = (root, keyboard = false) => {
         close(false);
         const trigger = root.querySelector('[data-knowl-menu-trigger]'), panel = root.querySelector('[data-knowl-menu-popover]');
         const placeholder = document.createComment('menu anchor');
@@ -20,19 +20,19 @@
         const below = anchor.bottom + 5, above = anchor.top - bounds.height - 5;
         panel.style.left = `${left}px`;
         panel.style.top = `${below + bounds.height <= window.innerHeight - 8 ? below : Math.max(8, above)}px`;
-        entries(panel)[0]?.focus();
+        if (keyboard) entries(panel)[0]?.focus();
     };
     // Capture restores the original ancestry before host action handlers or native POST submission run.
     document.addEventListener('click', event => {
         const trigger = event.target.closest('[data-knowl-menu-trigger]');
-        if (trigger) { event.preventDefault(); active?.trigger === trigger ? close(false) : open(trigger.closest('[data-knowl-menu]')); return; }
+        if (trigger) { event.preventDefault(); active?.trigger === trigger ? close(false) : open(trigger.closest('[data-knowl-menu]'), event.detail === 0); return; }
         if (active?.panel.contains(event.target) && event.target.closest('[role="menuitem"]')) close(true);
         else if (active && !active.panel.contains(event.target) && !active.root.contains(event.target)) close(false);
     }, true);
     document.addEventListener('keydown', event => {
         const trigger = event.target.closest('[data-knowl-menu-trigger]');
         if (trigger && ['ArrowDown','ArrowUp'].includes(event.key)) {
-            event.preventDefault(); open(trigger.closest('[data-knowl-menu]'));
+            event.preventDefault(); open(trigger.closest('[data-knowl-menu]'), true);
             if (event.key === 'ArrowUp') entries(active.panel).at(-1)?.focus(); return;
         }
         if (!active) return;

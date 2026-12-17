@@ -1,4 +1,19 @@
 (() => {
+    document.querySelectorAll('[data-knowl-create-host]').forEach(host => {
+        const button = host.querySelector('button');
+        for (const attribute of [...host.attributes]) if ((attribute.name.startsWith('data-') && attribute.name !== 'data-knowl-create-host') || attribute.name.startsWith('aria-')) {
+            button.setAttribute(attribute.name, attribute.value); host.removeAttribute(attribute.name);
+        }
+    });
+    document.addEventListener('click', event => {
+        const create = event.target.closest('[data-knowl-create-url]');
+        if (create) { const target = new URL(create.dataset.knowlCreateUrl, location.href); if (target.origin === location.origin) location.assign(target.href); }
+        const link = event.target.closest('[data-knowl-catalog] a[href]');
+        if (link && !link.target && !link.hasAttribute('download')) {
+            const target = new URL(link.href, location.href);
+            if (target.origin === location.origin) { target.searchParams.set('returnUrl', location.pathname + location.search); link.href = target.href; }
+        }
+    });
     const root = document.documentElement;
     const synchronize = () => {
         const mode = root.dataset.zoorceTheme === 'dark' ? 'dark' : 'light';

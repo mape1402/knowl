@@ -16,11 +16,7 @@
 
 <knowl-card class="od-panel runtime-filter-panel runtime-artifact-filter knowl-catalog-search">
     <form method="get">
-        @await Component.InvokeAsync("ZoorceSelect", new Zoorce.Web.UI.Forms.ZoorceSelectOptions
-        {
-            Id = "runtime-artifact-type", Name = "type", Label = "Type", Value = Model.Type, Placeholder = "All", AllowClear = true,
-            Choices = Model.ArtifactTypes.Select(type => new Zoorce.Web.UI.Forms.ZoorceFormChoice(type, type)).ToArray()
-        })
+        <input type="hidden" name="type" value="@Model.Type" />
         @await Component.InvokeAsync("ZoorceTextInput", new Zoorce.Web.UI.Forms.ZoorceTextInputOptions
         { Id = "runtime-artifact-query", Name = "query", Label = "Search", Value = Model.Query, Placeholder = "Key, name, version or hash" })
         <button class="z-button z-button-primary z-button-sm" type="submit">Apply</button>
@@ -43,7 +39,7 @@ else
     <knowl-catalog id="artifacts-index-1" label="artifacts" icon="box-seam" columns="Name,Key,Type,Version,Deployed" class="od-grid runtime-artifact-grid">
         @foreach (var artifact in Model.FilteredArtifacts)
         {
-            <knowl-card data-catalog-type="@artifact.ArtifactType" data-catalog-version="@artifact.VersionNumber" data-catalog-deployed="@artifact.DeployedAtUtc.ToString("u")" class="od-item-card" data-open-url="@Url.Page("/Artifacts/View", new { id = artifact.Id })">
+            <knowl-card data-catalog-id="@artifact.Id" data-catalog-name="@artifact.Name" data-catalog-key="@artifact.ContractKey" data-catalog-type="@artifact.ArtifactType" data-catalog-version="@artifact.VersionNumber" data-catalog-deployed="@artifact.DeployedAtUtc.ToString("u")" class="od-item-card" data-open-url="@Url.Page("/Artifacts/View", new { id = artifact.Id })">
                 <div class="od-item-top">
                     <div>
                         <h2 class="od-item-title"><a asp-page="/Artifacts/View" asp-route-id="@artifact.Id">@artifact.Name</a></h2>

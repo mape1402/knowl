@@ -60,7 +60,7 @@ function bridgePage() {
   const control = { attributes: {}, setAttribute(key, value) { this.attributes[key] = value; }, querySelector(selector) { return selector === 'span' ? label : icon; } };
   const document = {
     documentElement: root,
-    querySelectorAll() { return [control]; },
+    querySelectorAll(selector) { return selector === '[data-knowl-create-host]' ? [] : [control]; },
     addEventListener(type, callback) { listeners.set(type, [...(listeners.get(type) ?? []), callback]); },
     dispatchEvent(event) { events.push(event); for (const callback of listeners.get(event.type) ?? []) callback(event); }
   };
@@ -69,7 +69,7 @@ function bridgePage() {
     ButterMorphHost: { setThemeMode(mode) { embeddedModes.push(mode); } },
     Zoorce: { setTheme(mode) { root.dataset.zoorceTheme = mode; document.dispatchEvent(new Event('zoorce:theme-change', { detail: { mode } })); } }
   };
-  class Element { closest() { return control; } }
+  class Element { closest(selector) { return selector === '[data-theme-toggle]' ? control : null; } }
   vm.runInNewContext(bridge, { document, window, CustomEvent: Event, Element });
   return { root, document, Event, events, embeddedModes, control, label, icon, click() { document.dispatchEvent({type:'click',target:new Element()}); } };
 }

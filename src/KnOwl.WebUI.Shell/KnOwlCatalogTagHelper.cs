@@ -44,6 +44,8 @@ public sealed class KnOwlCatalogTagHelper : TagHelper
         output.Attributes.SetAttribute("data-knowl-catalog", "");
         output.Attributes.SetAttribute("data-catalog-label", Label);
         output.Attributes.SetAttribute("data-catalog-icon", Icon);
+        output.Attributes.SetAttribute("data-catalog-view-mode", "grid");
+        output.Attributes.SetAttribute("data-catalog-state", "loading");
         if (ServerPaged)
         {
             output.Attributes.SetAttribute("data-catalog-server-paged", "true");
@@ -82,7 +84,7 @@ public sealed class KnOwlCatalogTagHelper : TagHelper
             button.Attributes["data-catalog-view"] = mode;
             button.Attributes["aria-label"] = mode == "grid" ? "Grid view" : "Card view";
             button.Attributes["title"] = mode == "grid" ? "Grid view" : "Card view";
-            button.Attributes["aria-pressed"] = (mode == "cards").ToString().ToLowerInvariant();
+            button.Attributes["aria-pressed"] = (mode == "grid").ToString().ToLowerInvariant();
             button.AddCssClass("z-button z-button-ghost");
             button.InnerHtml.AppendHtml($"<i class=\"bi bi-{glyph}\" aria-hidden=\"true\"></i>");
             controls.InnerHtml.AppendHtml(button);
@@ -92,8 +94,10 @@ public sealed class KnOwlCatalogTagHelper : TagHelper
         cards.AddCssClass(cardClass);
         cards.Attributes["data-catalog-cards"] = "";
         cards.InnerHtml.AppendHtml(body);
+        output.Content.AppendHtml("<script>(()=>{const root=document.currentScript.parentElement;try{root.dataset.catalogViewMode=localStorage.getItem('knowl-'+root.id+'-view')==='cards'?'cards':'grid';}catch{}})();</script>");
         output.Content.AppendHtml(configuration).AppendHtml(toolbar);
-        output.Content.AppendHtml("<div class=\"knowl-catalog-grid\" data-catalog-grid hidden></div>");
+        output.Content.AppendHtml("<p class=\"knowl-catalog-loading\" role=\"status\" data-catalog-loading>Loading…</p>");
+        output.Content.AppendHtml("<div class=\"knowl-catalog-grid\" data-catalog-grid></div>");
         output.Content.AppendHtml(cards);
         var empty = new TagBuilder("p");
         empty.AddCssClass("od-empty");
@@ -101,6 +105,7 @@ public sealed class KnOwlCatalogTagHelper : TagHelper
         if (!body.IsEmptyOrWhiteSpace) empty.Attributes["hidden"] = "hidden";
         empty.InnerHtml.Append(EmptyMessage);
         output.Content.AppendHtml(empty);
-        output.Content.AppendHtml("<nav class=\"knowl-catalog-pagination\" aria-label=\"Catalog pages\" data-catalog-pagination hidden><button type=\"button\" class=\"z-button z-button-ghost\" data-catalog-previous aria-label=\"Previous catalog page\">←</button><span data-catalog-page></span><button type=\"button\" class=\"z-button z-button-ghost\" data-catalog-next aria-label=\"Next catalog page\">→</button></nav>");
+        output.Content.AppendHtml("<div data-catalog-sentinel aria-hidden=\"true\"></div><button type=\"button\" class=\"z-button z-button-ghost\" data-catalog-more hidden>Load more</button>");
+        output.Content.AppendHtml("<noscript><style>.knowl-catalog [data-catalog-grid],.knowl-catalog [data-catalog-toolbar],.knowl-catalog [data-catalog-loading]{display:none!important}.knowl-catalog [data-catalog-cards]{display:grid!important}</style></noscript>");
     }
 }

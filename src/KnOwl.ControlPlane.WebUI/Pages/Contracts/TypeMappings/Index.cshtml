@@ -14,7 +14,7 @@
             @foreach (var item in Model.Items)
             {
                 var editUrl = $"/buttermorph/language-type-mappings/designer?context={Uri.EscapeDataString(item.Key)}&mode=edit&popup=true";
-                <div class="knowl-catalog-item"
+                <div data-catalog-id="@item.Id" data-catalog-name="@item.Name" data-catalog-key="@item.Key" class="knowl-catalog-item"
                          data-type-mapping-open-url="@editUrl"
                          data-type-mapping-title="Edit @item.Name">
 @await Component.InvokeAsync("ZoorceCard", new ZoorceCardOptions { Id = "typemappings-" + item.Id, Body = await Html.PartialAsync("_CatalogItem", item) })

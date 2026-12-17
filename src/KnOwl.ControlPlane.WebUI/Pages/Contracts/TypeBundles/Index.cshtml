@@ -13,7 +13,7 @@
 
             @foreach (var item in Model.Items)
             {
-                <div class="knowl-catalog-item">
+                <div class="knowl-catalog-item" data-catalog-id="@item.Id" data-catalog-name="@item.AssemblyKey" data-catalog-key="@item.AssemblyId">
 @await Component.InvokeAsync("ZoorceCard", new ZoorceCardOptions { Id = "typebundles-" + item.Id, Body = await Html.PartialAsync("_CatalogItem", item) })
 </div>
             }

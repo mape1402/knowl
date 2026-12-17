@@ -9,9 +9,7 @@
         <h1 class="od-page-title">Documentation Spaces</h1>
         <p class="od-page-subtitle">Top-level documentation areas with topics, pages, and versions.</p>
     </div>
-    <button class="z-button z-button-primary z-button-sm" type="button" data-z-dialog-open="#newSpaceModal">
-        <i class="bi bi-plus-lg"></i> New space
-    </button>
+    <knowl-create-action id="create-knowl-documentation-webui-pages-documentation-index-cshtml" label="New space" data-z-dialog-open="#newSpaceModal"></knowl-create-action>
 </div>
 
 @await Html.PartialAsync("_DocumentationSearch", new KnOwl.Documentation.WebUI.Presentation.KnOwlDocumentationSearchOptions("space-search", "Search spaces", Model.Search, "Name, key, or description", Url.Page("/Documentation/Index")!))

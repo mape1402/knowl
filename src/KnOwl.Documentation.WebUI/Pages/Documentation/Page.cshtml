@@ -23,13 +23,11 @@
     <div class="event-list-actions">
         @if (Model.PageItem is not null)
         {
-            <button class="z-button z-button-primary z-button-sm" type="button" data-z-dialog-open="#newVersionModal">
-                <i class="bi bi-upload"></i> Upload version
-            </button>
+            <knowl-create-action id="create-knowl-documentation-webui-pages-documentation-page-cshtml" label="Upload version" data-z-dialog-open="#newVersionModal"></knowl-create-action>
         }
         @if (Model.Topic is not null)
         {
-            <a class="z-button z-button-secondary z-button-sm" asp-page="/Documentation/Topic" asp-route-spaceId="@Model.Space?.Id" asp-route-topicId="@Model.Topic.Id"><i class="bi bi-arrow-left"></i> Back</a>
+
         }
     </div>
 </div>
@@ -45,14 +43,14 @@
     }
     else
     {
-        <knowl-catalog id="documentation-page-1" label="documentation" icon="journal-text" columns="Name,Key,Status,Created" class="documentation-card-grid documentation-version-grid">
+        <knowl-catalog id="documentation-page-1" label="documentation" icon="journal-text" columns="Version,Status,Created" class="documentation-card-grid documentation-version-grid">
             @foreach (var version in Model.Versions)
             {
                 var browseUrl = Model.Space is not null && Model.Topic is not null && Model.PageItem is not null
                     ? Url.Page("/Documentation/View", new { spaceId = Model.Space.Id, topicId = Model.Topic.Id, pageId = Model.PageItem.Id, versionId = version.Id })
                     : null;
 
-                <knowl-card class="documentation-card documentation-version-card" data-open-url="@browseUrl">
+                <knowl-card data-catalog-id="@version.Id" data-catalog-version="@version.VersionNumber" data-catalog-created="@version.CreatedAtUtc.ToString("yyyy-MM-dd")" class="documentation-card documentation-version-card" data-open-url="@browseUrl">
                     <div class="documentation-card-top">
                         <div class="documentation-card-title-block">
                             <h2 class="documentation-card-title"><a href="@browseUrl">@version.VersionNumber</a></h2>
