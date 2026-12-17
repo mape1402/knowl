@@ -1,0 +1,77 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Razor.TagHelpers;
+
+namespace KnOwl.WebUI.Shell;
+
+/// <summary>Composes a progressively enhanced Krackend-style grid and card catalog around native Razor content.</summary>
+[HtmlTargetElement("knowl-catalog", Attributes = "id,label")]
+public sealed class KnOwlCatalogTagHelper : TagHelper
+{
+    /// <summary>Gets or sets the stable catalog identifier used for view preferences.</summary>
+    public string Id { get; set; } = string.Empty;
+    /// <summary>Gets or sets the accessible catalog label.</summary>
+    public string Label { get; set; } = string.Empty;
+    /// <summary>Gets or sets the comma-separated field names displayed as grid columns.</summary>
+    public string Columns { get; set; } = "Name,Key,Status,Created";
+    /// <summary>Gets or sets the Bootstrap icon name used by the compact cards.</summary>
+    public string Icon { get; set; } = "box-seam";
+
+    /// <summary>Renders the shared toolbar, grid host and server-rendered card fallback without duplicating native forms.</summary>
+    public override async Task ProcessAsync(TagHelperContext context, TagHelperOutput output)
+    {
+        var body = await output.GetChildContentAsync();
+        var cardClass = output.Attributes["class"]?.Value?.ToString() ?? "od-grid";
+        output.TagName = "section";
+        output.TagMode = TagMode.StartTagAndEndTag;
+        output.Attributes.SetAttribute("id", Id);
+        output.Attributes.SetAttribute("class", "knowl-catalog");
+        output.Attributes.SetAttribute("data-knowl-catalog", "");
+        output.Attributes.SetAttribute("data-catalog-label", Label);
+        output.Attributes.SetAttribute("data-catalog-icon", Icon);
+        var configuration = new TagBuilder("script");
+        configuration.Attributes["type"] = "application/json";
+        configuration.Attributes["data-knowl-catalog-columns"] = "";
+        configuration.InnerHtml.AppendHtml(JsonSerializer.Serialize(Columns.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)));
+        var toolbar = new TagBuilder("div");
+        toolbar.AddCssClass("knowl-catalog-toolbar");
+        toolbar.Attributes["data-catalog-toolbar"] = "";
+        var label = new TagBuilder("label");
+        label.AddCssClass("z-search-field");
+        label.InnerHtml.AppendHtml("<span aria-hidden=\"true\">⌕</span>");
+        var search = new TagBuilder("input");
+        search.Attributes["type"] = "search";
+        search.Attributes["data-catalog-search"] = "";
+        search.Attributes["aria-label"] = $"Filter displayed {Label}";
+        search.Attributes["placeholder"] = $"Search {Label}";
+        label.InnerHtml.AppendHtml(search);
+        toolbar.InnerHtml.AppendHtml(label);
+        toolbar.InnerHtml.AppendHtml("<span class=\"knowl-catalog-summary\" data-catalog-summary role=\"status\" aria-live=\"polite\"></span>");
+        var controls = new TagBuilder("div");
+        controls.AddCssClass("knowl-catalog-controls");
+        controls.Attributes["role"] = "group";
+        controls.Attributes["aria-label"] = $"{Label} view mode";
+        foreach (var (mode, glyph) in new[] { ("grid", "list-ul"), ("cards", "grid-3x2-gap") })
+        {
+            var button = new TagBuilder("button");
+            button.Attributes["type"] = "button";
+            button.Attributes["data-catalog-view"] = mode;
+            button.Attributes["aria-label"] = mode == "grid" ? "Grid view" : "Card view";
+            button.Attributes["title"] = mode == "grid" ? "Grid view" : "Card view";
+            button.Attributes["aria-pressed"] = (mode == "cards").ToString().ToLowerInvariant();
+            button.AddCssClass("z-button z-button-ghost");
+            button.InnerHtml.AppendHtml($"<i class=\"bi bi-{glyph}\" aria-hidden=\"true\"></i>");
+            controls.InnerHtml.AppendHtml(button);
+        }
+        toolbar.InnerHtml.AppendHtml(controls);
+        var cards = new TagBuilder("div");
+        cards.AddCssClass(cardClass);
+        cards.Attributes["data-catalog-cards"] = "";
+        cards.InnerHtml.AppendHtml(body);
+        output.Content.AppendHtml(configuration).AppendHtml(toolbar);
+        output.Content.AppendHtml("<div class=\"knowl-catalog-grid\" data-catalog-grid hidden></div>");
+        output.Content.AppendHtml(cards);
+        output.Content.AppendHtml("<p class=\"od-empty\" data-catalog-empty hidden>No matching records.</p>");
+        output.Content.AppendHtml("<nav class=\"knowl-catalog-pagination\" aria-label=\"Catalog pages\" data-catalog-pagination hidden><button type=\"button\" class=\"z-button z-button-ghost\" data-catalog-previous aria-label=\"Previous catalog page\">←</button><span data-catalog-page></span><button type=\"button\" class=\"z-button z-button-ghost\" data-catalog-next aria-label=\"Next catalog page\">→</button></nav>");
+    }
+}

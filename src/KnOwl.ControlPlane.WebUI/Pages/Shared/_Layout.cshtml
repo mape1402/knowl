@@ -1,15 +1,18 @@
-@inject Microsoft.Extensions.Options.IOptions<KnOwl.ControlPlane.WebUI.KnOwlControlPlaneThemeOptions> ThemeOptions
 @{ Layout = "_ZoorceLayout"; }
 @await Html.PartialAsync("_KnOwlThemeBootstrap")
 <link rel="stylesheet" href="~/_content/KnOwl.ControlPlane.WebUI/lib/bootstrap/dist/css/bootstrap.min.css" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
-<style>@Html.Raw(ThemeOptions.Value.ToCssThemeRules())</style>
+<link rel="stylesheet" href="~/_content/KnOwl.WebUI.Shell/css/knowl-theme.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/_content/KnOwl.ControlPlane.WebUI/css/site.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/_content/KnOwl.WebUI.Shell/css/knowl-shell.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/_content/KnOwl.WebUI.Shell/css/knowl-catalog.css" asp-append-version="true" />
 <div class="knowl-workspace content-body">@RenderBody()</div>
 @await Html.PartialAsync("_KnOwlConfirmationDialog")
 @await Html.PartialAsync("_ButterMorphHostDialog")
 @section Scripts {
+    <script src="~/_content/KnOwl.WebUI.Shell/vendor/ag-grid/ag-grid-community.min.js" asp-append-version="true"></script>
+    <script src="~/_content/KnOwl.WebUI.Shell/js/knowl-actions.js" asp-append-version="true"></script>
+    <script src="~/_content/KnOwl.WebUI.Shell/js/knowl-catalog.js" asp-append-version="true"></script>
     <script src="~/_content/KnOwl.ControlPlane.WebUI/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/_content/KnOwl.ControlPlane.WebUI/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/_content/KnOwl.WebUI.Shell/js/knowl-shell.js" asp-append-version="true"></script>

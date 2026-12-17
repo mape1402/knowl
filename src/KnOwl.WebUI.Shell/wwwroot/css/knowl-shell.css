@@ -1,7 +1,6 @@
 .z-main > .knowl-workspace { min-width: 0; padding: 0; overflow: visible; }
 .z-sidebar a { text-decoration: none; }
 .z-topbar-context > .z-eyebrow { display: none; }
-.z-brand-mark { background: var(--knowl-sidebar-brand-bg, var(--z-primary)); }
 .knowl-page-heading { margin-bottom: 1.5rem; }
 .knowl-page-heading h1 { margin: 0 0 .5rem; color: var(--z-text); font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 750; }
 .knowl-page-heading p { color: var(--z-muted); }
