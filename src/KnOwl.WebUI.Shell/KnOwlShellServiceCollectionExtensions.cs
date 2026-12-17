@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Zoorce.Web.UI.Layout;
 using KnOwl.WolfAuth;
 using KnOwl.WebUI.Shell.Forms;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -14,6 +16,8 @@ public static class KnOwlShellServiceCollectionExtensions
     public static IServiceCollection AddKnOwlWebUIShell(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+        if (!services.Any(service => service.ImplementationType == typeof(KnOwlDefaultShellConfiguration)))
+            services.Insert(0, ServiceDescriptor.Singleton<IConfigureOptions<ZoorceShellOptions>, KnOwlDefaultShellConfiguration>());
         services.AddHttpContextAccessor();
         services.AddOptions<KnOwlWolfAuthOptions>();
         services.TryAddSingleton<KnOwlThemeColorResolver>();

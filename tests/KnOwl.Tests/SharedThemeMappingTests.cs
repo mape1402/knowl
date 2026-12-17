@@ -74,6 +74,28 @@ public sealed class SharedThemeMappingTests
         Assert.Equal(foreground, provider.GetRequiredService<IOptions<ZoorceShellOptions>>().Value.Light.PrimaryForeground);
     }
 
+    [Fact]
+    public void StandaloneDocumentationUsesTheSameBlueDefault()
+    {
+        var services = new ServiceCollection(); services.AddLogging();
+        KnOwl.Documentation.WebUI.ServiceCollectionExtensions.AddKnOwlDocumentationWebUI(services);
+        using var provider = services.BuildServiceProvider();
+        Assert.Equal("#0369a1", provider.GetRequiredService<IOptions<ZoorceShellOptions>>().Value.Light.Primary);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DocumentationRegistrationOrderPreservesExplicitHostColors(bool documentationFirst)
+    {
+        var services = new ServiceCollection(); services.AddLogging();
+        if (documentationFirst) KnOwl.Documentation.WebUI.ServiceCollectionExtensions.AddKnOwlDocumentationWebUI(services);
+        services.AddKnOwlControlPlaneWebUI(theme => theme.PrimaryColor = "#123456");
+        if (!documentationFirst) KnOwl.Documentation.WebUI.ServiceCollectionExtensions.AddKnOwlDocumentationWebUI(services);
+        using var provider = services.BuildServiceProvider();
+        Assert.Equal("#123456", provider.GetRequiredService<IOptions<ZoorceShellOptions>>().Value.Light.Primary);
+    }
+
     private ServiceProvider ControlPlane(Action<KnOwlControlPlaneThemeOptions> configure)
     {
         var services = new ServiceCollection();
