@@ -23,7 +23,7 @@
             <button type="submit" class="z-visually-hidden">Search reviews</button>
         </form>
     </div>
-    <knowl-catalog id="reviews-index-1" label="reviews" icon="shield-check" columns="Name,Key,Contract,Version,Operation,Decision,Application,Requested" server-paged="true" total-count="@Model.Results.Total" page-number="@Model.Results.Page" page-size="@Model.Results.PageSize" sort-field="@Model.Sort.ToString()" descending="@Model.Descending">
+    <knowl-catalog empty-message="No matching reviews. Request a review from an Event or Command version." id="reviews-index-1" label="reviews" icon="shield-check" columns="Name,Key,Contract,Version,Operation,Decision,Application,Requested" server-paged="true" total-count="@Model.Results.Total" page-number="@Model.Results.Page" page-size="@Model.Results.PageSize" sort-field="@Model.Sort.ToString()" descending="@Model.Descending">
         @foreach (var review in Model.Results.Items)
         {
             <div class="knowl-catalog-item" data-catalog-name="@review.Name" data-catalog-key="@review.ContractKey" data-catalog-contract="@review.Kind" data-catalog-version="@review.VersionNumber" data-catalog-operation="@review.Operation" data-catalog-decision="@review.Decision" data-catalog-application="@review.Application" data-catalog-requested="@review.RequestedAtUtc.ToString("u")">
@@ -36,7 +36,6 @@
             </div>
         }
     </knowl-catalog>
-    @if (Model.Results.Total == 0) { <p class="od-empty">No matching reviews. Request a review from an Event or Command version.</p> }
     <nav aria-label="Review pages" class="knowl-review-pages">
         @foreach (var number in new[] { Model.Results.Page - 1, Model.Results.Page + 1 })
         {
