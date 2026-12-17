@@ -25,7 +25,7 @@ public sealed class ContractReviewSortingTests
     {
         await using var db = CreateDatabase();
         var ids = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid()).Order().ToArray();
-        db.ContractReviews.AddRange(ids.Reverse().Select(id => new ContractReview { Id = id, Name = "Same" }));
+        db.ContractReviews.AddRange(ids.AsEnumerable().Reverse().Select(id => new ContractReview { Id = id, Name = "Same" }));
         await db.SaveChangesAsync();
         var repository = new ContractReviewRepository(db);
         var page = await repository.Query(new(Page: 2, PageSize: 1) { Sort = ContractReviewSort.Name, Descending = false });
