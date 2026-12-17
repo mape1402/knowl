@@ -41,23 +41,24 @@ public sealed class KnOwlControlPlaneShellConfiguration : IConfigureOptions<Zoor
 
     private void ApplyPalette(KnOwlControlPlaneThemePaletteOptions source, KnOwlControlPlaneThemePaletteOptions defaults, ZoorceThemePalette target)
     {
-        target.Primary = _colors.Resolve(source.PrimaryColor, defaults.PrimaryColor);
-        target.PrimaryHover = _colors.Resolve(source.PrimaryHoverColor, defaults.PrimaryHoverColor);
-        target.Sidebar = _colors.Resolve(source.SidebarBackgroundColor, defaults.SidebarBackgroundColor);
-        target.SidebarText = _colors.Resolve(source.SidebarTextColor, defaults.SidebarTextColor);
-        target.SidebarMuted = _colors.Resolve(source.SidebarMutedTextColor, defaults.SidebarMutedTextColor);
-        target.Canvas = _colors.Resolve(source.ContentBackgroundColor, defaults.ContentBackgroundColor);
-        target.Surface = _colors.Resolve(source.SurfaceColor, defaults.SurfaceColor);
-        target.Text = _colors.Resolve(source.TextColor, defaults.TextColor);
-        target.Muted = _colors.Resolve(source.MutedTextColor, defaults.MutedTextColor);
-        target.Border = _colors.Resolve(source.BorderColor, defaults.BorderColor);
-        target.Subtle = _colors.Resolve(source.SubtleBackgroundColor, defaults.SubtleBackgroundColor);
-        target.CodeCanvas = _colors.Resolve(source.CodeBackgroundColor, defaults.CodeBackgroundColor);
-        target.CodeText = _colors.Resolve(source.CodeTextColor, defaults.CodeTextColor);
-        target.Shadow = _colors.ResolveRaw(source.ShadowColor, defaults.ShadowColor);
-        target.PrimaryForeground = _colors.Foreground(target.Primary);
+        target.Primary = ResolveOverride(source.PrimaryColor, defaults.PrimaryColor, target.Primary);
+        target.PrimaryHover = ResolveOverride(source.PrimaryHoverColor, defaults.PrimaryHoverColor, target.PrimaryHover);
+        target.Sidebar = ResolveOverride(source.SidebarBackgroundColor, defaults.SidebarBackgroundColor, target.Sidebar);
+        target.SidebarText = ResolveOverride(source.SidebarTextColor, defaults.SidebarTextColor, target.SidebarText);
+        target.SidebarMuted = ResolveOverride(source.SidebarMutedTextColor, defaults.SidebarMutedTextColor, target.SidebarMuted);
+        target.Canvas = ResolveOverride(source.ContentBackgroundColor, defaults.ContentBackgroundColor, target.Canvas);
+        target.Surface = ResolveOverride(source.SurfaceColor, defaults.SurfaceColor, target.Surface);
+        target.Text = ResolveOverride(source.TextColor, defaults.TextColor, target.Text);
+        target.Muted = ResolveOverride(source.MutedTextColor, defaults.MutedTextColor, target.Muted);
+        target.Border = ResolveOverride(source.BorderColor, defaults.BorderColor, target.Border);
+        target.Subtle = ResolveOverride(source.SubtleBackgroundColor, defaults.SubtleBackgroundColor, target.Subtle);
+        target.CodeCanvas = ResolveOverride(source.CodeBackgroundColor, defaults.CodeBackgroundColor, target.CodeCanvas);
+        target.CodeText = ResolveOverride(source.CodeTextColor, defaults.CodeTextColor, target.CodeText);
+        if (!string.Equals(source.ShadowColor, defaults.ShadowColor, StringComparison.OrdinalIgnoreCase))
+            target.Shadow = _colors.ResolveRaw(source.ShadowColor, target.Shadow);
         if (!string.Equals(target.Primary, defaults.PrimaryColor, StringComparison.OrdinalIgnoreCase))
         {
+            target.PrimaryForeground = _colors.Foreground(target.Primary);
             target.PrimarySoft = $"color-mix(in srgb, {target.Primary} 12%, {target.Surface})";
             target.Glow = $"color-mix(in srgb, {target.Primary} 18%, transparent)";
         }
@@ -70,4 +71,9 @@ public sealed class KnOwlControlPlaneShellConfiguration : IConfigureOptions<Zoor
         if (!string.Equals(target.Border, defaults.BorderColor, StringComparison.OrdinalIgnoreCase))
             target.CodeBorder = target.Border;
     }
+
+    private string ResolveOverride(string source, string originalDefault, string sharedDefault)
+        => string.Equals(source, originalDefault, StringComparison.OrdinalIgnoreCase)
+            ? sharedDefault : _colors.Resolve(source, sharedDefault);
+
 }
