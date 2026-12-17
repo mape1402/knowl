@@ -23,7 +23,7 @@
             this.gui = document.createElement('div');
             for (const attribute of this.card.attributes) if (attribute.name.startsWith('data-')) this.gui.setAttribute(attribute.name, attribute.value);
             this.gui.removeAttribute('id'); this.gui.removeAttribute('data-open-url');
-            this.gui.className = this.card.className + ' knowl-grid-actions';
+            this.gui.className = 'knowl-grid-actions';
             this.menu = this.card.querySelector('[data-knowl-menu]');
             if (this.menu) {
                 this.placeholder = document.createComment('card action anchor');
@@ -32,7 +32,7 @@
                 const anchor = this.card.querySelector('.od-item-title a,.documentation-card-title a,a[href]');
                 const open = document.createElement(anchor || this.card.matches('a[href]') ? 'a' : 'button');
                 if (open.tagName === 'A') open.href = anchor?.href || this.card.href;
-                else { open.type = 'button'; open.addEventListener('click', () => this.card.click()); }
+                else { open.type = 'button'; open.addEventListener('click', event => { event.stopPropagation(); (this.card.querySelector('[data-z-card][role=\"button\"]') || this.card).click(); }); }
                 open.className = 'z-button z-button-ghost knowl-icon-action';
                 open.setAttribute('aria-label', 'Open ' + fieldValue(this.card, 'name'));
                 open.title = open.getAttribute('aria-label');
@@ -72,7 +72,10 @@
         });
         if (root.id.includes('-index-')) {
             const heading = workspaceHeading(root);
-            const create = heading?.querySelector(':scope > button.z-button-primary');
+            const create = heading?.querySelector(':scope > button.z-button-primary,:scope > .event-list-actions > button.z-button-primary');
+            if (heading && !heading.querySelector(':scope > a,:scope > .event-list-actions > a')) {
+                heading.classList.add('knowl-catalog-heading'); heading.querySelector(':scope > div')?.classList.add('z-visually-hidden');
+            }
             if (create) {
                 heading.classList.add('knowl-catalog-heading');
                 heading.querySelector(':scope > div')?.classList.add('z-visually-hidden');
@@ -98,6 +101,7 @@
             const form = external.querySelector('form');
             if (form) {
                 external.dataset.catalogClaimed = 'true';
+                form.classList.add('knowl-catalog-search-form');
                 root.querySelector('[data-catalog-toolbar]').prepend(form);
                 search.parentElement.hidden = true;
                 external.hidden = true;
@@ -180,6 +184,7 @@
         observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-zoorce-theme'] });
         window.addEventListener('pagehide', event => { if (!event.persisted) { observer.disconnect(); api?.destroy(); } });
         render(); show(mode);
+        root.dataset.catalogReady = 'true';
     }
     const start = () => document.querySelectorAll('[data-knowl-catalog]').forEach(mount);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();

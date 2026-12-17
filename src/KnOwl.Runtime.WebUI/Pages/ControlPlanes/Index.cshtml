@@ -50,11 +50,10 @@
     @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "runtime-connection-message", Title = "Message", Description = Model.StatusMessage, Dismissible = true })
 }
 
-<knowl-card class="od-panel runtime-filter-panel runtime-search-filter">
+<knowl-card class="od-panel runtime-filter-panel runtime-search-filter knowl-catalog-search">
     <form method="get">
-        @await Component.InvokeAsync("ZoorceTextInput", new Zoorce.Web.UI.Forms.ZoorceTextInputOptions
-        { Id = "runtime-connection-search", Name = "search", Label = "Search", Value = Model.Search, Placeholder = "Name, key, policy, endpoint, credentials, status" })
-        <button class="z-button z-button-primary z-button-sm" type="submit">Search</button>
+        <label class="z-search-field"><span aria-hidden="true">⌕</span><input id="runtime-connection-search" type="search" name="search" value="@Model.Search" aria-label="Search control planes" placeholder="Name, key, policy, endpoint or status" autocomplete="off" /></label>
+        <button class="z-visually-hidden" type="submit">Search</button>
         @if (!string.IsNullOrWhiteSpace(Model.Search))
         {
             <a class="z-button z-button-secondary z-button-sm" asp-page="/ControlPlanes/Index">Clear</a>
@@ -86,7 +85,7 @@ else
                 node.DistributionMode is DistributionMode.Pull or DistributionMode.Hybrid;
 
             <knowl-card class="od-item-card runtime-connection-card"
-                     data-control-plane-card
+                     data-control-plane-card data-catalog-updated="@node.UpdatedAtUtc.ToString("u")"
                      data-id="@node.Id"
                      data-key="@node.Key"
                      data-name="@node.Name"

@@ -20,6 +20,7 @@ foreach ($role in @(
     @{Name='runtime';Project='KnOwl.RuntimeHost.Sample';Port=5187}
 ) | Where-Object { $SelectedRole -eq 'All' -or $_.Name -eq $SelectedRole }) {
     $recordPath = Join-Path $root "$($role.Name)-process.json"
+    $old = $null
     if (Test-Path -LiteralPath $recordPath) {
         $old = Get-Content -LiteralPath $recordPath | ConvertFrom-Json
         $process = Get-CimInstance Win32_Process -Filter "ProcessId=$($old.ProcessId)"
@@ -29,7 +30,13 @@ foreach ($role in @(
             Wait-Process -Id $old.ProcessId -Timeout 10 -ErrorAction SilentlyContinue
         }
     }
-    if (Get-NetTCPConnection -State Listen -LocalPort $role.Port -ErrorAction SilentlyContinue) { throw 'Development port is already in use.' }
+    for ($attempt = 0; $attempt -lt 20; $attempt++) {
+        $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $role.Port -ErrorAction SilentlyContinue)
+        if ($listeners.Count -eq 0) { break }
+        if (-not $old -or @($listeners | Where-Object OwningProcess -ne $old.ProcessId).Count -gt 0) { throw 'Development port is owned by another process.' }
+        if ($attempt -eq 19) { throw 'The owned development listener did not release its port.' }
+        Start-Sleep -Milliseconds 100
+    }
     $stamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')
     $destination = Join-Path $root "$($role.Name)-$stamp"
     $project = Join-Path $repo "samples\$($role.Project)\$($role.Project).csproj"
