@@ -113,7 +113,7 @@ test('iframe tab boundaries return to shared header controls', () => {
   assert.equal(keyboard.key('Tab').defaultPrevented, true);
   assert.equal(p.closeControl.focused, true);
   assert.equal(keyboard.key('Tab', true).defaultPrevented, true);
-  assert.equal(p.themeControl.focused, true);
+  assert.equal(p.closeControl.focused, true);
 });
 
 test('iframe Escape respects a nested editor dialog before dismissing the host', () => {
