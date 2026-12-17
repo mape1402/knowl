@@ -14,7 +14,7 @@ public sealed class ReviewProviderQualification
 {
     public async Task Run(string[] args)
     {
-        var provider = args.Single();
+        var provider = args[0];
         var connection = Environment.GetEnvironmentVariable("KNOWL_REVIEW_CHECK_CONNECTION")
             ?? throw new InvalidOperationException("A protected provider-check connection is required.");
         var services = new ServiceCollection();
@@ -26,6 +26,11 @@ public sealed class ReviewProviderQualification
         });
         services.AddKnOwlControlPlaneApplication();
         await using var host = services.BuildServiceProvider();
+        if (args.Length == 2 && args[1] == "visual-fixtures")
+        {
+            await new VisualQualificationFixtures(host.GetRequiredService<IServiceScopeFactory>()).Create(provider);
+            return;
+        }
         var run = $"ec61-{provider}-{Guid.NewGuid():N}";
         var id = await Seed(host, run);
         var review = await Request(host, id);
