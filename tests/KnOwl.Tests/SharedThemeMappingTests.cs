@@ -11,12 +11,12 @@ namespace KnOwl.Tests;
 public sealed class SharedThemeMappingTests
 {
     [Fact]
-    public void Control_plane_defaults_match_the_shared_Verdant_palette()
+    public void Control_plane_defaults_use_the_shared_blue_palette()
     {
         using var provider = ControlPlane(_ => { });
         var shell = provider.GetRequiredService<IOptions<ZoorceShellOptions>>().Value;
-        Assert.Equal(ZoorceThemePalette.CreateLight().Primary, shell.Light.Primary);
-        Assert.Equal(ZoorceThemePalette.CreateDark().Canvas, shell.Dark.Canvas);
+        Assert.Equal("#0369a1", shell.Light.Primary);
+        Assert.Equal("#7dd3fc", shell.Dark.Primary);
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public sealed class SharedThemeMappingTests
     {
         using var provider = ControlPlane(theme => theme.Light.PrimaryColor = "red; display:none");
         var shell = provider.GetRequiredService<IOptions<ZoorceShellOptions>>().Value;
-        Assert.Equal(ZoorceThemePalette.CreateLight().Primary, shell.Light.Primary);
+        Assert.Equal("#0369a1", shell.Light.Primary);
     }
 
     [Fact]
