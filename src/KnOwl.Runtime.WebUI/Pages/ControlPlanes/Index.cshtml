@@ -71,7 +71,7 @@
 }
 else
 {
-    <div class="od-grid runtime-connection-grid">
+    <knowl-catalog id="controlplanes-index-1" label="controlplanes" icon="hdd-network" columns="Name,Key,Status,DistributionMode,Updated" class="od-grid runtime-connection-grid">
         @foreach (var node in Model.DesignNodes)
         {
             var isConfigured = (node.DistributionMode is not (DistributionMode.Push or DistributionMode.Hybrid) || node.InboundCredentialStatus == KnOwl.Contracts.Security.ConnectionCredentialStatus.Active) &&
@@ -147,7 +147,7 @@ else
                     </div>
                 </knowl-card>
         }
-    </div>
+    </knowl-catalog>
 }
 
 <knowl-dialog id="controlPlaneWizardModal" title="Control Plane setup" size="wide">
