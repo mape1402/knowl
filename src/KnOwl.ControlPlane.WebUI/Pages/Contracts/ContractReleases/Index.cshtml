@@ -46,10 +46,10 @@
     }
     else
     {
-        <div class="release-board">
+        <knowl-catalog id="releases-index-1" label="releases" icon="rocket-takeoff" columns="Name,Status,Artifacts,Targets,Created" class="release-board">
             @foreach (var release in Model.ReleaseCards)
             {
-                <knowl-card class="release-card" data-open-url="@Url.Page("/Contracts/ContractReleases/View", new { id = release.Id })">
+                <knowl-card data-catalog-name="@release.Name" data-catalog-status="@release.Status" data-catalog-artifacts="@release.ArtifactCount" data-catalog-targets="@release.TargetCount" data-catalog-created="@release.CreatedAtUtc.ToString("u")" class="release-card" data-open-url="@Url.Page("/Contracts/ContractReleases/View", new { id = release.Id })">
                     <div class="release-card-main">
                         <div class="release-card-head">
                             <div>
@@ -76,7 +76,7 @@
                     </div>
                 </knowl-card>
             }
-        </div>
+        </knowl-catalog>
     }
 </section>
 

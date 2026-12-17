@@ -9,17 +9,8 @@
 
 @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("type-mappings-search", "Search type mappings", Model.Search, "Name, key, language, description, status", Url.Page("/Contracts/TypeMappings/Index")!, Model.Items.Count, Model.TotalItems))
 
-@Html.AntiForgeryToken()
+<knowl-catalog id="typemappings-index-1" label="typemappings" icon="box-seam" columns="Name,Key,Language,Status,Updated" class="od-grid">
 
-<section class="od-list-shell">
-    @if (Model.Items.Count == 0)
-    {
-        @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions
-        { Id = "type-mappings-empty", Title = string.IsNullOrWhiteSpace(Model.Search) ? "No type mappings found." : "No type mappings match the current search." })
-    }
-    else
-    {
-        <div class="od-grid">
             @foreach (var item in Model.Items)
             {
                 var editUrl = $"/buttermorph/language-type-mappings/designer?context={Uri.EscapeDataString(item.Key)}&mode=edit&popup=true";
@@ -29,9 +20,8 @@
 @await Component.InvokeAsync("ZoorceCard", new ZoorceCardOptions { Id = "typemappings-" + item.Id, Body = await Html.PartialAsync("_CatalogItem", item) })
 </div>
             }
-        </div>
-    }
-</section>
+
+</knowl-catalog>
 
 @section Scripts {
     <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>

@@ -25,7 +25,7 @@
 else
 {
     <section class="od-list-shell">
-        <div class="od-grid">
+        <knowl-catalog id="runtimeenvironments-index-1" label="runtimeenvironments" icon="layers" columns="Name,Key,Status,Created" class="od-grid">
             @foreach (var env in Model.Environments)
             {
                 <knowl-card class="">
@@ -65,7 +65,7 @@ else
                     </div>
                 </knowl-card>
             }
-        </div>
+        </knowl-catalog>
     </section>
 }
 

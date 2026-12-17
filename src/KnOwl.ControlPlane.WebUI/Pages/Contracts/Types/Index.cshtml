@@ -9,15 +9,8 @@
 
 @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("types-search", "Search data types", Model.Search, "Name, key, description, base type, version, status", Url.Page("/Contracts/Types/Index")!, Model.Types.Count, Model.TotalTypes))
 
-        <section class="od-list-shell">
-        @if (Model.Types.Count == 0)
-        {
-            @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions
-            { Id = "types-empty", Title = string.IsNullOrWhiteSpace(Model.Search) ? "No data types found." : "No data types match the current search." })
-        }
-        else
-        {
-        <div class="od-grid">
+<knowl-catalog id="types-index-1" label="types" icon="braces" columns="Name,Key,Status,Created" class="od-grid">
+
             @foreach (var item in Model.Types)
             {
                 <div class="knowl-catalog-item"
@@ -25,9 +18,8 @@
 @await Component.InvokeAsync("ZoorceCard", new ZoorceCardOptions { Id = "types-" + item.Id, Body = await Html.PartialAsync("_CatalogItem", item) })
 </div>
             }
-        </div>
-        }
-        </section>
+
+</knowl-catalog>
 
 @section Scripts {
     <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>

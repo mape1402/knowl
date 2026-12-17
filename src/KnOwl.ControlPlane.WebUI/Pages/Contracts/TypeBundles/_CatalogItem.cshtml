@@ -7,12 +7,12 @@
     </div>
     <div class="d-flex align-items-start gap-2">
         @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = item.IsActive ? "Active" : "Inactive", Tone = item.IsActive ? "success" : "neutral" })
-        @await Component.InvokeAsync("ZoorceDropdownMenu", new ZoorceDropdownMenuOptions { Id = "typebundles-actions-" + item.Id, Text = "Type bundle actions", AlignEnd = true, Content = await Html.PartialAsync("_CatalogActions", item) })
+        <knowl-menu id="@("typebundles-actions-" + item.Id)" text="Type bundle actions">@await Html.PartialAsync("_CatalogActions", item)</knowl-menu>
     </div>
 </div>
 <p class="od-item-description">@(string.IsNullOrWhiteSpace(item.Description) ? "No description." : item.Description)</p>
 <div class="od-card-footer">
-    <span>@item.LanguageKey</span>
-    <span>@item.TypeCount types</span>
-    <span>@item.AssemblyVersion</span>
+    <span data-catalog-field="language">@item.LanguageKey</span>
+    <span data-catalog-field="types">@item.TypeCount</span>
+    <span data-catalog-field="version">@item.AssemblyVersion</span>
 </div>
