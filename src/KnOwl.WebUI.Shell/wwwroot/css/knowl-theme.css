@@ -1,0 +1,24 @@
+/* Transitional host names resolve exclusively through the active Zoorce palette. */
+html[data-knowl-shell="zoorce"] {
+    --knowl-primary: var(--z-primary);
+    --knowl-primary-hover: var(--z-primary-hover);
+    --knowl-sidebar-bg: var(--z-sidebar);
+    --knowl-sidebar-brand-bg: var(--z-primary);
+    --knowl-sidebar-text: var(--z-sidebar-text);
+    --knowl-sidebar-muted: var(--z-sidebar-muted);
+    --knowl-content-bg: var(--z-canvas);
+    --knowl-surface: var(--z-surface);
+    --knowl-elevated: var(--z-elevated);
+    --knowl-text: var(--z-text);
+    --knowl-muted: var(--z-muted);
+    --knowl-muted-text: var(--z-muted);
+    --knowl-border: var(--z-border);
+    --knowl-subtle-bg: var(--z-subtle);
+    --knowl-surface-muted: var(--z-subtle);
+    --knowl-code-bg: var(--z-code-canvas);
+    --knowl-code-text: var(--z-code-text);
+    --knowl-shadow-color: var(--z-shadow);
+    --knowl-success-text: var(--z-success);
+}
+html[data-zoorce-theme="dark"] { --knowl-color-scheme: dark; }
+html[data-zoorce-theme="light"] { --knowl-color-scheme: light; }
