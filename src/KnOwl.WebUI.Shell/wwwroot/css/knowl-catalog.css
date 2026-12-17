@@ -66,3 +66,5 @@
 .knowl-definition-summary details[open] { flex-basis:100%; }
 
 .knowl-catalog:not([data-catalog-ready]) [data-catalog-cards] { visibility:hidden; }
+
+.knowl-card-fact { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
