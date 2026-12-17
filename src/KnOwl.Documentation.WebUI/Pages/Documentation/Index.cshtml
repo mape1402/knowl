@@ -19,7 +19,9 @@
 <section class="od-list-shell">
     @if (Model.Spaces.Count == 0)
     {
-        @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "documentation-index-empty", Title = (string.IsNullOrWhiteSpace(Model.Search) ? "No documentation spaces" : "No matching spaces"), Description = (string.IsNullOrWhiteSpace(Model.Search) ? "Create a space to group product, service, or platform documentation." : "Try a different name, key, or description.") })
+        <knowl-catalog id="documentation-index-1" label="documentation" icon="journal-text" columns="Name,Key,Status,Created" class="documentation-card-grid">
+@await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "documentation-index-empty", Title = (string.IsNullOrWhiteSpace(Model.Search) ? "No documentation spaces" : "No matching spaces"), Description = (string.IsNullOrWhiteSpace(Model.Search) ? "Create a space to group product, service, or platform documentation." : "Try a different name, key, or description.") })
+</knowl-catalog>
     }
     else
     {

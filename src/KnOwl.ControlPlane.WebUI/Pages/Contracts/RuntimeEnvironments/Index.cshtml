@@ -19,7 +19,9 @@
 @if (!Model.Environments.Any())
 {
     <knowl-card class="">
-        @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "empty-runtimeenvironments-index-" + Guid.NewGuid().ToString("N"), Title = string.IsNullOrWhiteSpace(Model.Search) ? "No environments found." : "No environments match the current search." })
+        <knowl-catalog id="runtimeenvironments-index-1" label="environments" icon="layers" columns="Name,Key,Status,Created" class="od-grid">
+@await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "empty-runtimeenvironments-index-" + Guid.NewGuid().ToString("N"), Title = string.IsNullOrWhiteSpace(Model.Search) ? "No environments found." : "No environments match the current search." })
+</knowl-catalog>
     </knowl-card>
 }
 else

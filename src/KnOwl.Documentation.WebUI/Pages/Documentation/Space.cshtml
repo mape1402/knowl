@@ -25,7 +25,9 @@
 <section class="od-list-shell">
     @if (Model.Topics.Count == 0)
     {
-        @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "documentation-space-empty", Title = (string.IsNullOrWhiteSpace(Model.Search) ? "No topics" : "No matching topics"), Description = (string.IsNullOrWhiteSpace(Model.Search) ? "Create a topic for this documentation space." : "Try a different name, key, or description.") })
+        <knowl-catalog id="documentation-space-1" label="documentation" icon="journal-text" columns="Name,Key,Status,Created" class="documentation-card-grid">
+@await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "documentation-space-empty", Title = (string.IsNullOrWhiteSpace(Model.Search) ? "No topics" : "No matching topics"), Description = (string.IsNullOrWhiteSpace(Model.Search) ? "Create a topic for this documentation space." : "Try a different name, key, or description.") })
+</knowl-catalog>
     }
     else
     {

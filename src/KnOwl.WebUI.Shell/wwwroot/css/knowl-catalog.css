@@ -6,6 +6,9 @@
 .knowl-catalog-search { margin: 0 0 .65rem; }
 .knowl-catalog-search > .z-component-card { border: 0; background: transparent; box-shadow: none; }
 .knowl-catalog-search .z-component-card-body { padding: 0; }
+.knowl-shared-surface:has(.knowl-catalog) { margin: 0; }
+.knowl-shared-surface:has(.knowl-catalog) > .z-component-card { border: 0; background: transparent; box-shadow: none; overflow: visible; }
+.knowl-shared-surface:has(.knowl-catalog) > .z-component-card > .z-component-card-body { padding: 0; }
 .knowl-catalog-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-bottom: .65rem; min-height: 36px; }
 .knowl-catalog-toolbar > .z-search-field { flex: 0 1 17rem; max-width: 100%; }
 .knowl-catalog-toolbar > .knowl-catalog-search-form { flex: 0 1 17rem; flex-wrap: nowrap; align-items: center; gap: .4rem; }
@@ -42,6 +45,7 @@
 .knowl-catalog [data-catalog-cards] :is(.documentation-card-description,.documentation-card-footer,.release-metrics) { display: none; }
 .knowl-catalog [data-catalog-cards] .z-badge { align-self: flex-start; inline-size: fit-content; max-inline-size: 100%; font-size: .6875rem; }
 .knowl-catalog [data-catalog-cards] .runtime-card-controls { margin-left: auto; }
+.knowl-catalog .od-meta-chip { font-size: .6875rem; padding: .16rem .48rem; border-radius: 999px; }
 .knowl-catalog-pagination { display: flex; align-items: center; justify-content: flex-end; gap: .65rem; padding: .5rem 4rem 0 0; font-size: .75rem; }
 .knowl-icon-action { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 2rem; width: 2rem; height: 2rem; min-height: 2rem; padding: 0; border: 0; border-radius: .4rem; background: transparent; color: var(--z-text); box-shadow: none; line-height: 1; }
 .knowl-icon-action:hover,.knowl-action-menu.is-open > .knowl-icon-action { background: color-mix(in srgb,var(--z-primary) 11%,transparent); color: var(--z-primary); }

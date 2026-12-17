@@ -29,7 +29,9 @@
 @if (!Model.RuntimeNodes.Any())
 {
     <knowl-card class="">
-        @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "empty-runtimenodes-index-" + Guid.NewGuid().ToString("N"), Title = string.IsNullOrWhiteSpace(Model.Search) ? "No runtime nodes found." : "No runtime nodes match the current search." })
+        <knowl-catalog id="runtimenodes-index-1" label="runtime nodes" icon="hdd-network" columns="Name,Key,Status,Created" class="od-grid od-runtime-node-grid">
+@await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "empty-runtimenodes-index-" + Guid.NewGuid().ToString("N"), Title = string.IsNullOrWhiteSpace(Model.Search) ? "No runtime nodes found." : "No runtime nodes match the current search." })
+</knowl-catalog>
     </knowl-card>
 }
 else

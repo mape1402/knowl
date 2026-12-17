@@ -5,6 +5,17 @@ const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../../src/KnOwl.Runtime.WebUI/wwwroot/js/knowl-runtime-connections.js'), 'utf8');
 
+test('a compact menu preserves its visible opener without reopening the closed action panel', () => {
+  const p = page();
+  const trigger = { clicks: 0, click() { this.clicks++; } };
+  const panel = { hidden: true };
+  const menu = { querySelector(selector) { return selector === '[data-knowl-menu-trigger]' ? trigger : selector === '[data-knowl-menu-popover]' ? panel : null; } };
+  p.opener.closest = selector => selector === '[data-knowl-menu]' ? menu : null;
+  p.open();
+  assert.equal(p.modal.opener, trigger);
+  assert.equal(trigger.clicks, 0);
+});
+
 function page(existing = null) {
   const nodes = new Map(), requests = [], notifications = [];
   const element = id => {

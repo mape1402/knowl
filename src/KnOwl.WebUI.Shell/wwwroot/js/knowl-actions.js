@@ -26,7 +26,7 @@
     document.addEventListener('click', event => {
         const trigger = event.target.closest('[data-knowl-menu-trigger]');
         if (trigger) { event.preventDefault(); active?.trigger === trigger ? close(false) : open(trigger.closest('[data-knowl-menu]')); return; }
-        if (active?.panel.contains(event.target) && event.target.closest('[role="menuitem"]')) close(false);
+        if (active?.panel.contains(event.target) && event.target.closest('[role="menuitem"]')) close(true);
         else if (active && !active.panel.contains(event.target) && !active.root.contains(event.target)) close(false);
     }, true);
     document.addEventListener('keydown', event => {
@@ -37,7 +37,7 @@
         }
         if (!active) return;
         if (event.key === 'Escape') { event.preventDefault(); close(true); return; }
-        if (event.key === 'Tab') { close(false); return; }
+        if (event.key === 'Tab') { close(true); return; }
         const items = entries(active.panel), index = items.indexOf(event.target.closest('[role="menuitem"]'));
         if (index < 0) return;
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); items[index].click(); }
