@@ -22,4 +22,15 @@ public sealed class IndexModel(IContractReviewService reviews) : PageModel
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
         => Results = await reviews.Query(new(Search, Kind, VersionId, Decision, Application, Operation, PageNumber, 25) { Sort = Sort, Descending = Descending }, cancellationToken);
+    /// <summary>Returns one metadata-only block for the shared infinite grid and cards.</summary>
+    public async Task<PartialViewResult> OnGetItemsAsync(CancellationToken cancellationToken)
+    {
+        await OnGetAsync(cancellationToken);
+        Response.Headers["X-KnOwl-Catalog-Total"] = Results.Total.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return new PartialViewResult
+        {
+            ViewName = "_ReviewCatalogItems",
+            ViewData = new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary<IReadOnlyList<ContractReviewSummary>>(ViewData, Results.Items)
+        };
+    }
 }

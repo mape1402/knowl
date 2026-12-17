@@ -17,14 +17,14 @@ namespace KnOwl.Tests;
 public sealed class ContractReviewRouteTests
 {
     [Fact]
-    public async Task EmptyCatalogRendersClearableAllFilters()
+    public async Task EmptyCatalogUsesCompactSearchWithoutAddedFilters()
     {
         await using var app = await Start(); using var client = app.GetTestClient();
         using var response = await client.GetAsync("/contracts/reviews");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await response.Content.ReadAsStringAsync();
-        Assert.Contains("No matching reviews", html); Assert.Contains("data-z-select-clear", html);
-        Assert.DoesNotContain("<knowl-field", html); Assert.Contains(">All</span>", html);
+        Assert.Contains("No matching reviews", html); Assert.DoesNotContain("data-z-select-clear", html);
+        Assert.DoesNotContain("<knowl-field", html); Assert.Contains("data-catalog-sentinel", html);
     }
 
     [Fact]
@@ -41,11 +41,41 @@ public sealed class ContractReviewRouteTests
         using var catalog = await client.GetAsync("/contracts/reviews?Kind=Event&Decision=Pending&Application=Pending&Operation=Publish&Search=retained");
         Assert.Equal(HttpStatusCode.OK, catalog.StatusCode);
         var html = await catalog.Content.ReadAsStringAsync();
-        Assert.Contains("Retained review", html); Assert.Contains("is-selected", html);
+        Assert.Contains("Retained review", html); Assert.DoesNotContain("knowl-review-filter-panel", html);
         Assert.Contains(">Pending</span>", html);
         using var detail = await client.GetAsync($"/contracts/reviews/details/{id}");
         Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
         Assert.Contains("source version is unavailable", await detail.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task InfiniteCatalogPartialReturnsTheNextBlockWithoutRepeatingTheFirst()
+    {
+        await using var app = await Start(); using var client = app.GetTestClient();
+        using (var scope = app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+            for (var index = 0; index < 61; index++) db.ContractReviews.Add(new ContractReview
+            {
+                Kind = ContractArtifactType.Event, Name = $"Block review {index:D2}", ContractKey = $"block-{index:D2}",
+                VersionId = Guid.NewGuid(), VersionNumber = "1.0.0", RequestedBy = "Qualification",
+                RequestedAtUtc = new DateTime(2026, 12, 17, 0, 0, 0, DateTimeKind.Utc).AddMinutes(index)
+            });
+            await db.SaveChangesAsync();
+        }
+        var identities = new HashSet<string>();
+        foreach (var page in new[] { 1, 2, 3 })
+        {
+            using var response = await client.GetAsync($"/contracts/reviews?handler=Items&pageNumber={page}&sort=Requested&descending=true");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("61", Assert.Single(response.Headers.GetValues("X-KnOwl-Catalog-Total")));
+            var html = await response.Content.ReadAsStringAsync();
+            Assert.DoesNotContain("zoorce-sidebar", html);
+            var matches = System.Text.RegularExpressions.Regex.Matches(html, "data-catalog-id=\"([^\"]+)\"");
+            Assert.Equal(page == 3 ? 11 : 25, matches.Count);
+            foreach (System.Text.RegularExpressions.Match match in matches) Assert.True(identities.Add(match.Groups[1].Value));
+        }
+        Assert.Equal(61, identities.Count);
     }
 
     private static async Task<WebApplication> Start()
