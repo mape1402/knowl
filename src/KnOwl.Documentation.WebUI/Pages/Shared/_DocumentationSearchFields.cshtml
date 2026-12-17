@@ -1,8 +1,7 @@
 @model KnOwl.Documentation.WebUI.Presentation.KnOwlDocumentationSearchOptions
 <form method="get" class="knowl-catalog-search-form">
-    @await Component.InvokeAsync("ZoorceTextInput", new Zoorce.Web.UI.Forms.ZoorceTextInputOptions
-    { Id = Model.Id, Name = "search", Label = Model.Label, Value = Model.Value, Placeholder = Model.Placeholder })
-    <button type="submit" class="z-button z-button-secondary">Search</button>
+    <label class="z-search-field"><span aria-hidden="true">⌕</span><input id="@Model.Id" type="search" name="search" value="@Model.Value" aria-label="@Model.Label" placeholder="@Model.Placeholder" autocomplete="off" /></label>
+    <button type="submit" class="z-visually-hidden">Search</button>
     @if (!string.IsNullOrWhiteSpace(Model.Value))
     {
         @await Component.InvokeAsync("ZoorceButton", new Zoorce.Web.UI.Foundation.Components.ZoorceButtonOptions
