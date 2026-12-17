@@ -8,28 +8,8 @@
 
 @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("commands-search", "Search commands", Model.Search, "Name, key, description, version, status", Url.Page("/Contracts/Commands/Index")!, Model.Commands.Count, Model.TotalCommands))
 
-@if (Model.Commands.Count == 0)
-{
-    <section class="od-panel">
-        <div class="events-empty-state">
-            @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions
-            {
-                Id = "commands-empty", Title = string.IsNullOrWhiteSpace(Model.Search) ? "No saved commands" : "No matching commands",
-                Description = string.IsNullOrWhiteSpace(Model.Search) ? "Start by creating your first command contract." : "Try another name, key, description, version, or status."
-            })
-            @if (string.IsNullOrWhiteSpace(Model.Search))
-            {
-                <a class="z-button z-button-primary z-button-sm" asp-page="/Contracts/Commands/New">
-                    Add command
-                </a>
-            }
-        </div>
-    </section>
-}
-else
-{
-    <section class="od-list-shell">
-        <div class="od-grid">
+<knowl-catalog id="commands-index-1" label="commands" icon="terminal" columns="Name,Key,Status,Created" class="od-grid">
+
             @foreach (var item in Model.Commands)
             {
                 <div class="knowl-catalog-item"
@@ -37,9 +17,8 @@ else
 @await Component.InvokeAsync("ZoorceCard", new ZoorceCardOptions { Id = "commands-" + item.Id, Body = await Html.PartialAsync("_CatalogItem", item) })
 </div>
             }
-        </div>
-    </section>
-}
+
+</knowl-catalog>
 
 @section Scripts {
     <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>

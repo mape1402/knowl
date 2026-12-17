@@ -43,7 +43,7 @@
     }
     else
     {
-        <div class="documentation-card-grid documentation-version-grid">
+        <knowl-catalog id="documentation-page-1" label="documentation" icon="journal-text" columns="Name,Key,Status,Created" class="documentation-card-grid documentation-version-grid">
             @foreach (var version in Model.Versions)
             {
                 var browseUrl = Model.Space is not null && Model.Topic is not null && Model.PageItem is not null
@@ -67,7 +67,7 @@
                     </div>
                 </knowl-card>
             }
-        </div>
+        </knowl-catalog>
     }
 </section>
 

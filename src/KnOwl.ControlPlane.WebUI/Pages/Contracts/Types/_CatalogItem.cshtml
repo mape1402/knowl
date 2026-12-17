@@ -3,6 +3,7 @@
 <div class="od-item-top">
     <div>
         <h2 class="od-item-title"><a href="@Url.Page("/Contracts/Types/View", new { id = item.Id })">@item.Name</a></h2>
+        <p class="od-item-meta" data-catalog-field="key">@item.Key</p>
     </div>
     <div class="d-flex align-items-start gap-2">
         @if (item.IsSystem)
@@ -17,7 +18,7 @@
         {
             @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = "Active", Tone = "success" })
         }
-        @await Component.InvokeAsync("ZoorceDropdownMenu", new ZoorceDropdownMenuOptions { Id = "types-actions-" + item.Id, Text = "Data type actions", AlignEnd = true, Content = await Html.PartialAsync("_CatalogActions", item) })
+        <knowl-menu id="@("types-actions-" + item.Id)" text="Data type actions">@await Html.PartialAsync("_CatalogActions", item)</knowl-menu>
     </div>
 </div>
 <p class="od-item-description">@(string.IsNullOrWhiteSpace(item.Description) ? "No description." : item.Description)</p>

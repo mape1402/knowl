@@ -9,32 +9,8 @@
 
 @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("events-search", "Search events", Model.Search, "Name, key, description, version, status", Url.Page("/Contracts/Events/Index")!, Model.Events.Count, Model.TotalEvents))
 
-        @if (Model.Events.Count == 0)
-        {
-            <section class="od-panel">
-            <div class="events-empty-state">
-                @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions
-                {
-                    Id = "events-empty", Title = string.IsNullOrWhiteSpace(Model.Search) ? "No saved events" : "No matching events",
-                    Description = string.IsNullOrWhiteSpace(Model.Search) ? "Start by creating your first event contract." : "Try another name, key, description, version, or status."
-                })
-                @if (string.IsNullOrWhiteSpace(Model.Search))
-                {
-                    <button type="button"
-                            class="z-button z-button-primary z-button-sm"
-                            data-buttermorph-url="@newEventUrl"
-                            data-buttermorph-title="New event"
-                            data-buttermorph-event-create="true">
-                        Add event
-                    </button>
-                }
-            </div>
-            </section>
-        }
-        else
-        {
-            <section class="od-list-shell">
-            <div class="od-grid">
+<knowl-catalog id="events-index-1" label="events" icon="broadcast" columns="Name,Key,Status,Created" class="od-grid">
+
                 @foreach (var item in Model.Events)
                 {
                     <div class="knowl-catalog-item"
@@ -42,9 +18,8 @@
 @await Component.InvokeAsync("ZoorceCard", new ZoorceCardOptions { Id = "events-" + item.Id, Body = await Html.PartialAsync("_CatalogItem", item) })
 </div>
                 }
-            </div>
-            </section>
-        }
+
+</knowl-catalog>
 
 @section Scripts {
     <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>

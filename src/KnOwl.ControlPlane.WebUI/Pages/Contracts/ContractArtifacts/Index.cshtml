@@ -39,7 +39,7 @@
         }
         else
         {
-            <div class="od-grid od-artifact-group-grid">
+            <knowl-catalog id="contractartifacts-index-1" label="contractartifacts" icon="box-seam" columns="Name,Key,Status,Created" class="od-grid od-artifact-group-grid">
                 @foreach (var group in Model.Groups)
                 {
                     <a class="od-orch-card od-artifact-summary-card text-decoration-none knowl-linked-card"
@@ -59,7 +59,7 @@
                         </div>
                     </knowl-card></a>
                 }
-            </div>
+            </knowl-catalog>
         }
     </section>
 }
@@ -72,7 +72,7 @@ else
         }
         else
         {
-            <div class="od-grid od-artifact-grid">
+            <knowl-catalog id="contractartifacts-index-2" label="contractartifacts" icon="box-seam" columns="Name,Key,Status,Created" class="od-grid od-artifact-grid">
                 @foreach (var artifact in Model.SelectedArtifacts)
                 {
                     <knowl-card
@@ -93,7 +93,7 @@ else
                         </div>
                     </knowl-card>
                 }
-            </div>
+            </knowl-catalog>
         }
     </section>
 }

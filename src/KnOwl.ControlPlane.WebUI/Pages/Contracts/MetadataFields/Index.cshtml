@@ -9,17 +9,8 @@
 
 @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("metadata-fields-search", "Search custom fields", Model.Search, "Name, key, description, data type, applies to, version", Url.Page("/Contracts/MetadataFields/Index")!, Model.Fields.Count, Model.TotalFields))
 
-@if (!Model.Fields.Any())
-{
-    <section class="od-panel">
-        @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions
-        { Id = "metadata-fields-empty", Title = string.IsNullOrWhiteSpace(Model.Search) ? "No custom fields found." : "No custom fields match the current search." })
-    </section>
-}
-else
-{
-    <section class="od-list-shell">
-        <div class="od-grid">
+<knowl-catalog id="metadatafields-index-1" label="metadatafields" icon="tags" columns="Name,Key,Status,Created" class="od-grid">
+
             @foreach (var item in Model.Fields)
             {
                 <div class="knowl-catalog-item"
@@ -27,9 +18,8 @@ else
 @await Component.InvokeAsync("ZoorceCard", new ZoorceCardOptions { Id = "metadatafields-" + item.Id, Body = await Html.PartialAsync("_CatalogItem", item) })
 </div>
             }
-        </div>
-    </section>
-}
+
+</knowl-catalog>
 
 @section Scripts {
     <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>

@@ -9,26 +9,16 @@
 
 @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("type-bundles-search", "Search type bundles", Model.Search, "Assembly, language, version, description, status", Url.Page("/Contracts/TypeBundles/Index")!, Model.Items.Count, Model.TotalItems))
 
-@Html.AntiForgeryToken()
+<knowl-catalog id="typebundles-index-1" label="typebundles" icon="box-seam" columns="Name,Key,Language,Version,Types,Status" class="od-grid">
 
-<section class="od-list-shell">
-    @if (Model.Items.Count == 0)
-    {
-        @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions
-        { Id = "type-bundles-empty", Title = string.IsNullOrWhiteSpace(Model.Search) ? "No type bundles found." : "No type bundles match the current search." })
-    }
-    else
-    {
-        <div class="od-grid">
             @foreach (var item in Model.Items)
             {
                 <div class="knowl-catalog-item">
 @await Component.InvokeAsync("ZoorceCard", new ZoorceCardOptions { Id = "typebundles-" + item.Id, Body = await Html.PartialAsync("_CatalogItem", item) })
 </div>
             }
-        </div>
-    }
-</section>
+
+</knowl-catalog>
 
 @section Scripts {
     <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>

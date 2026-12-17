@@ -47,7 +47,7 @@
             }
             else
             {
-                <div class="od-grid od-versions-grid">
+                <knowl-catalog id="types-view-1" label="types" icon="braces" columns="Version,Status,Created" class="od-grid od-versions-grid">
                     @foreach (var version in Model.Versions)
                     {
                         <knowl-card class="od-version-card"
@@ -82,7 +82,7 @@
                             </div>
                         </knowl-card>
                     }
-                </div>
+                </knowl-catalog>
             }
         </section>
     }

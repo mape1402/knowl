@@ -32,7 +32,7 @@
     }
     else
     {
-        <div class="documentation-card-grid">
+        <knowl-catalog id="documentation-topic-1" label="documentation" icon="journal-text" columns="Name,Key,Status,Created" class="documentation-card-grid">
             @foreach (var card in Model.PageCards)
             {
                 var docPage = card.Page;
@@ -57,7 +57,7 @@
                     </div>
                 </knowl-card>
             }
-        </div>
+        </knowl-catalog>
     }
 </section>
 
