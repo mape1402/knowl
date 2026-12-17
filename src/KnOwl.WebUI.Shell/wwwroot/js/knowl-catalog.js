@@ -12,7 +12,8 @@
         if (key === 'key') return card.dataset.key || card.dataset.code || text(card, '.od-item-meta,.runtime-card-top p,.documentation-card-key');
         if (key === 'status') return card.dataset.statusLabel || text(card, '.z-badge');
         if (key === 'created' || key === 'updated') return text(card, '.od-card-date,.runtime-card-footer,.od-card-footer,.documentation-card-footer').replace(/^(Created|Updated)\s+/i, '');
-        return card.dataset[key] || '';
+        const attribute = field.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+        return card.getAttribute('data-' + attribute) || card.dataset[key] || '';
     };
     class CatalogActionsRenderer {
         init(params) {
@@ -141,7 +142,7 @@
             api = window.agGrid.createGrid(gridHost, {
                 context: { actionRenderers }, theme: theme(), rowHeight: 45, headerHeight: 34, rowData: [], suppressMultiSort: true,
                 getRowId: params => params.data.id,
-                columnDefs: [...columns.map(field => ({ field, headerName: field, valueGetter: params => params.data?.values[field], sortable: true, resizable: true, flex: 1, minWidth: field === 'Name' ? 180 : 120,
+                columnDefs: [...columns.map(field => ({ field, headerName: field.replace(/([a-z])([A-Z])/g, '$1 $2'), valueGetter: params => params.data?.values[field], sortable: true, resizable: true, flex: 1, minWidth: field === 'Name' ? 180 : 120,
                     cellRenderer: params => {
                         const span = document.createElement('span'); span.textContent = params.value || '—'; span.title = params.value || '';
                         if (field === 'Status' || field === 'Decision' || field === 'Application') {
