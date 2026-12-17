@@ -41,7 +41,7 @@
 .knowl-catalog [data-catalog-cards] :is(.documentation-card-description,.documentation-card-footer,.release-metrics) { display: none; }
 .knowl-catalog [data-catalog-cards] .z-badge { align-self: flex-start; inline-size: fit-content; max-inline-size: 100%; font-size: .6875rem; }
 .knowl-catalog [data-catalog-cards] .runtime-card-controls { margin-left: auto; }
-.knowl-catalog-pagination { display: flex; align-items: center; justify-content: flex-end; gap: .65rem; padding-top: .5rem; font-size: .75rem; }
+.knowl-catalog-pagination { display: flex; align-items: center; justify-content: flex-end; gap: .65rem; padding: .5rem 4rem 0 0; font-size: .75rem; }
 .knowl-icon-action { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 2rem; width: 2rem; height: 2rem; min-height: 2rem; padding: 0; border: 0; border-radius: .4rem; background: transparent; color: var(--z-text); box-shadow: none; line-height: 1; }
 .knowl-icon-action:hover,.knowl-action-menu.is-open > .knowl-icon-action { background: color-mix(in srgb,var(--z-primary) 11%,transparent); color: var(--z-primary); }
 .knowl-icon-action:focus-visible { outline: 2px solid var(--z-primary); outline-offset: 2px; }

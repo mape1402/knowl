@@ -36,8 +36,8 @@
             confirm.className = /abandon|archive|deprecat|delete|deactivat/i.test(label)
                 ? 'z-button z-button-danger' : 'z-button z-button-primary';
             pending = { form, submitter: event.submitter };
-            const menu = event.submitter?.closest?.('[data-z-dropdown-menu]');
-            const opener = menu?.querySelector('[data-z-menu-trigger]') || event.submitter || document.activeElement;
+            const menu = event.submitter?.closest?.('[data-z-dropdown-menu],[data-knowl-menu]');
+            const opener = menu?.querySelector('[data-z-menu-trigger],[data-knowl-menu-trigger]') || event.submitter || document.activeElement;
             dialog.open(opener);
         });
     });

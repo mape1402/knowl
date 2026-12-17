@@ -9,7 +9,7 @@
 
 @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("types-search", "Search data types", Model.Search, "Name, key, description, base type, version, status", Url.Page("/Contracts/Types/Index")!, Model.Types.Count, Model.TotalTypes))
 
-<knowl-catalog id="types-index-1" label="types" icon="braces" columns="Name,Key,Status,Created" class="od-grid">
+<knowl-catalog id="types-index-1" label="data types" icon="braces" columns="Name,Key,Status,Created" class="od-grid">
 
             @foreach (var item in Model.Types)
             {
