@@ -33,7 +33,7 @@ public sealed class KnOwlRuntimeShellConfiguration : IConfigureOptions<ZoorceShe
         options.BrandSubtitle = null;
         options.ShowSidebarStatus = false;
         options.DefaultTheme = theme.Mode == KnOwlThemeMode.Dark ? ZoorceThemeMode.Dark : ZoorceThemeMode.Light;
-        options.UseThemePreset(ZoorceThemePreset.Verdant);
+        options.UseThemePreset(ZoorceThemePreset.Azure);
         var defaults = new KnOwlRuntimeThemeOptions();
         ApplyPalette(theme.Light, defaults.Light, options.Light);
         ApplyPalette(theme.Dark, defaults.Dark, options.Dark);
