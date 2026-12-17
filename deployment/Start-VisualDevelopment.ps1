@@ -5,7 +5,7 @@ Starts versioned loopback development hosts against existing shared Elysium Athe
 [CmdletBinding()]
 param(
     [string]$FeatureRoot = 'C:\elysium\Features\Active\KnOwl-UI-Zoorce-Migration',
-    [ValidateSet('All','control-plane','runtime')][string]$Role = 'All'
+    [ValidateSet('All','control-plane','runtime')][string]$SelectedRole = 'All'
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
@@ -18,7 +18,7 @@ Get-Content -LiteralPath 'C:\elysium\infrastructure\dev\.env' | ForEach-Object {
 foreach ($role in @(
     @{Name='control-plane';Project='KnOwl.ControlPlaneHost.Sample';Port=5186},
     @{Name='runtime';Project='KnOwl.RuntimeHost.Sample';Port=5187}
-) | Where-Object { $Role -eq 'All' -or $_.Name -eq $Role }) {
+) | Where-Object { $SelectedRole -eq 'All' -or $_.Name -eq $SelectedRole }) {
     $recordPath = Join-Path $root "$($role.Name)-process.json"
     if (Test-Path -LiteralPath $recordPath) {
         $old = Get-Content -LiteralPath $recordPath | ConvertFrom-Json
