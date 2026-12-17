@@ -39,7 +39,7 @@
 <section class="od-list-shell">
     @if (Model.Versions.Count == 0)
     {
-        <knowl-catalog id="documentation-page-1" label="documentation" icon="journal-text" columns="Name,Key,Status,Created" class="documentation-card-grid documentation-version-grid">
+        <knowl-catalog id="documentation-page-1" label="documentation" icon="journal-text" columns="Version,Status,Created" class="documentation-card-grid documentation-version-grid">
 @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "documentation-page-empty", Title = (string.IsNullOrWhiteSpace(Model.Search) ? "No versions" : "No matching versions"), Description = (string.IsNullOrWhiteSpace(Model.Search) ? "Upload a Markdown file or ZIP package to add the first version." : "Try a different version, entry path, or hash.") })
 </knowl-catalog>
     }

@@ -29,7 +29,7 @@
 @if (!Model.RuntimeNodes.Any())
 {
     <knowl-card class="">
-        <knowl-catalog id="runtimenodes-index-1" label="runtime nodes" icon="hdd-network" columns="Name,Key,Status,Created" class="od-grid od-runtime-node-grid">
+        <knowl-catalog id="runtimenodes-index-1" label="runtime nodes" icon="hdd-network" columns="Name,Key,Environment,Status,DistributionMode,Updated" class="od-grid od-runtime-node-grid">
 @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "empty-runtimenodes-index-" + Guid.NewGuid().ToString("N"), Title = string.IsNullOrWhiteSpace(Model.Search) ? "No runtime nodes found." : "No runtime nodes match the current search." })
 </knowl-catalog>
     </knowl-card>
@@ -52,7 +52,7 @@ else
                          data-name="@node.Name"
                          data-code="@node.Code"
                          data-environment-id="@node.EnvironmentId"
-                         data-environment-name="@environmentName"
+                         data-catalog-environment="@environmentName" data-environment-name="@environmentName"
                          data-distribution-mode="@node.DistributionMode"
                          data-distribution-mode-label="@DistributionLabel(node.DistributionMode)"
                          data-endpoint-base-uri="@node.EndpointBaseUri"
@@ -70,6 +70,7 @@ else
                          data-outbound-key-id="@node.OutboundKeyId"
                          data-outbound-requested-scopes="@node.OutboundRequestedScopes"
                          data-registered-at="@node.RegisteredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")"
+                         data-catalog-updated="@(node.LastUpdatedAtUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? node.RegisteredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))"
                          data-updated-at="@(node.LastUpdatedAtUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? node.RegisteredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))">
                     <div class="od-item-top">
                         <div>

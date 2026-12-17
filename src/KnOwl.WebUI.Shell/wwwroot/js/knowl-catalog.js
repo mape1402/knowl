@@ -118,7 +118,7 @@
         sort.className = 'z-form-input z-form-select knowl-catalog-sort';
         sort.setAttribute('aria-label', `Sort ${root.dataset.catalogLabel}`);
         sort.append(new Option('Default order', ''));
-        columns.forEach(field => { sort.append(new Option(`${field}: ascending`, field), new Option(`${field}: descending`, `${field}:desc`)); });
+        columns.forEach(field => { sort.append(new Option(`${field.replace(/([a-z])([A-Z])/g,'$1 $2')}: ascending`, field), new Option(`${field.replace(/([a-z])([A-Z])/g,'$1 $2')}: descending`, `${field}:desc`)); });
         root.querySelector('[data-catalog-toolbar]').insertBefore(sort, summary);
         const theme = () => {
             const css = getComputedStyle(document.documentElement);
@@ -142,7 +142,7 @@
             summary.textContent = matches.length ? `Showing ${page * pageSize + 1}–${Math.min((page + 1) * pageSize, matches.length)} of ${matches.length}` : 'No matching records';
             pager.hidden = matches.length <= pageSize;
             const empty = root.querySelector('[data-catalog-empty]');
-            if (empty) empty.hidden = matches.length !== 0 || mode !== 'cards';
+            if (empty) empty.hidden = matches.length !== 0 || mode !== 'cards' || !!cardsHost.querySelector('.z-message');
             root.querySelector('[data-catalog-page]').textContent = `${page + 1} / ${Math.max(1, Math.ceil(matches.length / pageSize))}`;
             root.querySelector('[data-catalog-previous]').disabled = page === 0;
             root.querySelector('[data-catalog-next]').disabled = (page + 1) * pageSize >= matches.length;
@@ -156,8 +156,8 @@
                 columnDefs: [...columns.map(field => ({ field, headerName: field.replace(/([a-z])([A-Z])/g, '$1 $2'), valueGetter: params => params.data?.values[field], sortable: true, resizable: true, flex: 1, minWidth: field === 'Name' ? 180 : 120,
                     cellRenderer: params => {
                         const span = document.createElement('span'); span.textContent = params.value || '—'; span.title = params.value || '';
-                        if (field === 'Status' || field === 'Decision' || field === 'Application') {
-                            const badge = params.data.card.querySelector(`[data-catalog-field="${field.toLowerCase()}"] .z-badge,.z-badge`);
+                        if (['Status','Decision','Application','Type','Contract'].includes(field)) {
+                            const badge = [...params.data.card.querySelectorAll('.z-badge')].find(element => element.textContent.trim() === String(params.value));
                             span.className = `knowl-grid-status ${badge?.className || 'z-badge'}`;
                         }
                         return span;
@@ -175,7 +175,7 @@
             mode = next; gridHost.hidden = mode !== 'grid'; cardsHost.hidden = mode !== 'cards';
             root.querySelectorAll('[data-catalog-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.catalogView === mode)));
             if (mode === 'grid') api?.refreshCells({ force: true });
-            const empty = root.querySelector('[data-catalog-empty]'); if (empty) empty.hidden = filtered().length !== 0 || mode !== 'cards';
+            const empty = root.querySelector('[data-catalog-empty]'); if (empty) empty.hidden = filtered().length !== 0 || mode !== 'cards' || !!cardsHost.querySelector('.z-message');
             try { localStorage.setItem(preference, mode); } catch { /* Storage is optional. */ }
         };
         root.querySelectorAll('[data-catalog-view]').forEach(button => button.addEventListener('click', () => show(button.dataset.catalogView)));

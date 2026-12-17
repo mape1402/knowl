@@ -35,7 +35,7 @@
     <section class="od-list-shell">
         @if (!Model.Groups.Any())
         {
-            <knowl-catalog id="contractartifacts-index-1" label="contractartifacts" icon="box-seam" columns="Name,Key,Status,Created" class="od-grid od-artifact-group-grid">
+            <knowl-catalog id="contractartifacts-index-1" label="artifact groups" icon="box-seam" columns="Name,Key,Contract,Versions,Latest" class="od-grid od-artifact-group-grid">
 @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "empty-contractartifacts-index-" + Guid.NewGuid().ToString("N"), Title = string.IsNullOrWhiteSpace(Model.Search) ? "No released artifacts found." : "No artifact groups match the current search." })
 </knowl-catalog>
         }
@@ -44,7 +44,7 @@
             <knowl-catalog id="contractartifacts-index-1" label="contractartifacts" icon="box-seam" columns="Name,Key,Status,Created" class="od-grid od-artifact-group-grid">
                 @foreach (var group in Model.Groups)
                 {
-                    <a class="od-orch-card od-artifact-summary-card text-decoration-none knowl-linked-card"
+                    <a data-catalog-key="@group.Key" data-catalog-contract="@group.ContractKind" data-catalog-versions="@group.VersionCount" data-catalog-latest="@group.LatestVersion" class="od-orch-card od-artifact-summary-card text-decoration-none knowl-linked-card"
                        asp-page="/Contracts/ContractArtifacts/Index"
                        asp-route-groupKey="@group.Key"><knowl-card>
                         <div class="od-item-top">
@@ -70,7 +70,7 @@ else
     <section class="od-list-shell">
         @if (!Model.SelectedArtifacts.Any())
         {
-            <knowl-catalog id="contractartifacts-index-2" label="contractartifacts" icon="box-seam" columns="Name,Key,Status,Created" class="od-grid od-artifact-grid">
+            <knowl-catalog id="contractartifacts-index-2" label="artifacts" icon="box-seam" columns="Version,Status,Created,Hash" class="od-grid od-artifact-grid">
 @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "empty-contractartifacts-index-" + Guid.NewGuid().ToString("N"), Title = string.IsNullOrWhiteSpace(Model.Search) ? $"No artifacts found for {Model.SelectedGroup.Name}." : "No artifacts match the current search." })
 </knowl-catalog>
         }
@@ -80,7 +80,7 @@ else
                 @foreach (var artifact in Model.SelectedArtifacts)
                 {
                     <knowl-card
-                            class="od-artifact-card-button od-artifact-summary-card js-open-artifact-detail"
+                            data-catalog-created="@artifact.CreatedAtUtc.ToString("u")" data-catalog-hash="@(artifact.Artifacts.FirstOrDefault()?.ContentHash ?? string.Empty)" class="od-artifact-card-button od-artifact-summary-card js-open-artifact-detail"
                             data-artifact-key="@artifact.Key" interactive="true">
                         <div class="od-item-top">
                             <h2 class="od-item-title">@artifact.VersionNumber</h2>
