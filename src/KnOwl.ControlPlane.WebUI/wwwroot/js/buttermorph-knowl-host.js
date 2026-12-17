@@ -34,7 +34,7 @@
                     if ((!event.shiftKey && editor.activeElement === controls[controls.length - 1]) ||
                         (event.shiftKey && editor.activeElement === controls[0])) {
                         event.preventDefault();
-                        const target = event.shiftKey ? '[data-theme-toggle]' : '[data-z-dialog-close]';
+                        const target = '[data-z-dialog-close]';
                         dialog.querySelector(target)?.focus();
                     }
                 });
