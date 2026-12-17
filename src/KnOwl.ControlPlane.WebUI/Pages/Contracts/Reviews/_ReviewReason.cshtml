@@ -1,0 +1,7 @@
+@model (KnOwl.ControlPlane.Design.Core.ContractReview Review, string Action)
+<form id="review-@Model.Action-form" method="post" asp-page-handler="Action">
+    <input type="hidden" name="revision" value="@Model.Review.Revision" /><input type="hidden" name="action" value="@Model.Action" />
+    <p>@(Model.Action == "reject" ? "Record the review decision without applying this version." : "Close this attempt without applying its lifecycle change.")</p>
+    <label class="z-form-label" for="review-@Model.Action-reason">Reason</label>
+    <textarea class="z-form-input" id="review-@Model.Action-reason" name="reason" rows="4" maxlength="2000" required></textarea>
+</form>

@@ -8,40 +8,12 @@
     <div class="knowl-catalog-search">
         <form method="get" class="knowl-review-filters">
             <label class="z-search-field"><span aria-hidden="true">⌕</span><input class="z-form-input" type="search" asp-for="Search" aria-label="Search reviews" placeholder="Name, key, version or requester" /></label>
-            <details class="knowl-review-filter-panel">
-                <summary class="z-button z-button-secondary">Filters @(Model.Kind is not null || Model.Operation is not null || Model.Decision is not null || Model.Application is not null ? "(active)" : "")</summary>
-                <div class="knowl-review-filter-fields">
-                    <knowl-field asp-for="Kind" label="Contract" kind="Select" choices="@(new[] { new SelectListItem("All", ""), new SelectListItem("Event", "Event"), new SelectListItem("Command", "Command") })" />
-                    <knowl-field asp-for="Operation" kind="Select" choices="@(new[] { new SelectListItem("All", "") }.Concat(Html.GetEnumSelectList<ContractReviewOperation>()))" />
-                    <knowl-field asp-for="Decision" kind="Select" choices="@(new[] { new SelectListItem("All", "") }.Concat(Html.GetEnumSelectList<ContractReviewDecision>()))" />
-                    <knowl-field asp-for="Application" kind="Select" choices="@(new[] { new SelectListItem("All", "") }.Concat(Html.GetEnumSelectList<ContractReviewApplication>()))" />
-                    <button class="z-button z-button-primary" type="submit">Apply filters</button>
-                    <a class="z-button z-button-secondary" asp-page="Index">Clear filters</a>
-                </div>
-            </details>
             <input type="hidden" asp-for="VersionId" /><input type="hidden" asp-for="Sort" /><input type="hidden" asp-for="Descending" />
             <button type="submit" class="z-visually-hidden">Search reviews</button>
         </form>
     </div>
     <knowl-catalog empty-message="No matching reviews. Request a review from an Event or Command version." id="reviews-index-1" label="reviews" icon="shield-check" columns="Name,Key,Contract,Version,Operation,Decision,Application,Requested" server-paged="true" total-count="@Model.Results.Total" page-number="@Model.Results.Page" page-size="@Model.Results.PageSize" sort-field="@Model.Sort.ToString()" descending="@Model.Descending">
-        @foreach (var review in Model.Results.Items)
-        {
-            <div class="knowl-catalog-item" data-catalog-name="@review.Name" data-catalog-key="@review.ContractKey" data-catalog-contract="@review.Kind" data-catalog-version="@review.VersionNumber" data-catalog-operation="@review.Operation" data-catalog-decision="@review.Decision" data-catalog-application="@review.Application" data-catalog-requested="@review.RequestedAtUtc.ToString("u")">
-                <knowl-card>
-                    <div class="od-item-top"><div><h2 class="od-item-title"><a asp-page="Details" asp-route-id="@review.Id">@review.Name · @review.VersionNumber</a></h2><p class="od-item-meta">@review.ContractKey · @review.Kind · @review.Operation</p></div></div>
-                    <div class="knowl-review-card-states">
-                        <span class="z-badge" title="Decision">@review.Decision</span><span class="z-badge" title="Application">@review.Application</span>
-                    </div>
-                </knowl-card>
-            </div>
-        }
+        @await Html.PartialAsync("_ReviewCatalogItems", Model.Results.Items)
     </knowl-catalog>
-    <nav aria-label="Review pages" class="knowl-review-pages">
-        @foreach (var number in new[] { Model.Results.Page - 1, Model.Results.Page + 1 })
-        {
-            if (number < 1 || (number - 1) * Model.Results.PageSize >= Model.Results.Total) { continue; }
-            <a class="z-button z-button-ghost" asp-page="Index" asp-route-pageNumber="@number" asp-route-search="@Model.Search" asp-route-kind="@Model.Kind" asp-route-decision="@Model.Decision" asp-route-application="@Model.Application" asp-route-operation="@Model.Operation" asp-route-versionId="@Model.VersionId" asp-route-sort="@Model.Sort" asp-route-descending="@Model.Descending">@(number < Model.Results.Page ? "Previous" : "Next")</a>
-        }
-        @if (Model.Results.Total > 0) { <span>Page @Model.Results.Page of @((int)Math.Ceiling(Model.Results.Total / (double)Model.Results.PageSize))</span> }
-    </nav>
+
 </section>
