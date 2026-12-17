@@ -80,7 +80,7 @@ public sealed class DocumentationWebUiMarkupTests
         Assert.Contains("documentation-reader", markup);
         Assert.Contains("documentation-toc", markup);
         Assert.Contains("documentation-toc-link", markup);
-        Assert.Contains("data-history-back", markup);
+        Assert.DoesNotContain("data-history-back", markup);
         Assert.Contains("data-documentation-focus-toggle", markup);
         Assert.Contains("documentation-focus-controls", markup);
         Assert.Contains("data-theme-toggle", markup);

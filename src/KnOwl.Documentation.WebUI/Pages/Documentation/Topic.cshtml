@@ -12,13 +12,11 @@
     <div class="event-list-actions">
         @if (Model.Topic is not null)
         {
-            <button class="z-button z-button-primary z-button-sm" type="button" data-z-dialog-open="#newPageModal">
-                <i class="bi bi-plus-lg"></i> New page
-            </button>
+            <knowl-create-action id="create-knowl-documentation-webui-pages-documentation-topic-cshtml" label="New page" data-z-dialog-open="#newPageModal"></knowl-create-action>
         }
         @if (Model.Space is not null)
         {
-            <a class="z-button z-button-secondary z-button-sm" asp-page="/Documentation/Space" asp-route-spaceId="@Model.Space.Id"><i class="bi bi-arrow-left"></i> Back</a>
+
         }
     </div>
 </div>
@@ -42,7 +40,7 @@
                     ? Url.Page("/Documentation/View", new { spaceId = Model.Space.Id, topicId = Model.Topic.Id, pageId = docPage.Id, versionId = card.LatestVersionId.Value })
                     : Url.Page("/Documentation/Page", new { spaceId = Model.Space?.Id, topicId = Model.Topic?.Id, pageId = docPage.Id });
 
-                <knowl-card class="documentation-card" data-open-url="@browseUrl">
+                <knowl-card data-catalog-id="@docPage.Id" data-catalog-name="@docPage.Title" data-catalog-key="@docPage.Key" class="documentation-card" data-open-url="@browseUrl">
                     <div class="documentation-card-top">
                         <div class="documentation-card-title-block">
                             <h2 class="documentation-card-title"><a href="@browseUrl">@docPage.Title</a></h2>

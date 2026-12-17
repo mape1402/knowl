@@ -20,15 +20,6 @@
             </button>
             <a class="z-button z-button-secondary z-button-sm" href="@Url.Page("/Documentation/Source", new { spaceId = Model.SpaceId, topicId = Model.TopicId, pageId = Model.PageId, versionId = Model.VersionId })">MD</a>
             <a class="z-button z-button-secondary z-button-sm" href="@Url.Page("/Documentation/Package", new { spaceId = Model.SpaceId, topicId = Model.TopicId, pageId = Model.PageId, versionId = Model.VersionId })">ZIP</a>
-            <button class="z-button z-button-secondary z-button-sm" type="button" data-history-back data-fallback-url="@Url.Page("/Documentation/Page", new { spaceId = Model.SpaceId, topicId = Model.TopicId, pageId = Model.PageId })">
-                <i class="bi bi-arrow-left"></i> Back
-            </button>
-        }
-        else
-        {
-            <button class="z-button z-button-secondary z-button-sm" type="button" data-history-back data-fallback-url="@Url.Page("/Documentation/Index")">
-                <i class="bi bi-arrow-left"></i> Back
-            </button>
         }
     </div>
 </div>

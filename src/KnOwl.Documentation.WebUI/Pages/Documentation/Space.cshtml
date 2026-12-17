@@ -12,11 +12,9 @@
     <div class="event-list-actions">
         @if (Model.Space is not null)
         {
-            <button class="z-button z-button-primary z-button-sm" type="button" data-z-dialog-open="#newTopicModal">
-                <i class="bi bi-plus-lg"></i> New topic
-            </button>
+            <knowl-create-action id="create-knowl-documentation-webui-pages-documentation-space-cshtml" label="New topic" data-z-dialog-open="#newTopicModal"></knowl-create-action>
         }
-        <a class="z-button z-button-secondary z-button-sm" asp-page="/Documentation/Index"><i class="bi bi-arrow-left"></i> Back</a>
+
     </div>
 </div>
 

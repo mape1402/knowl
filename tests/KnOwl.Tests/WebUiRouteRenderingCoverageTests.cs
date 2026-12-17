@@ -178,7 +178,7 @@ public sealed class WebUiRouteRenderingCoverageTests
         Assert.Contains("id=\"knowl-designer-dialog\"", html);
         Assert.Contains("--z-component-dialog-fixed-height: 92dvh", html);
         Assert.Contains("data-knowl-designer-frame-container", html);
-        Assert.Contains("Switch designer color mode", html);
+        Assert.DoesNotContain("Switch designer color mode", html);
         Assert.DoesNotContain("<knowl-dialog", html);
     }
 

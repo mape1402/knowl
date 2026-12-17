@@ -21,9 +21,7 @@
             <h1>Contract Releases</h1>
             <p>Bundle released Event and Command artifacts and distribute them to runtime nodes.</p>
         </div>
-        <button class="z-button z-button-primary z-button-sm" type="button" data-z-dialog-open="#releaseModal">
-            <i class="bi bi-plus-lg"></i> New release
-        </button>
+        <knowl-create-action id="create-knowl-controlplane-webui-pages-contracts-contractreleases-index-cshtml" label="New release" data-z-dialog-open="#releaseModal"></knowl-create-action>
     </div>
 
     @await Html.PartialAsync("_StatusMessageBox", Model.StatusMessage)
@@ -40,10 +38,6 @@
                 Description = string.IsNullOrWhiteSpace(Model.Search) ? "Deploy an Event or Command version, then create a release." : "Try another name, status, contract, runtime node, or target status."
             })
 </knowl-catalog>
-            @if (string.IsNullOrWhiteSpace(Model.Search))
-            {
-                <button class="z-button z-button-primary z-button-sm" type="button" data-z-dialog-open="#releaseModal">Create release</button>
-            }
         </div>
     }
     else

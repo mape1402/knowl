@@ -9,9 +9,7 @@
         <h1 class="od-page-title">Environments</h1>
         <p class="od-page-subtitle">Runtime deployment targets used to organize nodes and releases.</p>
     </div>
-    <button class="z-button z-button-primary" type="button" data-z-dialog-open="#environmentModal" data-mode="new">
-        <i class="bi bi-plus-lg"></i> New environment
-    </button>
+    <knowl-create-action id="create-knowl-controlplane-webui-pages-contracts-runtimeenvironments-index-cshtml" label="New environment" data-z-dialog-open="#environmentModal" data-mode="new"></knowl-create-action>
 </div>
 
 @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("environments-search", "Search environments", Model.Search, "Name, code, description, status", Url.Page("/Contracts/RuntimeEnvironments/Index")!, Model.Environments.Count, Model.TotalEnvironments, null, ShowCount: true))

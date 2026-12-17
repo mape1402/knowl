@@ -11,7 +11,7 @@
             <p class="od-page-subtitle">Data type version details</p>
         </div>
         <div class="d-flex gap-2">
-            <a class="z-button z-button-secondary" asp-page="/Contracts/Types/View" asp-route-id="@Model.TypeDefinition?.Id">Back</a>
+
             @if (Model.TypeDefinition is not null && !Model.TypeDefinition.IsSystem)
             {
                 <a class="z-button z-button-secondary" asp-page="/Contracts/Types/NewVersion" asp-route-id="@Model.TypeDefinition.Id">New version</a>
