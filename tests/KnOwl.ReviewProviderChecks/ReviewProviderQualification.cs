@@ -163,6 +163,18 @@ public sealed class ReviewProviderQualification
                 .Query(new(Search: run.ToUpperInvariant(), Kind: ContractArtifactType.Event, PageSize: 2));
             Require(catalog.Total >= 3 && catalog.Items.Count == 2, "Storage-filtered catalog projection or paging failed.");
         }
+        using (var scope = host.CreateScope())
+        {
+            var service = scope.ServiceProvider.GetRequiredService<IContractReviewService>();
+            foreach (var sort in Enum.GetValues<ContractReviewSort>())
+            {
+                var all = await service.Query(new(Search: run, PageSize: 100) { Sort = sort, Descending = false });
+                var first = await service.Query(new(Search: run, PageSize: 1) { Sort = sort, Descending = false });
+                var last = await service.Query(new(Search: run, PageSize: 1) { Sort = sort, Descending = true });
+                Require(first.Total == all.Total && first.Items[0].Id == all.Items[0].Id, "Global sort must precede paging.");
+                Require(last.Items.Count == 1, "Descending provider ordering failed.");
+            }
+        }
         Console.WriteLine($"PASS {provider}: approval isolation, immutable Apply, decision/apply-abort/reservation/draft races, review+artifact rollback, unified Command/reply, approved abort/resubmit, lifecycle preservation and catalog projection/paging. Fixture prefix: {run}");
     }
 

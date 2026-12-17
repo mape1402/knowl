@@ -16,8 +16,10 @@ public sealed class IndexModel(IContractReviewService reviews) : PageModel
     [BindProperty(SupportsGet = true)] public ContractReviewOperation? Operation { get; set; }
     [BindProperty(SupportsGet = true)] public Guid? VersionId { get; set; }
     [BindProperty(SupportsGet = true, Name = "pageNumber")] public int PageNumber { get; set; } = 1;
+    [BindProperty(SupportsGet = true)] public ContractReviewSort Sort { get; set; } = ContractReviewSort.Requested;
+    [BindProperty(SupportsGet = true)] public bool Descending { get; set; } = true;
     public ContractReviewPage Results { get; private set; } = new([], 0, 1, 20);
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
-        => Results = await reviews.Query(new(Search, Kind, VersionId, Decision, Application, Operation, PageNumber), cancellationToken);
+        => Results = await reviews.Query(new(Search, Kind, VersionId, Decision, Application, Operation, PageNumber, 25) { Sort = Sort, Descending = Descending }, cancellationToken);
 }

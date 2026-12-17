@@ -9,7 +9,7 @@
         _ => null
     };
 }
-<knowl-card>
+<knowl-card class="knowl-review-history">
     <h2 class="od-section-title">Reviews and history</h2>
     @if (Model.ActiveReviewId is { } active)
     {
@@ -29,9 +29,9 @@
     { <p class="od-item-meta mt-3">No recorded review attempts. Existing lifecycle timestamps are not review approval evidence.</p> }
     else
     {
-        <ul class="mt-3">
+        <ul class="knowl-review-history-list">
         @foreach (var review in Model.History)
-        { <li><a asp-page="/Contracts/Reviews/Details" asp-route-id="@review.Id">@review.Operation · @review.Decision / @review.Application</a> · @review.RequestedAtUtc.ToString("u") · @review.RequestedBy</li> }
+        { <li><a class="knowl-review-history-item" asp-page="/Contracts/Reviews/Details" asp-route-id="@review.Id"><strong>@review.Operation</strong><span>@review.Decision / @review.Application</span><small>@review.RequestedAtUtc.ToString("u") · @review.RequestedBy</small></a></li> }
         </ul>
         <a asp-page="/Contracts/Reviews/Index" asp-route-kind="@Model.Kind" asp-route-versionId="@Model.VersionId">All attempts for this version</a>
     }

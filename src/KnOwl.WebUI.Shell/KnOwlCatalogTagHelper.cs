@@ -17,6 +17,19 @@ public sealed class KnOwlCatalogTagHelper : TagHelper
     /// <summary>Gets or sets the Bootstrap icon name used by the compact cards.</summary>
     public string Icon { get; set; } = "box-seam";
 
+    /// <summary>Gets or sets whether storage owns filtering, sorting and pagination.</summary>
+    public bool ServerPaged { get; set; }
+    /// <summary>Gets or sets the total filtered record count.</summary>
+    public int TotalCount { get; set; }
+    /// <summary>Gets or sets the one-based storage page number.</summary>
+    public int PageNumber { get; set; } = 1;
+    /// <summary>Gets or sets the storage page size.</summary>
+    public int PageSize { get; set; } = 25;
+    /// <summary>Gets or sets the selected storage sort field.</summary>
+    public string SortField { get; set; } = string.Empty;
+    /// <summary>Gets or sets whether storage sorts descending.</summary>
+    public bool Descending { get; set; }
+
     /// <summary>Renders the shared toolbar, grid host and server-rendered card fallback without duplicating native forms.</summary>
     public override async Task ProcessAsync(TagHelperContext context, TagHelperOutput output)
     {
@@ -29,6 +42,15 @@ public sealed class KnOwlCatalogTagHelper : TagHelper
         output.Attributes.SetAttribute("data-knowl-catalog", "");
         output.Attributes.SetAttribute("data-catalog-label", Label);
         output.Attributes.SetAttribute("data-catalog-icon", Icon);
+        if (ServerPaged)
+        {
+            output.Attributes.SetAttribute("data-catalog-server-paged", "true");
+            output.Attributes.SetAttribute("data-catalog-total", TotalCount);
+            output.Attributes.SetAttribute("data-catalog-page-number", PageNumber);
+            output.Attributes.SetAttribute("data-catalog-page-size", PageSize);
+            output.Attributes.SetAttribute("data-catalog-sort", SortField);
+            output.Attributes.SetAttribute("data-catalog-descending", Descending.ToString().ToLowerInvariant());
+        }
         var configuration = new TagBuilder("script");
         configuration.Attributes["type"] = "application/json";
         configuration.Attributes["data-knowl-catalog-columns"] = "";

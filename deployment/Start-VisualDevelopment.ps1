@@ -52,5 +52,13 @@ foreach ($role in @(
     }
     $process = Start-Process -FilePath 'dotnet' -ArgumentList @('exec',('"'+$assembly+'"')) -WorkingDirectory $destination -WindowStyle Hidden -Environment $environmentValues -RedirectStandardOutput (Join-Path $root "$($role.Name)-$stamp-stdout.log") -RedirectStandardError (Join-Path $root "$($role.Name)-$stamp-stderr.log") -PassThru
     @{ProcessId=$process.Id;Assembly=$assembly;Url=$environmentValues.ASPNETCORE_URLS;Environment='dev';StartedUtc=[DateTime]::UtcNow.ToString('o');SourceCommit=(& git -C $repo rev-parse HEAD);WorkingTreeChanges=[bool](& git -C $repo status --porcelain)} | ConvertTo-Json | Set-Content -LiteralPath $recordPath
+    $health = if ($role.Name -eq 'control-plane') { '/contracts/reviews' } else { '/ControlPlanes' }
+    $ready = $false
+    for ($attempt = 0; $attempt -lt 80; $attempt++) {
+        if (-not (Get-Process -Id $process.Id -ErrorAction SilentlyContinue)) { throw 'Development host exited; inspect its retained logs.' }
+        try { if ((Invoke-WebRequest -Uri ($environmentValues.ASPNETCORE_URLS + $health) -TimeoutSec 2).StatusCode -eq 200) { $ready = $true; break } } catch { }
+        Start-Sleep -Milliseconds 250
+    }
+    if (-not $ready) { throw 'Development host did not become healthy; inspect its retained logs.' }
     Write-Output "Started shared dev $($role.Name): $($environmentValues.ASPNETCORE_URLS), process $($process.Id)."
 }
