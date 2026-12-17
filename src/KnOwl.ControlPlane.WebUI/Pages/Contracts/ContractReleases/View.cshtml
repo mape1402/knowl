@@ -3,7 +3,7 @@
 @using KnOwl.ControlPlane.Distribution.Core
 @model KnOwl.ControlPlane.WebUI.Pages.Contracts.ContractReleases.ViewModel
 @{
-    ViewData["Title"] = "Release Details";
+    ViewData["Title"] = Model.Release is null ? "Release details" : $"Release · {Model.Release.Name}";
     var hasExecutableTargets = Model.Release?.Targets.Any(target =>
         target.RuntimeNode?.IsEnabled == true && target.Status is ContractReleaseTargetStatus.Pending
             or ContractReleaseTargetStatus.PushScheduled
