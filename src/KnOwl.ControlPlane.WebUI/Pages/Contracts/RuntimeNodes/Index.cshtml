@@ -37,7 +37,7 @@
 else
 {
     <section class="od-list-shell">
-        <knowl-catalog id="runtimenodes-index-1" label="runtime nodes" icon="hdd-network" columns="Name,Key,Status,Created" class="od-grid od-runtime-node-grid">
+        <knowl-catalog id="runtimenodes-index-1" label="runtime nodes" icon="hdd-network" columns="Name,Key,Environment,Status,DistributionMode,Updated" class="od-grid od-runtime-node-grid">
             @foreach (var node in Model.RuntimeNodes)
             {
                 var environmentName = node.Environment?.Name ?? node.EnvironmentName;

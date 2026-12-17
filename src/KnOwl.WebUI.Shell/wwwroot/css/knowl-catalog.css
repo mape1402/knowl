@@ -63,3 +63,5 @@
     .knowl-catalog-header { flex-direction: row; }
     .knowl-catalog-grid { height: max(18rem,calc(100dvh - 14rem)); }
 }
+
+.knowl-catalog [data-catalog-cards] .knowl-shared-surface { margin: 0; }

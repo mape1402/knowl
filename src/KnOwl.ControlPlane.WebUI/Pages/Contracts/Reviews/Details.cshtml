@@ -10,25 +10,25 @@
     var schemas = new List<(string Part, string Label, string Json)> { ("request", review.Kind == ContractArtifactType.Event ? "Event payload" : "Command request", parts?.RequestPayloadSchemaJson ?? review.PayloadSchemaJson) };
     if (parts?.ReplyPayloadSchemaJson is { } reply) { schemas.Add(("reply", "Command reply", reply)); }
 }
-<section class="dashboard-section">
-    <div class="knowl-page-heading d-flex flex-wrap gap-2 justify-content-between">
-        <div><h1 class="od-page-title">@review.Name @review.VersionNumber</h1><p class="od-page-subtitle">@review.Kind review · @review.Operation · @review.ContractKey</p></div>
-        <div class="d-flex gap-2 flex-wrap">
+<section class="knowl-review-workspace" aria-label="Review details">
+    <header class="knowl-review-commandbar">
+        <div class="knowl-review-identity"><span class="knowl-review-operation"><i class="bi bi-shield-check" aria-hidden="true"></i>@review.Operation review</span><div><h1>@review.Name · @review.VersionNumber</h1><p>@review.Kind · @review.ContractKey</p></div></div>
+        <div class="knowl-review-commandbar-actions">
             <a class="z-button z-button-secondary" asp-page="Index">Reviews</a>
             @if (Model.SourceAvailable)
             { <a class="z-button z-button-secondary" asp-page="@versionPage" asp-route-id="@review.DefinitionId" asp-route-versionId="@review.VersionId">Open version</a> }
             <button type="button" class="z-button z-button-secondary" data-review-copy-link>Copy link</button>
         </div>
-    </div>
+    </header>
     @await Html.PartialAsync("_StatusMessageBox", Model.StatusMessage)
     @if (!Model.SourceAvailable)
     { <p role="status">The source version is unavailable. This retained submission and its history remain readable.</p> }
-    <div class="knowl-review-workspace">
-        <div>
+    <div class="knowl-review-layout">
+        <div class="knowl-review-content">
             @foreach (var schema in schemas)
             {
                 var viewerUrl = Url.Content($"~/buttermorph/payload-schema/viewer?context=review:view:{schema.Part}:{review.Id}&popup=true");
-                <knowl-card>
+                <knowl-card class="knowl-review-schema">
                     <div class="d-flex gap-2 justify-content-between"><h2 class="od-section-title">@schema.Label</h2><button type="button" class="z-button z-button-secondary" data-buttermorph-url="@viewerUrl" data-buttermorph-title="Submitted @schema.Label">Inspect schema</button></div>
                     <p class="od-item-meta">Immutable submitted content · read only</p>
                     <pre class="contract-json-output">@KnOwl.ControlPlane.WebUI.Pages.Contracts.Events.VersionModel.FormatJson(schema.Json)</pre>
@@ -41,9 +41,15 @@
                 <p class="od-item-meta knowl-review-hash">Content hash: @review.ContentHash<br />Review fingerprint: @review.Fingerprint</p>
             </knowl-card>
         </div>
-        <aside aria-label="Review decision and application">
-            <knowl-card>
-                <h2 class="od-section-title">Decision: @review.Decision</h2><h3 class="od-section-title">Application: @review.Application</h3>
+        <aside class="knowl-review-decision" aria-label="Review decision and application">
+            <header class="knowl-review-decision-head"><div><span class="knowl-review-section-label">Current decision</span><h2>Review status</h2></div><span class="z-badge">@review.Decision</span></header>
+            <div class="knowl-review-flow" aria-label="Review progress">
+                <div class="knowl-review-flow-step"><span class="knowl-review-flow-icon"><i class="bi bi-person-check" aria-hidden="true"></i></span><div><span>Decision</span><strong>@review.Decision</strong></div></div>
+                <span class="knowl-review-flow-connector" aria-hidden="true"></span>
+                <div class="knowl-review-flow-step"><span class="knowl-review-flow-icon"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></span><div><span>Application</span><strong>@review.Application</strong></div></div>
+            </div>
+            <div class="knowl-review-snapshot"><i class="bi bi-lock" aria-hidden="true"></i><div><strong>Submitted snapshot</strong><span>Exact content retained · read only</span></div></div>
+            <div class="knowl-review-metadata">
                 <p>@review.SourceStatus → @review.TargetStatus</p>
                 <p>Requested by @review.RequestedBy<br />@review.RequestedAtUtc.ToString("u")</p>
                 @if (review.DecidedAtUtc is { } decided) { <p>Decision by @review.DecidedBy<br />@decided.ToString("u")</p><p>@review.DecisionReason</p> }
@@ -51,17 +57,18 @@
                 @if (!string.IsNullOrWhiteSpace(review.ApplicationNote)) { <p>@review.ApplicationNote</p> }
                 @if (review.ResultArtifactId is { } artifactId)
                 { <a asp-page="/Contracts/ContractArtifacts/Index" asp-route-groupKey="@($"{review.Kind}:{review.DefinitionId:N}")" asp-route-search="@review.VersionNumber">Open published artifact</a><p class="od-item-meta">Artifact @artifactId</p> }
+            </div>
                 @if (review.Application == ContractReviewApplication.Pending && Model.SourceAvailable)
                 {
                     <p>Approval records the decision. Apply explicitly performs @review.Operation.ToString().ToLowerInvariant() for version @review.VersionNumber.</p>
-                    <form method="post" asp-page-handler="Action" data-status-transition-form data-confirm-title="Confirm review action" data-confirm-message="Apply the selected review action to @review.ContractKey @review.VersionNumber?" data-confirm-label="Confirm">
+                    <form class="knowl-review-actions" method="post" asp-page-handler="Action" data-status-transition-form data-confirm-title="Confirm review action" data-confirm-message="Apply the selected review action to @review.ContractKey @review.VersionNumber?" data-confirm-label="Confirm">
                         <input type="hidden" name="revision" value="@review.Revision" />
                         <div class="mb-3"><knowl-field asp-for="Reason" kind="TextArea" label="Optional reason" maxlength="2000" rows="3" /></div>
-                        <div class="d-flex gap-2 flex-wrap">
+                        <div class="knowl-review-action-buttons">
                             @if (review.Decision == ContractReviewDecision.Pending)
-                            { <button class="z-button z-button-primary" name="action" value="approve">Approve</button><button class="z-button z-button-secondary" name="action" value="reject">Reject</button> }
+                            { <button class="z-button z-button-primary knowl-review-primary-action" name="action" value="approve">Approve</button><button class="z-button z-button-secondary" name="action" value="reject">Reject</button> }
                             @if (review.Decision == ContractReviewDecision.Approved)
-                            { <button class="z-button z-button-primary" name="action" value="apply">Apply @review.Operation</button> }
+                            { <button class="z-button z-button-primary knowl-review-primary-action" name="action" value="apply">Apply @review.Operation</button> }
                             <button class="z-button z-button-secondary" name="action" value="abort">Abort</button>
                         </div>
                     </form>
@@ -70,7 +77,6 @@
                 { <p>Actions require the reserved source version. The submitted snapshot remains available for inspection.</p> }
                 else
                 { <p>This attempt is closed. Rework or request the next lifecycle review from its version.</p> }
-            </knowl-card>
         </aside>
     </div>
 </section>

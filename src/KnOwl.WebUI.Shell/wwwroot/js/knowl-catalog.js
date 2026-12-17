@@ -48,6 +48,19 @@
     const workspaceHeading = root => [...(root.closest('.knowl-workspace')?.querySelectorAll('.knowl-catalog-header,.release-page-head') || [])]
         .find(heading => !!(heading.compareDocumentPosition(root) & Node.DOCUMENT_POSITION_FOLLOWING));
     function mount(root) {
+        const serverPaged = root.dataset.catalogServerPaged === 'true';
+        const serverPage = Number(root.dataset.catalogPageNumber || 1);
+        const serverSize = Number(root.dataset.catalogPageSize || pageSize);
+        const total = Number(root.dataset.catalogTotal || 0);
+        const navigateSort = (field, desc) => {
+            const nextField = field || 'Requested', nextDesc = field ? desc : true;
+            if (nextField === root.dataset.catalogSort && nextDesc === (root.dataset.catalogDescending === 'true')) return;
+            const url = new URL(window.location.href);
+            // Model binding is case-insensitive; remove old spellings to prevent duplicate query values.
+            [...url.searchParams.keys()].filter(key => ['sort','descending','pagenumber'].includes(key.toLowerCase())).forEach(key => url.searchParams.delete(key));
+            url.searchParams.set('sort', nextField); url.searchParams.set('descending', String(nextDesc)); url.searchParams.set('pageNumber', '1');
+            window.location.assign(url.href);
+        };
         const cardsHost = root.querySelector('[data-catalog-cards]');
         const gridHost = root.querySelector('[data-catalog-grid]');
         const search = root.querySelector('[data-catalog-search]');
@@ -96,6 +109,7 @@
         const columns = JSON.parse(root.querySelector('[data-knowl-catalog-columns]').textContent);
         const rows = cards.map((card, index) => ({ id: String(index), card, values: Object.fromEntries(columns.map(field => [field, fieldValue(card, field)])) }));
         let page = 0, sortField = '', descending = false, mode = 'grid', rendering = false, api;
+        if (serverPaged) { sortField = root.dataset.catalogSort; descending = root.dataset.catalogDescending === 'true'; }
         const actionRenderers = new Set();
         const preference = `knowl-${root.id}-view`;
         try { if (localStorage.getItem(preference) === 'cards') mode = 'cards'; } catch { /* Storage is optional. */ }
@@ -120,12 +134,14 @@
         sort.append(new Option('Default order', ''));
         columns.forEach(field => { sort.append(new Option(`${field.replace(/([a-z])([A-Z])/g,'$1 $2')}: ascending`, field), new Option(`${field.replace(/([a-z])([A-Z])/g,'$1 $2')}: descending`, `${field}:desc`)); });
         root.querySelector('[data-catalog-toolbar]').insertBefore(sort, summary);
+        sort.value = sortField + (descending ? ':desc' : '');
         const theme = () => {
             const css = getComputedStyle(document.documentElement);
             const color = token => css.getPropertyValue(token).trim();
             return window.agGrid.themeQuartz.withParams({ accentColor: color('--z-primary'), backgroundColor: color('--z-surface'), foregroundColor: color('--z-text'), borderColor: color('--z-border'), fontSize: 10, spacing: 6 });
         };
         const filtered = () => {
+            if (serverPaged) return rows;
             const query = search.value.trim().toLocaleLowerCase();
             const result = rows.filter(row => !query || Object.values(row.values).some(value => value.toLocaleLowerCase().includes(query)));
             if (sortField) result.sort((a, b) => (descending ? -1 : 1) * collator.compare(a.values[sortField], b.values[sortField]) || Number(a.id) - Number(b.id));
@@ -134,13 +150,14 @@
         const render = () => {
             const matches = filtered();
             page = Math.max(0, Math.min(page, Math.ceil(matches.length / pageSize) - 1));
-            const visible = matches.slice(page * pageSize, (page + 1) * pageSize);
+            const visible = serverPaged ? matches : matches.slice(page * pageSize, (page + 1) * pageSize);
             const showing = new Set(visible.map(row => row.card));
             cards.forEach(card => { card.hidden = !showing.has(card); });
             // Reorder the original nodes: native event handlers and form identity survive.
             matches.forEach(row => cardsHost.append(row.card));
             summary.textContent = matches.length ? `Showing ${page * pageSize + 1}–${Math.min((page + 1) * pageSize, matches.length)} of ${matches.length}` : 'No matching records';
-            pager.hidden = matches.length <= pageSize;
+            if (serverPaged) summary.textContent = total ? `Showing ${(serverPage - 1) * serverSize + 1}–${(serverPage - 1) * serverSize + matches.length} of ${total}` : 'No matching records';
+            pager.hidden = serverPaged || matches.length <= pageSize;
             const empty = root.querySelector('[data-catalog-empty]');
             if (empty) empty.hidden = matches.length !== 0 || mode !== 'cards' || !!cardsHost.querySelector('.z-message');
             root.querySelector('[data-catalog-page]').textContent = `${page + 1} / ${Math.max(1, Math.ceil(matches.length / pageSize))}`;
@@ -154,6 +171,8 @@
                 context: { actionRenderers }, theme: theme(), rowHeight: 45, headerHeight: 34, rowData: [], suppressMultiSort: true,
                 getRowId: params => params.data.id,
                 columnDefs: [...columns.map(field => ({ field, headerName: field.replace(/([a-z])([A-Z])/g, '$1 $2'), valueGetter: params => params.data?.values[field], sortable: true, resizable: true, flex: 1, minWidth: field === 'Name' ? 180 : 120,
+                    sort: serverPaged && field === sortField ? (descending ? 'desc' : 'asc') : undefined,
+                    comparator: serverPaged ? () => 0 : undefined,
                     cellRenderer: params => {
                         const span = document.createElement('span'); span.textContent = params.value || '—'; span.title = params.value || '';
                         if (['Status','Decision','Application','Type','Contract'].includes(field)) {
@@ -165,6 +184,7 @@
                 onSortChanged: event => {
                     if (rendering) return;
                     const column = event.api.getColumnState().find(column => column.sort);
+                    if (serverPaged) { navigateSort(column?.colId || '', column?.sort === 'desc'); return; }
                     sortField = column?.colId || ''; descending = column?.sort === 'desc'; sort.value = sortField + (descending ? ':desc' : ''); page = 0; render();
                 }
             });
@@ -181,6 +201,7 @@
         root.querySelectorAll('[data-catalog-view]').forEach(button => button.addEventListener('click', () => show(button.dataset.catalogView)));
         search.addEventListener('input', () => { page = 0; render(); });
         sort.addEventListener('change', () => {
+            if (serverPaged) { navigateSort(sort.value.split(':')[0], sort.value.endsWith(':desc')); return; }
             [sortField] = sort.value.split(':'); descending = sort.value.endsWith(':desc'); page = 0;
             if (api) { rendering = true; api.applyColumnState({ defaultState: { sort: null }, state: sortField ? [{ colId: sortField, sort: descending ? 'desc' : 'asc' }] : [] }); rendering = false; }
             render();

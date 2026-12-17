@@ -50,7 +50,18 @@ public sealed class ContractReviewRepository(KnOwlDbContext db) : IContractRevie
         var count = await source.CountAsync(cancellationToken);
         var size = Math.Clamp(query.PageSize, 1, 100);
         var page = Math.Clamp(query.Page, 1, Math.Max(1, (int)Math.Ceiling(count / (double)size)));
-        var items = await source.OrderByDescending(x => x.RequestedAtUtc).ThenBy(x => x.Id)
+        var ordered = query.Sort switch
+        {
+            ContractReviewSort.Name => query.Descending ? source.OrderByDescending(x => x.Name) : source.OrderBy(x => x.Name),
+            ContractReviewSort.Key => query.Descending ? source.OrderByDescending(x => x.ContractKey) : source.OrderBy(x => x.ContractKey),
+            ContractReviewSort.Contract => query.Descending ? source.OrderByDescending(x => x.Kind) : source.OrderBy(x => x.Kind),
+            ContractReviewSort.Version => query.Descending ? source.OrderByDescending(x => x.VersionNumber) : source.OrderBy(x => x.VersionNumber),
+            ContractReviewSort.Operation => query.Descending ? source.OrderByDescending(x => x.Operation) : source.OrderBy(x => x.Operation),
+            ContractReviewSort.Decision => query.Descending ? source.OrderByDescending(x => x.Decision) : source.OrderBy(x => x.Decision),
+            ContractReviewSort.Application => query.Descending ? source.OrderByDescending(x => x.Application) : source.OrderBy(x => x.Application),
+            _ => query.Descending ? source.OrderByDescending(x => x.RequestedAtUtc) : source.OrderBy(x => x.RequestedAtUtc)
+        };
+        var items = await ordered.ThenBy(x => x.Id)
             .Skip((page - 1) * size).Take(size)
             .Select(x => new ContractReviewSummary(x.Id, x.Kind, x.DefinitionId, x.VersionId, x.ContractKey, x.Name,
                 x.VersionNumber, x.Operation, x.Decision, x.Application, x.RequestedBy, x.RequestedAtUtc, x.ResultArtifactId))

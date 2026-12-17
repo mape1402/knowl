@@ -1,0 +1,77 @@
+/* Commandbar and decision layout adapted from Krackend orchestrator-design.css (cdfb252). */
+.knowl-review-workspace { display:grid; grid-template-rows:auto minmax(0,1fr); gap:.75rem; min-width:0; min-height:0; }
+.knowl-review-commandbar { display:flex; align-items:center; justify-content:space-between; gap:1rem; min-height:3.75rem; padding:.6rem .75rem; border:1px solid var(--z-border); border-radius:var(--z-radius-lg); background:var(--z-surface); }
+.knowl-review-identity { display:flex; align-items:center; gap:.75rem; min-width:0; }
+.knowl-review-operation { display:inline-flex; align-items:center; gap:.35rem; flex:0 0 auto; padding:.32rem .5rem; border-radius:.5rem; background:color-mix(in srgb, var(--z-primary) 12%, var(--z-surface)); color:var(--z-primary); font-size:.7rem; font-weight:700; white-space:nowrap; }
+.knowl-review-identity h1 { margin:0; color:var(--z-text); font-size:1rem; font-weight:700; line-height:1.2; }
+.knowl-review-identity p { margin:.16rem 0 0; color:var(--z-muted); font-size:.72rem; overflow-wrap:anywhere; }
+.knowl-review-commandbar-actions { display:flex; align-items:center; justify-content:flex-end; gap:.45rem; flex:0 0 auto; }
+.knowl-review-copy-link { display:inline-flex; align-items:center; gap:.35rem; }
+.knowl-review-copy-link.is-copied { border-color:color-mix(in srgb, var(--z-success) 45%, var(--z-border)); color:var(--z-success); }
+.knowl-review-editor-link { display:inline-flex; align-items:center; gap:.4rem; flex:0 0 auto; text-decoration:none; }
+.knowl-review-layout { display:grid; grid-template-columns:minmax(0,1fr) 19.5rem; gap:.75rem; min-width:0; min-height:0; align-items:stretch; }
+.knowl-review-layout > .ko-roadmap { height:100%; min-height:0; }
+.knowl-review-decision { display:flex; flex-direction:column; min-width:0; padding:.85rem; border:1px solid var(--z-border); border-radius:var(--z-radius-lg); background:var(--z-surface); }
+.knowl-review-decision-head { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding-bottom:.7rem; border-bottom:1px solid var(--z-border); }
+.knowl-review-decision-head h2 { margin:.1rem 0 0; color:var(--z-text); font-size:.95rem; }
+.knowl-review-section-label { display:block; color:var(--z-muted); font-size:.63rem; font-weight:700; letter-spacing:.045em; text-transform:uppercase; }
+.knowl-review-flow { display:grid; grid-template-columns:minmax(0,1fr) 1rem minmax(0,1fr); align-items:center; padding:.8rem 0; }
+.knowl-review-flow-step { display:grid; grid-template-columns:1.75rem minmax(0,1fr); align-items:center; gap:.4rem; min-width:0; }
+.knowl-review-flow-icon { display:inline-flex; align-items:center; justify-content:center; width:1.75rem; height:1.75rem; border-radius:999px; background:var(--z-surface-subtle); color:var(--z-muted); font-size:.8rem; }
+.knowl-review-flow-step > div > span { display:block; color:var(--z-muted); font-size:.62rem; }
+.knowl-review-flow-step > div > strong { display:block; margin-top:.05rem; color:var(--z-text); font-size:.72rem; overflow:hidden; text-overflow:ellipsis; }
+.knowl-review-flow-step-success .knowl-review-flow-icon { background:color-mix(in srgb, var(--z-success) 16%, var(--z-surface)); color:var(--z-success); }
+.knowl-review-flow-step-warning .knowl-review-flow-icon { background:color-mix(in srgb, var(--z-warning) 16%, var(--z-surface)); color:var(--z-warning); }
+.knowl-review-flow-step-danger .knowl-review-flow-icon { background:color-mix(in srgb, var(--z-danger) 14%, var(--z-surface)); color:var(--z-danger); }
+.knowl-review-flow-connector { height:1px; background:var(--z-border); }
+.knowl-review-preflight { display:grid; grid-template-columns:1rem minmax(0,1fr); gap:.5rem; padding:.6rem; border:1px solid color-mix(in srgb, var(--z-success) 28%, var(--z-border)); border-radius:.6rem; background:color-mix(in srgb, var(--z-success) 8%, var(--z-surface)); color:var(--z-success); }
+.knowl-review-preflight > i { margin-top:.08rem; }
+.knowl-review-preflight strong { display:block; color:var(--z-text); font-size:.74rem; }
+.knowl-review-preflight span { display:block; margin-top:.1rem; color:var(--z-muted); font-size:.66rem; line-height:1.3; }
+.knowl-review-metadata { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.42rem; margin:.7rem 0 0; padding:0; }
+.knowl-review-metadata > div { min-width:0; padding:.48rem .55rem; border-radius:.5rem; background:var(--z-surface-subtle); }
+.knowl-review-metadata-wide { grid-column:1 / -1; }
+.knowl-review-metadata dt { color:var(--z-muted); font-size:.61rem; font-weight:600; }
+.knowl-review-metadata dd { margin:.12rem 0 0; color:var(--z-text); font-size:.72rem; line-height:1.3; overflow-wrap:anywhere; }
+.knowl-review-metadata code { color:inherit; font-size:.68rem; }
+.knowl-review-actions { display:grid; gap:.5rem; margin-top:auto; padding-top:.75rem; border-top:1px solid var(--z-border); }
+.knowl-review-primary-action { display:flex; align-items:center; justify-content:center; gap:.35rem; width:100%; }
+.knowl-review-secondary-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; }
+.knowl-review-secondary-actions .z-button { justify-content:center; width:100%; }
+.knowl-review-action-note { margin:0; color:var(--z-muted); font-size:.68rem; line-height:1.35; }
+.knowl-review-closed { display:flex; align-items:center; gap:.45rem; margin-top:auto; padding:.65rem; border-radius:.55rem; background:var(--z-surface-subtle); color:var(--z-muted); font-size:.72rem; }
+.knowl-review-workspace { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto; }
+.knowl-review-content { display: grid; align-content: start; gap: .75rem; min-width: 0; }
+.knowl-review-content .knowl-shared-surface { margin: 0; min-width: 0; }
+.knowl-review-content .z-component-card-body { padding: .85rem; }
+.knowl-review-content pre { max-height: 28rem; margin-bottom: 0; overflow: auto; font-size: .75rem; }
+.knowl-review-content .od-section-title { font-size: .875rem; }
+.knowl-review-decision p { font-size: .72rem; margin: .4rem 0; overflow-wrap: anywhere; }
+.knowl-review-metadata { display: block; margin-bottom: .75rem; }
+.knowl-review-actions .z-form-label { font-size: .72rem; }
+.knowl-review-actions .z-form-input { font-size: .75rem; }
+.knowl-review-action-buttons { display: flex; flex-wrap: wrap; gap: .45rem; }
+.knowl-review-primary-action { flex: 1 0 100%; }
+.knowl-review-snapshot { display: flex; gap: .5rem; padding: .6rem; border: 1px solid var(--z-border); border-radius: .6rem; background: var(--z-surface-subtle); }
+.knowl-review-snapshot strong { display: block; font-size: .74rem; }
+.knowl-review-snapshot span { color: var(--z-muted); font-size: .66rem; }
+.knowl-catalog-toolbar > .knowl-review-filters { display: flex; flex: 0 1 auto; gap: .5rem; }
+.knowl-review-filter-panel { position: relative; }
+.knowl-review-filter-panel summary { list-style: none; cursor: pointer; }
+.knowl-review-filter-fields { position: absolute; top: calc(100% + .4rem); left: 0; z-index: 30; display: grid; gap: .6rem; width: 17rem; max-width: calc(100vw - 2rem); padding: .75rem; border: 1px solid var(--z-border); border-radius: var(--z-radius-lg); background: var(--z-surface); box-shadow: var(--z-shadow); }
+.knowl-review-filter-fields .z-form-label { position: static !important; width: auto !important; height: auto !important; clip-path: none !important; font-size: .72rem; }
+.knowl-review-pages { display: flex; justify-content: flex-end; align-items: center; gap: .5rem; margin-top: .75rem; font-size: .72rem; color: var(--z-muted); }
+.knowl-review-card-states { display: flex; gap: .4rem; }
+@media (max-width: 1100px) { .knowl-review-layout { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 600px) {
+    .knowl-review-commandbar { flex-direction: column; align-items: stretch; }
+    .knowl-review-commandbar-actions { flex-wrap: wrap; justify-content: flex-start; }
+    .knowl-review-identity { flex-wrap: wrap; }
+    .knowl-review-filters > .z-search-field { min-width: 0; width: auto; }
+    .knowl-review-filter-fields { left: auto; right: 0; }
+}
+
+.knowl-review-history-list { display: grid; gap: .4rem; padding: 0; margin: .75rem 0; list-style: none; }
+.knowl-review-history-item { display: grid; grid-template-columns: minmax(5rem,auto) minmax(0,1fr); gap: .25rem .75rem; padding: .6rem .75rem; border: 1px solid var(--z-border); border-radius: .5rem; color: var(--z-text); text-decoration: none; font-size: .75rem; }
+.knowl-review-history-item:hover { border-color: var(--z-primary); background: var(--z-surface-subtle); }
+.knowl-review-history-item small { grid-column: 1/-1; color: var(--z-muted); overflow-wrap: anywhere; }
