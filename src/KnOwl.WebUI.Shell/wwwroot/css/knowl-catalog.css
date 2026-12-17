@@ -11,9 +11,8 @@
 .knowl-catalog-toolbar .knowl-catalog-count,.knowl-catalog-toolbar button[type="submit"] { display:none; }
 .knowl-catalog-search-form .z-search-field { flex:1; min-width:0; }
 .knowl-catalog-summary { margin-left:auto; color:var(--z-muted); font-size:.72rem; font-variant-numeric:tabular-nums; }
-.knowl-catalog-controls { display:inline-flex; gap:.2rem; }
-.knowl-catalog-controls .z-button { width:32px; height:32px; min-height:32px; padding:0; border-radius:6px; }
-.knowl-catalog-controls [aria-pressed="true"] { background:var(--z-primary-soft); color:var(--z-primary); border-color:color-mix(in srgb,var(--z-primary) 30%,var(--z-border)); }
+.knowl-catalog-controls { display:flex; justify-content:flex-end; gap:.35rem; margin:0; }
+.knowl-catalog-controls [aria-pressed="true"] { background:var(--z-primary); border-color:var(--z-primary); color:var(--z-primary-foreground); }
 .knowl-catalog-loading { margin:0; color:var(--z-muted); font-size:.75rem; }
 .knowl-catalog-grid { height:max(20rem,calc(100dvh - 9rem)); min-width:0; }
 .knowl-catalog-grid .ag-cell { display:flex; align-items:center; }
