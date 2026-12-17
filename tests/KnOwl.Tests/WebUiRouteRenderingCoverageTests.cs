@@ -414,7 +414,9 @@ public sealed class WebUiRouteRenderingCoverageTests
     {
         await using var fixture = await ControlPlaneWebUiFixture.Start();
         var html = await fixture.Client.GetStringAsync($"/Contracts/{catalog}");
-        Assert.Contains("data-z-dropdown-menu", html);
+        Assert.Contains("data-knowl-menu-trigger", html);
+        Assert.Contains("data-knowl-menu-popover", html);
+        Assert.Contains("role=\"menu\"", html);
         Assert.Contains("role=\"menuitem\"", html);
         Assert.Contains("method=\"post\"", html);
         Assert.Contains("handler=" + handler, html);

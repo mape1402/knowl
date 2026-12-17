@@ -17,6 +17,8 @@ public sealed class KnOwlCatalogTagHelper : TagHelper
     /// <summary>Gets or sets the Bootstrap icon name used by the compact cards.</summary>
     public string Icon { get; set; } = "box-seam";
 
+    /// <summary>Gets or sets the accessible domain-specific empty catalog message.</summary>
+    public string EmptyMessage { get; set; } = "No matching records.";
     /// <summary>Gets or sets whether storage owns filtering, sorting and pagination.</summary>
     public bool ServerPaged { get; set; }
     /// <summary>Gets or sets the total filtered record count.</summary>
@@ -93,7 +95,12 @@ public sealed class KnOwlCatalogTagHelper : TagHelper
         output.Content.AppendHtml(configuration).AppendHtml(toolbar);
         output.Content.AppendHtml("<div class=\"knowl-catalog-grid\" data-catalog-grid hidden></div>");
         output.Content.AppendHtml(cards);
-        output.Content.AppendHtml("<p class=\"od-empty\" data-catalog-empty hidden>No matching records.</p>");
+        var empty = new TagBuilder("p");
+        empty.AddCssClass("od-empty");
+        empty.Attributes["data-catalog-empty"] = "";
+        if (!body.IsEmptyOrWhiteSpace) empty.Attributes["hidden"] = "hidden";
+        empty.InnerHtml.Append(EmptyMessage);
+        output.Content.AppendHtml(empty);
         output.Content.AppendHtml("<nav class=\"knowl-catalog-pagination\" aria-label=\"Catalog pages\" data-catalog-pagination hidden><button type=\"button\" class=\"z-button z-button-ghost\" data-catalog-previous aria-label=\"Previous catalog page\">←</button><span data-catalog-page></span><button type=\"button\" class=\"z-button z-button-ghost\" data-catalog-next aria-label=\"Next catalog page\">→</button></nav>");
     }
 }
