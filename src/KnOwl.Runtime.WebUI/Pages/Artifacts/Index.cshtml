@@ -31,9 +31,11 @@
 @if (Model.FilteredArtifacts.Count == 0)
 {
     <knowl-card class="od-panel">
-        @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "runtime-empty-" + Guid.NewGuid().ToString("N"), Title = (Model.TotalArtifacts == 0
+        <knowl-catalog id="artifacts-index-1" label="artifacts" icon="box-seam" columns="Name,Key,Type,Version,Deployed" class="od-grid runtime-artifact-grid">
+@await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "runtime-empty-" + Guid.NewGuid().ToString("N"), Title = (Model.TotalArtifacts == 0
                 ? "No artifacts have been received by this Runtime yet. Artifacts appear here after a Control Plane release is pushed or pulled into the Runtime."
                 : "No runtime artifacts match the current filter.") })
+</knowl-catalog>
     </knowl-card>
 }
 else

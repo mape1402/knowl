@@ -67,7 +67,14 @@
                 const icon = document.createElement('i'); icon.className = 'bi bi-' + root.dataset.catalogIcon + ' knowl-card-icon'; icon.setAttribute('aria-hidden','true'); top.prepend(icon);
             }
             const menu = top.querySelector('[data-knowl-menu]'); if (menu) top.append(menu);
-            top.querySelectorAll('.z-badge').forEach(badge => body.append(badge));
+            top.querySelectorAll('.z-badge').forEach(badge => {
+                const band = body.querySelector('.runtime-card-chip-row');
+                if (!band) { body.append(badge); return; }
+                const readiness = band.lastElementChild;
+                if (readiness?.textContent.trim() === badge.textContent.trim()) readiness.remove();
+                else if (readiness) { readiness.title = 'Configuration readiness'; readiness.textContent = 'Setup: ' + readiness.textContent.trim(); }
+                band.append(badge);
+            });
             [...top.children].filter(child => child.tagName === 'DIV' && !child.children.length && !child.textContent.trim()).forEach(child => child.remove());
         });
         if (root.id.includes('-index-')) {

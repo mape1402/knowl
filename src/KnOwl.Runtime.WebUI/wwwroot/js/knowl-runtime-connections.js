@@ -303,11 +303,13 @@
     };
 
     const openWizard = trigger => {
-        const menu = trigger?.closest?.('[data-z-dropdown-menu]');
-        const menuTrigger = menu?.querySelector('[data-z-menu-trigger]');
+        const compactMenu = trigger?.closest?.('[data-knowl-menu]');
+        const menu = compactMenu || trigger?.closest?.('[data-z-dropdown-menu]');
+        const menuTrigger = menu?.querySelector(compactMenu ? '[data-knowl-menu-trigger]' : '[data-z-menu-trigger]');
         const card = trigger?.closest?.('[data-control-plane-card]');
         const opener = menuTrigger || (trigger?.matches?.('button') ? trigger : card?.querySelector('.runtime-connection-title')) || trigger;
-        if (menuTrigger && !menu.querySelector('[data-z-menu-popover]')?.hidden) menuTrigger.click();
+        const popover = menu?.querySelector(compactMenu ? '[data-knowl-menu-popover]' : '[data-z-menu-popover]');
+        if (menuTrigger && popover && !popover.hidden) menuTrigger.click();
         current = readNodeFromCard(trigger) || {
             id: '',
             key: '',
