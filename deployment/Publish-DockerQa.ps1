@@ -52,7 +52,7 @@ foreach($role in @(
         if($record.SourceCommit -ne $source -or $record.ImageId -ne (& docker image inspect $image --format '{{.Id}}').Trim()){throw 'Immutable candidate image identity mismatch.'}
     }else{
         if(Test-Path -LiteralPath $app){throw 'A partial publish was retained. Inspect it and choose a new candidate version.'}
-        & dotnet publish $project -c Release -f net10.0 -r linux-x64 --self-contained false -p:UseAppHost=false "-p:Version=$CandidateVersion" "-p:PackageVersion=$CandidateVersion" --configfile 'C:\elysium\Features\Active\KnOwl-UI-Zoorce-Migration\artifacts\NuGet.Config' -o $app -v quiet *> (Join-Path $roleRoot 'publish.log')
+        & dotnet publish $project -c Release -f net10.0 -r linux-x64 --self-contained false -p:UseAppHost=false "-p:Version=$CandidateVersion" "-p:PackageVersion=$CandidateVersion" "-p:RestoreConfigFile=C:\elysium\Features\Active\KnOwl-UI-Zoorce-Migration\artifacts\NuGet.Config" -o $app -v quiet *> (Join-Path $roleRoot 'publish.log')
         if($LASTEXITCODE -ne 0){throw "Linux publication failed for $($role.Name)."}
         & docker build -f (Join-Path $PSScriptRoot 'Dockerfile.qa') --build-arg "BASE_IMAGE=$baseDigest" --build-arg "HOST_ASSEMBLY=$($role.Project).dll" --build-arg "SOURCE_COMMIT=$source" -t $image $roleRoot *> (Join-Path $roleRoot 'docker-build.log')
         if($LASTEXITCODE -ne 0){throw "Docker build failed for $($role.Name)."}
