@@ -1,23 +1,21 @@
 <#
 .SYNOPSIS
-Starts versioned loopback development hosts against existing shared Elysium Athena storage.
+Starts versioned loopback development hosts against existing shared Elysium KnOwl storage.
 #>
 [CmdletBinding()]
 param(
     [string]$FeatureRoot = 'C:\elysium\Features\Active\KnOwl-UI-Zoorce-Migration',
-    [ValidateSet('All','control-plane','runtime')][string]$SelectedRole = 'All'
+    [ValidateSet('All','control-plane','runtime','mongo')][string]$SelectedRole = 'All'
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $root = Join-Path $FeatureRoot 'artifacts\visual-corrections\development'
 New-Item -ItemType Directory -Path $root -Force | Out-Null
-$settings = @{}
-Get-Content -LiteralPath 'C:\elysium\infrastructure\dev\.env' | ForEach-Object {
-    if ($_ -match '^([^#=]+)=(.*)$') { $settings[$matches[1]] = $matches[2] }
-}
+Import-Module (Join-Path $PSScriptRoot 'KnOwlEnvironment.psm1') -Force
 foreach ($role in @(
     @{Name='control-plane';Project='KnOwl.ControlPlaneHost.Sample';Port=5186},
-    @{Name='runtime';Project='KnOwl.RuntimeHost.Sample';Port=5187}
+    @{Name='runtime';Project='KnOwl.RuntimeHost.Sample';Port=5187},
+    @{Name='mongo';Project='KnOwl.ControlPlaneHost.Mongo.Sample';Port=5189}
 ) | Where-Object { $SelectedRole -eq 'All' -or $_.Name -eq $SelectedRole }) {
     $recordPath = Join-Path $root "$($role.Name)-process.json"
     $old = $null
@@ -43,16 +41,14 @@ foreach ($role in @(
     & dotnet publish $project -c Release -f net10.0 --no-build --no-restore -o $destination -v quiet *> (Join-Path $root "$($role.Name)-$stamp-publish.log")
     if ($LASTEXITCODE -ne 0) { throw 'Build the current source before development publication; inspect the retained publish log.' }
     $assembly = Join-Path $destination "$($role.Project).dll"
-    $environmentValues = @{ASPNETCORE_ENVIRONMENT='Development';ASPNETCORE_URLS="http://127.0.0.1:$($role.Port)";EntraId__TenantId='';EntraId__ClientId='';EntraId__ClientSecret=''}
-    if ($role.Name -eq 'control-plane') {
-        $environmentValues.ConnectionStrings__KnOwlDb = "Server=127.0.0.1,14335;Database=Athena;User Id=athena;Password=$($settings.SQL_ATHENA_PASSWORD);Encrypt=True;TrustServerCertificate=True"
-    } else {
-        $environmentValues.ConnectionStrings__KnOwlRuntimeDb = "Server=127.0.0.1,14335;Database=Athena;User Id=athena_runtime;Password=$($settings.SQL_RUNTIME_PASSWORD);Encrypt=True;TrustServerCertificate=True"
-        $environmentValues.RuntimeStorage__Schema='knowl_runtime'
-    }
+    $hostRole = switch($role.Name){'control-plane'{'control-plane-sql'}'runtime'{'runtime-sql'}'mongo'{'control-plane-mongo'}}
+    $environmentValues = Get-KnOwlEnvironment -Environment dev -Role $hostRole
+    $environmentValues.Logging__LogLevel__Default='Warning'
+    $environmentValues.ASPNETCORE_URLS="http://127.0.0.1:$($role.Port)"
+    $environmentValues.TestHosting__SourceCommit=(& git -C $repo rev-parse HEAD)
     $process = Start-Process -FilePath 'dotnet' -ArgumentList @('exec',('"'+$assembly+'"')) -WorkingDirectory $destination -WindowStyle Hidden -Environment $environmentValues -RedirectStandardOutput (Join-Path $root "$($role.Name)-$stamp-stdout.log") -RedirectStandardError (Join-Path $root "$($role.Name)-$stamp-stderr.log") -PassThru
     @{ProcessId=$process.Id;Assembly=$assembly;Url=$environmentValues.ASPNETCORE_URLS;Environment='dev';StartedUtc=[DateTime]::UtcNow.ToString('o');SourceCommit=(& git -C $repo rev-parse HEAD);WorkingTreeChanges=[bool](& git -C $repo status --porcelain)} | ConvertTo-Json | Set-Content -LiteralPath $recordPath
-    $health = if ($role.Name -eq 'control-plane') { '/contracts/reviews' } else { '/ControlPlanes' }
+    $health = if ($role.Name -ne 'runtime') { '/contracts/reviews' } else { '/ControlPlanes' }
     $ready = $false
     for ($attempt = 0; $attempt -lt 80; $attempt++) {
         if (-not (Get-Process -Id $process.Id -ErrorAction SilentlyContinue)) { throw 'Development host exited; inspect its retained logs.' }

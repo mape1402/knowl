@@ -1,8 +1,10 @@
+using KnOwl.TestHosting;
 using KnOwl.Runtime.Bootstrap;
 using KnOwl.Runtime.Storage.EntityFramework.Data;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddKnOwlTestHosting("KnOwlRuntimeDb", true);
 var connectionString = FirstConfiguredConnectionString(
         builder.Configuration.GetConnectionString("KnOwlRuntimeDb"),
         builder.Configuration.GetConnectionString("KnOwlDb"))
@@ -23,6 +25,7 @@ builder.Services.AddKnOwlRuntime(builder.Configuration, options =>
 });
 
 var app = builder.Build();
+app.UseKnOwlTestHosting();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
