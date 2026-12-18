@@ -67,7 +67,7 @@ foreach($role in @(
     $values.Logging__LogLevel__Microsoft='Warning'
     $secretFile=Join-Path $secretRoot "$($role.Name).env"
     $values.GetEnumerator() | Sort-Object Name | ForEach-Object {"$($_.Key)=$($_.Value)"} | Set-Content -LiteralPath $secretFile
-    $services[$service]=@{image=$image;container_name=$service;restart='unless-stopped';env_file=@($secretFile);ports=@("127.0.0.1:$($role.Port):8080");networks=@('elys-qa-network');mem_limit='768m';cpus=1;healthcheck=@{test=@('CMD-SHELL','bash -ec ''exec 3<>/dev/tcp/127.0.0.1/8080; printf "GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3; head -n1 <&3 | grep -q " 200 "''');interval='10s';timeout='5s';retries=20;start_period='60s'}}
+    $services[$service]=@{image=$image;container_name=$service;restart='unless-stopped';env_file=@($secretFile);ports=@("127.0.0.1:$($role.Port):8080");networks=@('elys-qa-network');mem_limit='768m';cpus=1;healthcheck=@{test=@('CMD-SHELL','bash -ec ''exec 3<>/dev/tcp/127.0.0.1/8080; printf "GET /test-host/identity HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3; head -n1 <&3 | grep -q " 200 "''');interval='10s';timeout='5s';retries=20;start_period='60s'}}
     $manifest+=$record
 }
 $compose=Join-Path $InfrastructureRoot 'qa/knowl.compose.json'

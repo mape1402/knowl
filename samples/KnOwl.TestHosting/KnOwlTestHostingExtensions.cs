@@ -34,6 +34,6 @@ public static class KnOwlTestHostingExtensions
     public static void UseKnOwlTestHosting(this WebApplication app)
     {
         app.UseForwardedHeaders();
-        app.MapGet("/health/ready", (KnOwlTestHostIdentity identity) => Results.Ok(identity));
+        app.MapGet("/test-host/identity", (KnOwlTestHostIdentity identity) => Results.Ok(identity));
     }
 }
