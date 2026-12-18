@@ -1,3 +1,4 @@
+using KnOwl.TestHosting;
 using KnOwl.WolfAuth;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -10,6 +11,7 @@ using WolfAuth.AspNetCore;
 using WolfAuth.Microsoft.EntraId;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddKnOwlTestHosting("KnOwlDb", false);
 var migrationsAssembly = typeof(Program).Assembly.GetName().Name!;
 var connectionString = builder.Configuration.GetConnectionString("KnOwlDb");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -83,6 +85,7 @@ if (entraId.IsConfigured)
 }
 
 var app = builder.Build();
+app.UseKnOwlTestHosting();
 
 await SampleDesignSeeder.Initialize(app);
 await SampleDocumentationSeeder.Initialize(app);

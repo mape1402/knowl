@@ -14,7 +14,7 @@ public sealed class VisualQualificationFixtures(IServiceScopeFactory scopes)
     {
         using var scope = scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
-        const string name = "EC102 Athena visual qualification";
+        const string name = "EC102 KnOwl visual qualification";
         var existing = await db.ContractReleases.AsNoTracking().FirstOrDefaultAsync(x => x.Name == name);
         if (existing is not null) { Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { Provider = provider, ReleaseId = existing.Id, Reused = true })); return; }
         var artifact = await db.ContractArtifacts.AsNoTracking().FirstAsync(x => x.ContractKey.StartsWith("ec61-"));

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Stops only the recorded QA candidate hosts while retaining Athena data, review history and deployment evidence.
+Stops only the recorded QA candidate hosts while retaining KnOwl data, review history and deployment evidence.
 #>
 [CmdletBinding()]
 param(

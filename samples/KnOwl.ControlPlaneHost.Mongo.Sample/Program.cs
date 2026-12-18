@@ -1,9 +1,11 @@
+using KnOwl.TestHosting;
 using KnOwl.ControlPlane.Bootstrap;
 using KnOwl.ControlPlaneHost.Mongo.Sample.Design;
 using KnOwl.ControlPlaneHost.Mongo.Sample.Documentation;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddKnOwlTestHosting("KnOwlDb", true);
 var connectionString = builder.Configuration.GetConnectionString("KnOwlDb");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
@@ -25,6 +27,7 @@ builder.Services.AddKnOwlControlPlane(builder.Configuration, options =>
 });
 
 var app = builder.Build();
+app.UseKnOwlTestHosting();
 
 await SampleDesignSeeder.Initialize(app);
 await SampleDocumentationSeeder.Initialize(app);

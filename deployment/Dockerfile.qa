@@ -1,0 +1,12 @@
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+ARG HOST_ASSEMBLY
+ARG SOURCE_COMMIT
+LABEL org.opencontainers.image.source="https://github.com/mape1402/knowl" org.opencontainers.image.revision="${SOURCE_COMMIT}"
+WORKDIR /app
+COPY --chown=app:app app/ ./
+ENV ASPNETCORE_HTTP_PORTS=8080
+ENV HOST_ASSEMBLY=${HOST_ASSEMBLY}
+USER app
+EXPOSE 8080
+ENTRYPOINT ["sh", "-c", "exec dotnet \"$HOST_ASSEMBLY\""]

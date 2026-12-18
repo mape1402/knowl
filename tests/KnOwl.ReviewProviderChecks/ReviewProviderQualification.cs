@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace KnOwl.ReviewProviderChecks;
 
-/// <summary>Exercises real shared Athena storage without deleting databases or unrelated records.</summary>
+/// <summary>Exercises real shared KnOwl storage without deleting databases or unrelated records.</summary>
 public sealed class ReviewProviderQualification
 {
     public async Task Run(string[] args)
@@ -17,11 +17,15 @@ public sealed class ReviewProviderQualification
         var provider = args[0];
         var connection = Environment.GetEnvironmentVariable("KNOWL_REVIEW_CHECK_CONNECTION")
             ?? throw new InvalidOperationException("A protected provider-check connection is required.");
+        var environment = Environment.GetEnvironmentVariable("KNOWL_TEST_ENVIRONMENT")
+            ?? throw new InvalidOperationException("Select dev or qa before running provider checks.");
+        // Provider qualification runs on the workstation for both shared environments.
+        new ProviderCheckStorageGuard().Validate(provider, connection, environment);
         var services = new ServiceCollection();
         services.AddKnOwlControlPlaneStorageEntityFramework(options =>
         {
             if (provider == "sql") options.UseSqlServer(connection);
-            else if (provider == "mongo") options.UseMongoDB(connection, "Athena");
+            else if (provider == "mongo") options.UseMongoDB(connection, "KnOwl");
             else throw new InvalidOperationException("Expected sql or mongo.");
         });
         services.AddKnOwlControlPlaneApplication();
