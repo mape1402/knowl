@@ -13,6 +13,8 @@ $repo=Split-Path $PSScriptRoot -Parent
 if(& git -C $repo status --porcelain){throw 'Commit the candidate before Docker promotion.'}
 $source=(& git -C $repo rev-parse HEAD).Trim()
 $evidence=Join-Path $FeatureRoot 'artifacts'
+$qualification=Get-Content -LiteralPath (Join-Path $evidence 'qualification.json') | ConvertFrom-Json
+if($qualification.SourceCommit -ne $source -or $qualification.Candidate -ne $CandidateVersion){throw 'Qualification must identify this exact committed candidate.'}
 foreach($framework in @('net9.0','net10.0')){
     [xml]$results=Get-Content -LiteralPath (Join-Path $evidence "tests-$framework.trx")
     if([int]$results.TestRun.ResultSummary.Counters.failed -ne 0 -or [int]$results.TestRun.ResultSummary.Counters.passed -lt 2583){throw 'Full qualification is required before promotion.'}

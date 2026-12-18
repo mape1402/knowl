@@ -8,6 +8,20 @@ param(
     [string]$FeatureRoot='C:\elysium\Features\Active\KnOwl-Reviews'
 )
 $ErrorActionPreference = 'Stop'
+$dockerManifest=Join-Path $FeatureRoot "artifacts/docker-qa/$CandidateVersion/manifest.json"
+if(Test-Path -LiteralPath $dockerManifest){
+    foreach($role in @(Get-Content -LiteralPath $dockerManifest | ConvertFrom-Json)){
+        $containerName=($role.Image -split ':')[0]
+        if($containerName -notmatch '^elys-qa-knowl-(controlplane|runtime|controlplane-mongo)$'){throw 'Unexpected QA container ownership.'}
+        $container=& docker container ls -a --filter "name=^${containerName}$" --format '{{.Names}}'
+        if(!$container){continue}
+        $imageId=(& docker container inspect $containerName --format '{{.Image}}').Trim()
+        if($imageId -ne $role.ImageId){throw 'QA container now belongs to a different candidate; it was not stopped.'}
+        & docker stop $containerName
+        if($LASTEXITCODE -ne 0){throw 'Could not stop the owned QA container.'}
+    }
+    return
+}
 $root = Join-Path $FeatureRoot "artifacts\qa\$CandidateVersion"
 foreach ($role in @('control-plane-sql','runtime-sql','control-plane-mongo')) {
     $recordPath = Join-Path $root "$role\process.json"
