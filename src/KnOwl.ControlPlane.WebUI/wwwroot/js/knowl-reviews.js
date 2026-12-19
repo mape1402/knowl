@@ -10,7 +10,11 @@
         workspace.querySelectorAll('[data-review-schema-panel]').forEach(panel => {
             panel.hidden = panel.dataset.reviewSchemaPanel !== tab.dataset.reviewSchemaTab;
             const frame = panel.querySelector('iframe');
-            if (!panel.hidden && !frame.getAttribute('src')) frame.src = frame.dataset.reviewSchemaUrl;
+            if (!panel.hidden && !frame.getAttribute('src')) {
+                const url = new URL(frame.dataset.reviewSchemaUrl, window.location.href);
+                url.searchParams.set('themeMode', theme());
+                frame.src = url.href;
+            }
         });
     };
     frames.forEach(frame => frame.addEventListener('load', () => { sync(frame); frame.previousElementSibling.hidden = true; }));

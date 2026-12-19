@@ -1,9 +1,9 @@
 @model IReadOnlyList<KnOwl.ControlPlane.Design.Core.ContractReviewSummary>
         @foreach (var review in Model)
         {
-            <div class="knowl-catalog-item" data-catalog-id="@review.Id" data-catalog-name="@review.Name" data-catalog-key="@review.ContractKey" data-catalog-contract="@review.Kind" data-catalog-version="@(string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft" : review.VersionNumber)" data-catalog-operation="@review.Operation" data-catalog-decision="@review.Decision" data-catalog-application="@review.Application" data-catalog-requested="@(review.RequestedAtUtc == default ? "Not recorded" : review.RequestedAtUtc.ToString("u"))">
+            <div class="knowl-catalog-item" data-catalog-id="@review.Id" data-catalog-name="@review.Name" data-catalog-key="@review.ContractKey" data-catalog-contract="@review.Kind" data-catalog-version="@(string.IsNullOrWhiteSpace(review.VersionNumber) ? (review.Application == KnOwl.ControlPlane.Design.Core.ContractReviewApplication.Applied ? "Applied · open version" : "Draft") : review.VersionNumber)" data-catalog-operation="@review.Operation" data-catalog-decision="@review.Decision" data-catalog-application="@review.Application" data-catalog-requested="@(review.RequestedAtUtc == default ? "Not recorded" : review.RequestedAtUtc.ToString("u"))">
                 <knowl-card>
-                    <div class="od-item-top"><div><h2 class="od-item-title"><a asp-page="Details" asp-route-id="@review.Id">@review.Name · @(string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft" : review.VersionNumber)</a></h2><p class="od-item-meta">@review.ContractKey · @review.Kind · @review.Operation</p></div></div>
+                    <div class="od-item-top"><div><h2 class="od-item-title"><a asp-page="Details" asp-route-id="@review.Id">@review.Name · @(string.IsNullOrWhiteSpace(review.VersionNumber) ? (review.Application == KnOwl.ControlPlane.Design.Core.ContractReviewApplication.Applied ? "Applied · open version" : "Draft") : review.VersionNumber)</a></h2><p class="od-item-meta">@review.ContractKey · @review.Kind · @review.Operation</p></div></div>
                     <div class="knowl-review-card-states">
                         <span class="z-badge" title="Decision">@review.Decision</span><span class="z-badge" title="Application">@review.Application</span>
                     </div>

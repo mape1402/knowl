@@ -17,6 +17,33 @@ namespace KnOwl.Tests;
 public sealed class ContractReviewRouteTests
 {
     [Fact]
+    public async Task AppliedDraftDetailDisplaysAssignedVersionAndRetainsSubmittedIdentity()
+    {
+        await using var app = await Start(); using var client = app.GetTestClient();
+        Guid id;
+        using (var scope = app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+            var definition = new EventDefinition { Name = "Assigned review", Key = "assigned-review" };
+            var version = new EventVersion { EventDefinitionId = definition.Id, VersionNumber = "1.2.3", Status = ContractVersionStatus.Deployed };
+            var review = new ContractReview { Kind = ContractArtifactType.Event, DefinitionId = definition.Id, VersionId = version.Id,
+                Name = definition.Name, ContractKey = definition.Key, VersionNumber = "", Decision = ContractReviewDecision.Approved,
+                Application = ContractReviewApplication.Applied, PayloadSchemaJson = "{\"version\":\"Draft\"}" };
+            id = review.Id;
+            db.Events.Add(definition); db.EventVersions.Add(version); db.ContractReviews.Add(review);
+            await db.SaveChangesAsync();
+        }
+        var html = await client.GetStringAsync($"/contracts/reviews/details/{id}");
+        Assert.Contains("Assigned review", html);
+        Assert.Contains("1.2.3</h1>", html);
+        Assert.Contains("Draft (unnumbered)", html);
+        using var verification = app.Services.CreateScope();
+        var retained = await verification.ServiceProvider.GetRequiredService<KnOwlDbContext>().ContractReviews.FindAsync(id);
+        Assert.Equal("", retained!.VersionNumber);
+        Assert.Equal("{\"version\":\"Draft\"}", retained.PayloadSchemaJson);
+    }
+
+    [Fact]
     public async Task EmptyCatalogUsesCompactSearchWithoutAddedFilters()
     {
         await using var app = await Start(); using var client = app.GetTestClient();

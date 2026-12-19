@@ -16,6 +16,18 @@ namespace KnOwl.Tests;
 public sealed class SharedShellRegistrationTests
 {
     [Fact]
+    public void Api_overview_matches_only_its_exact_route()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddKnOwlControlPlaneWebUI();
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var apis = Assert.Single(scope.ServiceProvider.GetRequiredService<INavigationProvider>().GetItems(), item => item.Text == "APIs");
+        Assert.Equal(NavigationMatchMode.Exact, Assert.Single(apis.Children!, item => item.Text == "Overview").MatchMode);
+    }
+
+    [Fact]
     public void Documentation_registration_preserves_the_composed_host_branding()
     {
         var services = new ServiceCollection();

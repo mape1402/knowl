@@ -24,6 +24,8 @@ public sealed class KnOwlControlPlaneNavigationProvider : INavigationProvider
         var pathBase = _context.HttpContext?.Request.PathBase.Value ?? string.Empty;
         var url = item.Url?.StartsWith('/') == true ? pathBase + item.Url : item.Url;
         return new NavigationItem(item.Text, url, item.HasChildren ? "◈" : "•",
-            item.Children.Select(Map).ToArray(), ActiveUrls: item.Url is null ? null : [item.Url, url!]);
+            item.Children.Select(Map).ToArray(),
+            MatchMode: string.Equals(item.Url, "/apis", StringComparison.OrdinalIgnoreCase) ? NavigationMatchMode.Exact : NavigationMatchMode.Auto,
+            ActiveUrls: item.Url is null ? null : [item.Url, url!]);
     }
 }

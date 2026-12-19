@@ -1,5 +1,5 @@
 /* Review component geometry from Krackend cdfb252; native ButterMorph fills the content pane. */
-.knowl-review-workspace { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:.75rem; min-width:0; min-height:0; }
+.knowl-review-workspace { display:flex; flex-direction:column; gap:.75rem; min-width:0; min-height:0; }
 .knowl-review-commandbar { display:flex; align-items:center; justify-content:space-between; gap:1rem; min-height:3.75rem; padding:.6rem .75rem; border:1px solid var(--z-border); border-radius:var(--z-radius-lg); background:var(--z-surface); }
 .knowl-review-identity { display:flex; align-items:center; gap:.75rem; min-width:0; }
 .knowl-review-operation { display:inline-flex; align-items:center; gap:.35rem; flex:0 0 auto; padding:.32rem .5rem; border-radius:.5rem; background:color-mix(in srgb, var(--z-primary) 12%, var(--z-surface)); color:var(--z-primary); font-size:.7rem; font-weight:700; white-space:nowrap; }
@@ -9,7 +9,7 @@
 .knowl-review-copy-link { display:inline-flex; align-items:center; gap:.35rem; }
 .knowl-review-copy-link.is-copied { border-color:color-mix(in srgb, var(--z-success) 45%, var(--z-border)); color:var(--z-success); }
 .knowl-review-editor-link { display:inline-flex; align-items:center; gap:.4rem; flex:0 0 auto; text-decoration:none; }
-.knowl-review-layout { display:grid; grid-template-columns:minmax(0,1fr) 19.5rem; gap:.75rem; min-width:0; min-height:0; align-items:stretch; }
+.knowl-review-layout { display:grid; flex:1; grid-template-columns:minmax(0,1fr) 19.5rem; gap:.75rem; min-width:0; min-height:0; align-items:stretch; }
 .knowl-review-layout > .ko-roadmap { height:100%; min-height:0; }
 .knowl-review-decision { display:flex; flex-direction:column; min-width:0; padding:.85rem; border:1px solid var(--z-border); border-radius:var(--z-radius-lg); background:var(--z-surface); }
 .knowl-review-decision-head { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding-bottom:.7rem; border-bottom:1px solid var(--z-border); }
@@ -64,13 +64,14 @@
 .knowl-review-context summary { cursor:pointer; color:var(--z-text); }
 .knowl-review-context p,.knowl-review-context dd { overflow-wrap:anywhere; }
 .knowl-review-context dt { margin-top:.4rem; }
-.knowl-review-notice { position:absolute; top:4.5rem; left:1rem; right:21rem; z-index:3; }
+.knowl-review-notice { flex:0 0 auto; min-width:0; }
+.knowl-review-notice .z-message { margin:0; }
 @media (min-width:1051px) {
  html:has(.knowl-review-workspace),body:has(.knowl-review-workspace) { height:100%; overflow:hidden; }
  body:has(.knowl-review-workspace) .z-app-shell,body:has(.knowl-review-workspace) .z-page-shell { height:100dvh; min-height:0; overflow:hidden; }
  body:has(.knowl-review-workspace) .z-main,body:has(.knowl-review-workspace) .knowl-workspace { display:flex; flex:1; min-height:0; flex-direction:column; overflow:hidden; }
  .knowl-review-workspace { flex:1 1 0; height:100%; }
- .knowl-review-layout { height:100%; overflow:hidden; }
+ .knowl-review-layout { overflow:hidden; }
  .knowl-review-decision { height:100%; min-height:0; overflow:auto; }
 }
 @media (max-width:1050px) { .knowl-review-layout { grid-template-columns:1fr; } .knowl-review-decision { order:-1; } .knowl-review-actions { margin-top:.75rem; } .knowl-review-schema { height:70dvh; min-height:30rem; } .knowl-review-notice { position:static; } }
