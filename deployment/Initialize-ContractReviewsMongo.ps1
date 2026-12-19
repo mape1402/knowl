@@ -22,8 +22,11 @@ knowl.ContractReviews.createIndex({Kind:1,VersionId:1,RequestedAtUtc:-1});
 knowl.ContractReviews.createIndex({Application:1,Decision:1,RequestedAtUtc:-1});
 knowl.ContractArtifacts.createIndex({ArtifactType:1,VersionId:1},{unique:true,name:'UX_Artifact_Source'});
 knowl.ContractArtifacts.createIndex({ArtifactType:1,ContractKey:1,VersionNumber:1},{unique:true,name:'UX_Artifact_Identity'});
-knowl.EventVersions.createIndex({EventDefinitionId:1,VersionNumber:1},{unique:true,name:'UX_Event_Version'});
-knowl.CommandVersions.createIndex({CommandDefinitionId:1,VersionNumber:1},{unique:true,name:'UX_Command_Version'});
+for (const [collection,parent,name] of [['EventVersions','EventDefinitionId','UX_Event_Version'],['CommandVersions','CommandDefinitionId','UX_Command_Version']]) {
+  const target = knowl.getCollection(collection);
+  target.createIndex({[parent]:1,VersionNumber:1},{unique:true,name:name+'_Assigned',partialFilterExpression:{VersionNumber:{$gt:''}}});
+  if (target.getIndexes().some(x=>x.name===name)) target.dropIndex(name);
+}
 print('Prepared KnOwl review collections and missing concurrency fields; lifecycle values and history preserved.');
 '@
 $script.Replace('ENV', $Environment) | & docker exec -i "elys-$Environment-mongodb" mongosh --quiet --norc --file /dev/stdin

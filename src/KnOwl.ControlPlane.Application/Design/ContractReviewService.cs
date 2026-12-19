@@ -62,7 +62,7 @@ internal sealed class ContractReviewService(
     }
 
     public async Task<ContractReview> Act(Guid id, long revision, string action, string actor, string? reason = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, string? deploymentVersion = null)
     {
         EnsureActor(actor);
         if (reason?.Length > 2000) throw new InvalidOperationException("The reason must contain at most 2,000 characters.");
@@ -103,7 +103,15 @@ internal sealed class ContractReviewService(
                 if (review.Operation == ContractReviewOperation.Publish)
                 {
                     artifact = Artifact(review);
-                    artifact.ContentHash = review.ContentHash;
+                    var number = string.IsNullOrWhiteSpace(source.VersionNumber) ? deploymentVersion?.Trim() : source.VersionNumber;
+                    if (string.IsNullOrWhiteSpace(number) || number.Length > 13 ||
+                        !System.Text.RegularExpressions.Regex.IsMatch(number, @"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$"))
+                        throw new InvalidOperationException("Enter a semantic version (major.minor.patch) when deploying this draft.");
+                    if (!string.IsNullOrWhiteSpace(source.VersionNumber) && !string.IsNullOrWhiteSpace(deploymentVersion) && number != deploymentVersion.Trim())
+                        throw new InvalidOperationException("An existing assigned version cannot be renumbered.");
+                    artifact.VersionNumber = number;
+                    artifact.ContentHash = fingerprints.Compute(artifact);
+                    review.ApplicationNote = $"Deployed as {number}. The reviewed payload snapshot was retained.";
                     review.ResultArtifactId = artifact.Id;
                 }
                 Close(review, actor, ContractReviewApplication.Applied);

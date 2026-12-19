@@ -36,7 +36,7 @@ public sealed class ButterMorphAdapterTests
 
         Assert.Equal("saved-command", result.Definition.Key);
         Assert.Equal("Saved command", result.Definition.Name);
-        Assert.Equal("2.1.0", result.Definition.Version);
+        Assert.Equal("Draft", result.Definition.Version);
         Assert.Equal("Retained comment", result.Definition.VersionComment);
     }
 
@@ -786,12 +786,12 @@ public sealed class ButterMorphAdapterTests
         var newCommandReply = await host.Load(new global::ButterMorph.Web.Razor.ButterMorphPayloadSchemaDesignerLoadRequest { ContextKey = KnOwlButterMorphContext.CommandVersionReplyDraft(commandId) });
         var editCommandReply = await host.Load(new global::ButterMorph.Web.Razor.ButterMorphPayloadSchemaDesignerLoadRequest { ContextKey = KnOwlButterMorphContext.EditCommandVersionReply(commandVersionId) });
 
-        Assert.Equal("1.0.1", newEvent.Definition.Version);
+        Assert.Equal("Draft", newEvent.Definition.Version);
         Assert.Equal("Draft edit", editEvent.Definition.VersionComment);
-        Assert.Equal("1.0.1", newCommand.Definition.Version);
+        Assert.Equal("Draft", newCommand.Definition.Version);
         Assert.Equal("Command edit", editCommandRequest.Definition.VersionComment);
-        Assert.Equal("2.3.5", newCommandReply.Version);
-        Assert.Equal("2.3.4", editCommandReply.Definition.Version);
+        Assert.Equal("Draft", newCommandReply.Version);
+        Assert.Equal("Draft", editCommandReply.Definition.Version);
     }
 
     [Fact]
@@ -844,15 +844,17 @@ public sealed class ButterMorphAdapterTests
         var capturedDraft = await host.Save(CreatePayloadSave("scratch-context", "1.0.0"));
 
         Assert.False(missingEvent.Succeeded);
-        Assert.False(duplicateEvent.Succeeded);
+        Assert.True(duplicateEvent.Succeeded);
         Assert.True(savedEvent.Succeeded);
-        Assert.Single(events.AddedVersions);
+        Assert.Equal(2, events.AddedVersions.Count);
+        Assert.All(events.AddedVersions, x => Assert.Empty(x.VersionNumber));
         Assert.True(editedEvent.Succeeded);
         Assert.Equal("Edited", events.UpdatedComment);
         Assert.False(missingCommand.Succeeded);
-        Assert.False(duplicateCommand.Succeeded);
+        Assert.True(duplicateCommand.Succeeded);
         Assert.True(savedCommand.Succeeded);
-        Assert.Single(commands.AddedVersions);
+        Assert.Equal(2, commands.AddedVersions.Count);
+        Assert.All(commands.AddedVersions, x => Assert.Empty(x.VersionNumber));
         Assert.True(editedCommandReply.Succeeded);
         Assert.Contains("customer.created", commands.UpdatedReplySchemaJson, StringComparison.Ordinal);
         Assert.True(capturedDraft.Succeeded);
@@ -868,11 +870,11 @@ public sealed class ButterMorphAdapterTests
     }
 
     [Fact]
-    public async Task PayloadSchemaHostRejectsNewEventWithoutVersion()
+    public async Task PayloadSchemaHostCreatesNewEventWithoutAssignedVersion()
     {
         var result = await CreatePayloadSchemaHost().Save(CreatePayloadSave(KnOwlButterMorphContext.EventNew(), string.Empty));
 
-        Assert.False(result.Succeeded);
+        Assert.True(result.Succeeded);
     }
 
     [Fact]
@@ -913,11 +915,11 @@ public sealed class ButterMorphAdapterTests
     }
 
     [Fact]
-    public async Task PayloadSchemaHostRejectsNewCommandWithoutVersion()
+    public async Task PayloadSchemaHostCreatesNewCommandWithoutAssignedVersion()
     {
         var result = await CreatePayloadSchemaHost().Save(CreatePayloadSave(KnOwlButterMorphContext.CommandNew(), string.Empty));
 
-        Assert.False(result.Succeeded);
+        Assert.True(result.Succeeded);
     }
 
     [Fact]
@@ -1324,17 +1326,17 @@ public sealed class ButterMorphAdapterTests
         var commandRequestEdit = await host.Load(new ButterMorphPayloadSchemaDesignerLoadRequest { ContextKey = KnOwlButterMorphContext.EditCommandVersionRequest(commandVersionId) });
         var commandReplyEdit = await host.Load(new ButterMorphPayloadSchemaDesignerLoadRequest { ContextKey = KnOwlButterMorphContext.EditCommandVersionReply(commandVersionId) });
 
-        Assert.Equal("1.0.0", newEvent.Version);
-        Assert.Equal("1.0.0", newCommand.Version);
+        Assert.Equal("Draft", newEvent.Version);
+        Assert.Equal("Draft", newCommand.Version);
         Assert.Empty(commandCreateRequest.MetadataFields);
         Assert.Empty(commandCreateReply.MetadataFields);
         Assert.Equal("legacy-event", eventVersion.Key);
-        Assert.Equal("preview.1", eventVersion.Version);
+        Assert.Equal("Draft", eventVersion.Version);
         Assert.Equal("{not-json", eventEdit.JsonSchema);
         Assert.Equal("legacy-command", commandVersion.Key);
-        Assert.Equal("preview.1", commandVersion.Version);
+        Assert.Equal("Draft", commandVersion.Version);
         Assert.Equal("legacy-command", commandRequest.Key);
-        Assert.Equal("preview.1", commandRequest.Version);
+        Assert.Equal("Draft", commandRequest.Version);
         Assert.Equal(string.Empty, commandRequestEdit.JsonSchema);
         Assert.Equal("legacy-command.reply", commandReplyEdit.Key);
         Assert.Equal(string.Empty, commandReplyEdit.JsonSchema);

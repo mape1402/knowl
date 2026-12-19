@@ -4,7 +4,7 @@ using KnOwl.ControlPlane.Design.Core;
 namespace KnOwl.ControlPlane.Application;
 
 /// <inheritdoc />
-internal sealed class EventInteractionService(IEventRepository repository) : IEventInteractionService
+internal sealed class EventInteractionService(IEventRepository repository, ContractDraftSchema drafts) : IEventInteractionService
 {
     /// <inheritdoc />
     public Task<IReadOnlyList<EventDefinition>> GetAll(CancellationToken cancellationToken = default)
@@ -24,7 +24,14 @@ internal sealed class EventInteractionService(IEventRepository repository) : IEv
 
     /// <inheritdoc />
     public Task Create(EventDefinition eventDefinition, CancellationToken cancellationToken = default)
-        => repository.Create(eventDefinition, cancellationToken);
+    {
+        foreach (var version in eventDefinition.Versions.Where(x => x.Status == ContractVersionStatus.Draft))
+        {
+            version.VersionNumber = string.Empty;
+            version.PayloadSchemaJson = drafts.Prepare(version.PayloadSchemaJson);
+        }
+        return repository.Create(eventDefinition, cancellationToken);
+    }
 
     /// <inheritdoc />
     public Task UpdateDefinition(Guid id, string name, string? description, DateTime updatedAtUtc, CancellationToken cancellationToken = default)
@@ -32,7 +39,14 @@ internal sealed class EventInteractionService(IEventRepository repository) : IEv
 
     /// <inheritdoc />
     public Task AddVersion(Guid eventId, EventVersion version, CancellationToken cancellationToken = default)
-        => repository.AddVersion(eventId, version, cancellationToken);
+    {
+        if (version.Status == ContractVersionStatus.Draft)
+        {
+            version.VersionNumber = string.Empty;
+            version.PayloadSchemaJson = drafts.Prepare(version.PayloadSchemaJson);
+        }
+        return repository.AddVersion(eventId, version, cancellationToken);
+    }
 
     /// <inheritdoc />
     public async Task UpdateDraftVersion(Guid versionId, string payloadSchemaJson, string? comment, DateTime updatedAtUtc, CancellationToken cancellationToken = default)

@@ -25,10 +25,7 @@
             <div class="contract-editor-scroll">
                 <div class="collapse show" id="contract-general-data">
                 <div class="row g-3 mb-3">
-                    <div class="col-md-4">
-                        <knowl-field asp-for="Input.Version" id="event-version" maxlength="13" />
-
-                    </div>
+                    <p class="od-item-meta">Draft · A semantic version is assigned when this version is deployed.</p>
                     <div class="col-md-8">
                         <knowl-field asp-for="Input.Comment" maxlength="1000" placeholder="What changed in this version?" />
 
@@ -54,7 +51,7 @@
             </div>
 
             <div class="event-editor-actions contract-editor-actions mt-3">
-                <button type="submit" class="z-button z-button-primary"><i class="bi bi-save"></i> Create version</button>
+                <button type="submit" class="z-button z-button-primary"><i class="bi bi-save"></i> Create draft</button>
             </div>
         </form>
     </knowl-card>

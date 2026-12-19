@@ -65,11 +65,11 @@
                 <knowl-catalog id="events-view-1" label="events" icon="broadcast" columns="Version,Status,Created" class="od-grid od-versions-grid">
                     @foreach (var version in Model.Versions)
                     {
-                        <knowl-card data-catalog-id="@version.Id" data-catalog-version="@version.VersionNumber" data-catalog-created="@version.CreatedAtUtc.ToString("yyyy-MM-dd")" class="od-version-card"
+                        <knowl-card data-catalog-id="@version.Id" data-catalog-version="@(string.IsNullOrWhiteSpace(version.VersionNumber) ? "Draft" : version.VersionNumber)" data-catalog-created="@version.CreatedAtUtc.ToString("yyyy-MM-dd")" class="od-version-card"
                                  data-open-url="@Url.Page("/Contracts/Events/Version", new { id = Model.Event.Id, versionId = version.Id })">
                             <div class="od-item-top">
                                 <div>
-                                    <h2 class="od-item-title"><a href="@Url.Page("/Contracts/Events/Version", new { id = Model.Event.Id, versionId = version.Id })">@version.VersionNumber</a></h2>
+                                    <h2 class="od-item-title"><a href="@Url.Page("/Contracts/Events/Version", new { id = Model.Event.Id, versionId = version.Id })">@(string.IsNullOrWhiteSpace(version.VersionNumber) ? "Draft" : version.VersionNumber)</a></h2>
                                     <p class="od-item-meta">@(string.IsNullOrWhiteSpace(version.Comment) ? "No version notes" : version.Comment)</p>
                                 </div>
                                 <div class="d-flex align-items-start gap-2">
@@ -99,7 +99,7 @@
                                                           class="od-inline-form"
                                                           data-status-transition-form
                                                           data-confirm-title="Confirm status change"
-                                                          data-confirm-message="Change version @version.VersionNumber to @StatusLabel(target)?"
+                                                          data-confirm-message="Change version @(string.IsNullOrWhiteSpace(version.VersionNumber) ? "Draft" : version.VersionNumber) to @StatusLabel(target)?"
                                                           data-confirm-label="@ActionLabel(target)">
                                                         <input type="hidden" name="id" value="@Model.Event.Id" />
                                                         <input type="hidden" name="versionId" value="@version.Id" />

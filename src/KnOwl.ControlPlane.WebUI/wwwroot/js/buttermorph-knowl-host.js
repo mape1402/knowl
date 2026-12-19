@@ -18,6 +18,19 @@
         frame.addEventListener('load', () => {
             try {
                 const editor = frame.contentDocument;
+                if ((frame.src || '').split('?')[0].endsWith('/payload-schema/designer')) {
+                    const version = editor?.getElementById('SchemaVersion');
+                    if (version) {
+                        version.value = 'Draft';
+                        version.type = 'hidden';
+                        const label = version.parentElement?.querySelector('label');
+                        if (label) label.textContent = 'State';
+                        const state = editor.createElement('span');
+                        state.textContent = 'Draft';
+                        state.className = 'form-control';
+                        version.parentElement.append(state);
+                    }
+                }
                 editor?.addEventListener('keydown', event => {
                     if (activeFrame !== frame || dialog.hidden || event.defaultPrevented) return;
                     if (event.key !== 'Escape' && event.key !== 'Tab') return;

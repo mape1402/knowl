@@ -48,7 +48,7 @@ public sealed class ControlPlanePageModelFlowCoverageTests
     }
 
     [Fact]
-    public async Task EventNewVersionStartsAtOneWhenEventHasNoVersions()
+    public async Task EventNewVersionIsUnnumberedWhenEventHasNoVersions()
     {
         var eventWithoutVersions = new EventDefinition { Id = Guid.NewGuid(), Name = "Empty Event", Key = "empty.event" };
         var model = new EventNewVersionModel(
@@ -57,11 +57,11 @@ public sealed class ControlPlanePageModelFlowCoverageTests
             new MetadataFieldServiceFake());
 
         Assert.IsType<PageResult>(await model.OnGetAsync(eventWithoutVersions.Id, CancellationToken.None));
-        Assert.Equal("1.0.0", model.Input.Version);
+        Assert.Empty(model.Input.Version);
     }
 
     [Fact]
-    public async Task EventNewVersionAppendsPatchForNonSemanticVersion()
+    public async Task EventNewVersionIsUnnumberedAfterLegacyVersion()
     {
         var eventWithNonSemanticVersion = CreateEvent();
         eventWithNonSemanticVersion.Versions.Clear();
@@ -78,7 +78,7 @@ public sealed class ControlPlanePageModelFlowCoverageTests
             new MetadataFieldServiceFake());
 
         Assert.IsType<PageResult>(await model.OnGetAsync(eventWithNonSemanticVersion.Id, CancellationToken.None));
-        Assert.Equal("preview.1", model.Input.Version);
+        Assert.Empty(model.Input.Version);
     }
 
     [Fact]

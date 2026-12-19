@@ -184,7 +184,58 @@ public sealed class ReviewProviderQualification
                 Require(last.Items.Count == 1, "Descending provider ordering failed.");
             }
         }
-        Console.WriteLine($"PASS {provider}: approval isolation, immutable Apply, decision/apply-abort/reservation/draft races, review+artifact rollback, unified Command/reply, approved abort/resubmit, lifecycle preservation and catalog projection/paging. Fixture prefix: {run}");
+        await QualifyUnnumberedDrafts(host, run);
+        Console.WriteLine($"PASS {provider}: approval isolation, immutable Apply, decision/apply-abort/reservation/draft races, review+artifact rollback, unified Command/reply, approved abort/resubmit, lifecycle preservation, catalog projection/paging, multiple unnumbered drafts and atomic deployment numbering. Fixture prefix: {run}");
+    }
+
+    private static async Task QualifyUnnumberedDrafts(ServiceProvider host, string run)
+    {
+        foreach (var kind in new[] { ContractArtifactType.Event, ContractArtifactType.Command })
+        {
+            Guid first; Guid second;
+            using (var scope = host.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+                if (kind == ContractArtifactType.Event)
+                {
+                    var parent = new EventDefinition { Key = run + "-draft-event", Name = "Unnumbered event drafts" };
+                    var one = new EventVersion { EventDefinitionId = parent.Id, PayloadSchemaJson = "{}" };
+                    var two = new EventVersion { EventDefinitionId = parent.Id, PayloadSchemaJson = "{}" };
+                    first = one.Id; second = two.Id; db.Events.Add(parent); db.EventVersions.AddRange(one, two);
+                }
+                else
+                {
+                    var parent = new CommandDefinition { Key = run + "-draft-command", Name = "Unnumbered command drafts" };
+                    var one = new CommandVersion { CommandDefinitionId = parent.Id, PayloadSchemaJson = "{}" };
+                    var two = new CommandVersion { CommandDefinitionId = parent.Id, PayloadSchemaJson = "{}" };
+                    first = one.Id; second = two.Id; db.Commands.Add(parent); db.CommandVersions.AddRange(one, two);
+                }
+                await db.SaveChangesAsync();
+            }
+            var approved = await Act(host, await Request(host, first, kind), "approve");
+            Require(approved.VersionNumber == string.Empty, "Approval assigned a semantic version prematurely.");
+            await ExpectFailure(() => Act(host, approved, "apply"));
+            using (var scope = host.CreateScope()) await scope.ServiceProvider.GetRequiredService<IContractReviewService>()
+                .Act(approved.Id, approved.Revision, "apply", "Provider qualification", deploymentVersion: "1.0.0");
+            var competing = await Act(host, await Request(host, second, kind), "approve");
+            using (var scope = host.CreateScope()) await ExpectFailure(() => scope.ServiceProvider.GetRequiredService<IContractReviewService>()
+                .Act(competing.Id, competing.Revision, "apply", "Provider qualification", deploymentVersion: "1.0.0"));
+            using (var scope = host.CreateScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+                var failed = await db.ContractReviews.AsNoTracking().FirstAsync(x => x.Id == competing.Id);
+                Require(failed.Application == ContractReviewApplication.Pending && failed.Revision == competing.Revision,
+                    "Duplicate deployment leaked review state.");
+                var number = kind == ContractArtifactType.Event ? (await db.EventVersions.AsNoTracking().FirstAsync(x => x.Id == second)).VersionNumber :
+                    (await db.CommandVersions.AsNoTracking().FirstAsync(x => x.Id == second)).VersionNumber;
+                Require(number == string.Empty, "Duplicate deployment assigned a source number.");
+                Require(!await db.ContractArtifacts.AnyAsync(x => x.VersionId == second), "Duplicate deployment leaked an artifact.");
+            }
+            using (var scope = host.CreateScope()) await scope.ServiceProvider.GetRequiredService<IContractReviewService>()
+                .Act(competing.Id, competing.Revision, "apply", "Provider qualification", deploymentVersion: "1.0.1");
+            Require((await Artifacts(host, first)).Single().VersionNumber == "1.0.0" &&
+                (await Artifacts(host, second)).Single().VersionNumber == "1.0.1", "Deployment did not assign distinct semantic versions.");
+        }
     }
 
     private static async Task<Guid> Seed(ServiceProvider host, string key, ContractVersionStatus status = ContractVersionStatus.Draft)
