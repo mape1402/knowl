@@ -22,7 +22,7 @@
                     const styles = editor.createElement('link');
                     styles.id = 'knowl-frame-styles';
                     styles.rel = 'stylesheet';
-                    styles.href = window.location.origin + '/css/knowl-buttermorph-frame.css';
+                    styles.href = document.getElementById('knowl-frame-styles-source').href;
                     editor.head.append(styles);
                 }
                 if ((frame.src || '').split('?')[0].endsWith('/payload-schema/designer')) {
