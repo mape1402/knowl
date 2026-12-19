@@ -7,7 +7,7 @@
     <h1 class="z-visually-hidden">Reviews</h1>
     <div class="knowl-catalog-search">
         <form method="get" class="knowl-review-filters">
-            <label class="z-search-field"><span aria-hidden="true">⌕</span><input class="z-form-input" type="search" asp-for="Search" aria-label="Search reviews" placeholder="Name, key, version or requester" /></label>
+            <label class="z-search-field"><span aria-hidden="true">⌕</span><input class="z-form-input" type="search" asp-for="Search" aria-label="Search reviews" title="Press Enter to search all reviews" placeholder="Name, key, version or requester" /><kbd class="knowl-search-hint" aria-hidden="true">Enter</kbd></label>
             <input type="hidden" asp-for="VersionId" /><input type="hidden" asp-for="Sort" /><input type="hidden" asp-for="Descending" />
             <button type="submit" class="z-visually-hidden">Search reviews</button>
         </form>

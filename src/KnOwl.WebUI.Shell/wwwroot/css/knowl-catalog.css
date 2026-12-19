@@ -67,3 +67,6 @@
 .knowl-catalog:not([data-catalog-ready]) [data-catalog-cards] { visibility:hidden; }
 
 .knowl-card-fact { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* Keep the final row/card reachable above the native floating create action. */
+.knowl-workspace:has([data-knowl-create-host]) { padding-bottom:7rem; }

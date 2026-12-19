@@ -16,7 +16,7 @@
         </div>
 
         <form id="event-editor-form" method="post">
-            <div asp-validation-summary="ModelOnly" class="z-message z-message-danger"></div>
+            <div asp-validation-summary="All" class="z-message z-message-danger"></div>
             <knowl-field asp-for="DraftId" kind="Hidden" />
             <knowl-field asp-for="PayloadSchemaJson" kind="Hidden" id="payload-schema-json" />
             <knowl-field asp-for="ReplyPayloadSchemaJson" kind="Hidden" id="reply-payload-schema-json" />
