@@ -15,7 +15,7 @@ var connectionString = FirstConfiguredConnectionString(
 builder.Services.AddKnOwlRuntime(builder.Configuration, options =>
 {
     options.MigrationsAssembly = migrationsAssembly;
-    options.Theme.Title = "Sample KnOwl";
+    options.Theme.Title = "KnOwl";
     options.Theme.Mode = KnOwl.Runtime.WebUI.KnOwlThemeMode.Dark;
     options.Theme.Subtitle = "Contract storage";
     options.Theme.IconImageUrl = "/_content/KnOwl.Runtime.WebUI/img/knowl-icon.png";

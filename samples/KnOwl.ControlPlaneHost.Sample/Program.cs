@@ -60,7 +60,7 @@ if (entraId.IsConfigured)
 var knowlServices = builder.Services.AddKnOwlControlPlane(builder.Configuration, options =>
 {
     options.MigrationsAssembly = migrationsAssembly;
-    options.Theme.Title = "Sample KnOwl";
+    options.Theme.Title = "KnOwl";
     options.Theme.Mode = KnOwl.ControlPlane.WebUI.KnOwlThemeMode.Dark;
     options.Theme.IconImageUrl = "/_content/KnOwl.ControlPlane.WebUI/img/knowl-icon.png";
     options.Home.Path = "/company/home";
@@ -73,7 +73,7 @@ if (entraId.IsConfigured)
 {
     knowlServices.UseWolfAuth(builder.Configuration.GetSection("KnOwl:WolfAuth"), options =>
     {
-        options.ApplicationName = "Sample KnOwl";
+        options.ApplicationName = "KnOwl";
         options.Subtitle = "Sign in with Microsoft Entra ID.";
         options.LoginButtonText = "Login";
         options.LoginPath = "/company/login";
