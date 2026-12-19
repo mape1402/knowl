@@ -193,7 +193,8 @@ namespace KnOwl.Migrations
                     b.HasIndex("Status");
 
                     b.HasIndex("CommandDefinitionId", "VersionNumber")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[VersionNumber] <> ''");
 
                     b.ToTable("CommandVersions", (string)null);
                 });
@@ -514,7 +515,8 @@ namespace KnOwl.Migrations
                     b.HasIndex("Status");
 
                     b.HasIndex("EventDefinitionId", "VersionNumber")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[VersionNumber] <> ''");
 
                     b.ToTable("EventVersions", (string)null);
                 });
