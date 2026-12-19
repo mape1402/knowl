@@ -35,7 +35,12 @@ public sealed class KnOwlButterMorphThemeMapper(
         target.StrongBorderColor = $"color-mix(in srgb, {source.Primary} 35%, {source.Border})";
         target.DangerColor = source.Danger;
         target.SidebarBackgroundColor = source.Sidebar;
-        target.SidebarBrandBackgroundColor = colors.Resolve(branding.SidebarBrandBackgroundColor, source.Primary);
+        // Legacy default branding must follow the resolved shell preset, just like its primary color.
+        var legacy = new KnOwlControlPlaneThemeOptions();
+        var original = ReferenceEquals(branding, hostTheme.Value.Dark) ? legacy.Dark : legacy.Light;
+        target.SidebarBrandBackgroundColor = string.Equals(branding.SidebarBrandBackgroundColor, original.SidebarBrandBackgroundColor, StringComparison.OrdinalIgnoreCase)
+            ? source.Primary
+            : colors.Resolve(branding.SidebarBrandBackgroundColor, source.Primary);
         target.SidebarBorderColor = source.Border;
         target.SidebarTextColor = source.SidebarText;
         target.SidebarMutedTextColor = source.SidebarMuted;

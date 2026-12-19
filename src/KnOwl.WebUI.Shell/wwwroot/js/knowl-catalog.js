@@ -113,6 +113,19 @@
             const css = getComputedStyle(document.documentElement), color = token => css.getPropertyValue(token).trim();
             return window.agGrid.themeQuartz.withParams({ accentColor: color('--z-primary'), backgroundColor: color('--z-surface'), foregroundColor: color('--z-text'), borderColor: color('--z-border'), fontSize: 10, spacing: 6 });
         };
+        const fitGrid = () => {
+            if (mode !== 'grid') return;
+            const workspace = root.closest('.knowl-workspace');
+            if (!workspace) return;
+            const available = workspace.getBoundingClientRect().bottom - gridHost.getBoundingClientRect().top;
+            gridHost.style.setProperty('--knowl-grid-height', `${Math.max(160, Math.floor(available - 1))}px`);
+        };
+        window.addEventListener('resize', fitGrid);
+        root.closest('.knowl-workspace')?.addEventListener('toggle', fitGrid, true);
+        if (window.ResizeObserver) {
+            const observer = new ResizeObserver(fitGrid);
+            observer.observe(root.closest('.knowl-workspace') || root);
+        }
         const status = () => {
             const count = server ? all().length : Math.min(cardsLimit, matches().length);
             const countTotal = server ? total : matches().length;
@@ -125,6 +138,7 @@
             more.textContent = failed ? 'Try again' : 'Load more';
             loading.hidden = !isLoading;
             root.dataset.catalogState = failed ? 'error' : isLoading ? 'loading' : 'ready';
+            requestAnimationFrame(fitGrid);
         };
         const fetchPage = async number => {
             if (pages.has(number)) return pages.get(number);
@@ -197,9 +211,7 @@
                 },
                 columnDefs: [...columns.map(field => ({ field, headerName: field.replace(/([a-z])([A-Z])/g,'$1 $2'), valueGetter: params => params.data?.values[field], sortable: true, resizable: true, flex: 1, minWidth: field === columns[0] ? 180 : 120,
                     cellRenderer: params => {
-                        const anchor = params.data?.card.querySelector('.od-item-title a,.documentation-card-title a');
-                        const span = document.createElement(field === columns[0] && anchor ? 'a' : 'span'); if (!params.data) return span;
-                        if (span.tagName === 'A') span.href = anchor.href;
+                        const span = document.createElement('span'); if (!params.data) return span;
                         span.textContent = params.value || '—'; span.title = params.value || '';
                         if (['Status','Decision','Application','Type','Contract'].includes(field)) { const native = [...params.data.card.querySelectorAll('.z-badge')].find(badge => badge.textContent.trim() === params.value); span.className = 'knowl-grid-status ' + (native?.className || 'z-badge'); }
                         return span;

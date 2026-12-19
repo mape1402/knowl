@@ -11,6 +11,16 @@ namespace KnOwl.Tests;
 public sealed class SharedButterMorphThemeTests
 {
     [Fact]
+    public void Designer_header_follows_blue_preset_in_both_modes()
+    {
+        using var provider = Create(_ => { });
+        var shell = provider.GetRequiredService<IOptions<ZoorceShellOptions>>().Value;
+        var designer = provider.GetRequiredService<IOptions<ButterMorphRazorDesignerOptions>>().Value;
+        Assert.Equal("#0369a1", designer.Theme.Light.SidebarBrandBackgroundColor);
+        Assert.Equal(shell.Dark.Primary, designer.Theme.Dark.SidebarBrandBackgroundColor);
+    }
+
+    [Fact]
     public void Designer_uses_shared_semantic_danger_and_default_mode()
     {
         using var provider = Create(theme => theme.Mode = KnOwlThemeMode.Dark);

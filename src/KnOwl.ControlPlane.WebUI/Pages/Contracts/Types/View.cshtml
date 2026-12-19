@@ -14,8 +14,7 @@
 
             @if (Model.TypeDefinition is not null && !Model.TypeDefinition.IsSystem)
             {
-                <a class="z-button z-button-secondary" asp-page="/Contracts/Types/Edit" asp-route-id="@Model.TypeDefinition.Id">Edit data type</a>
-                <a class="z-button z-button-primary" asp-page="/Contracts/Types/NewVersion" asp-route-id="@Model.TypeDefinition.Id">New version</a>
+                <knowl-create-action id="create-type-version" label="New version" url="@Url.Page("/Contracts/Types/NewVersion", new { id = Model.TypeDefinition.Id })"></knowl-create-action>
             }
         </div>
     </div>
@@ -26,17 +25,7 @@
     }
     else
     {
-        <div class="knowl-definition-summary">
-                <div><span class="event-meta-label">Name</span><p class="event-meta-value">@Model.TypeDefinition.Name</p></div>
-                <div><span class="event-meta-label">Key</span><p class="event-meta-value">@Model.TypeDefinition.Key</p></div>
-                <div><span class="event-meta-label">Versions</span><p class="event-meta-value">@Model.TypeDefinition.Versions.Count</p></div>
-            <details><summary>Description</summary>
-                <span class="event-meta-label">Description</span>
-                <p class="event-meta-value">@(string.IsNullOrWhiteSpace(Model.TypeDefinition.Description) ? "-" : Model.TypeDefinition.Description)</p>
-            </details>
-        </div>
-
-        <section class="od-list-shell mt-3">
+        <section class="od-list-shell">
             @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("type-versions-search", "Search versions", Model.Search, "Version, notes, schema, status", Url.Page("/Contracts/Types/View", new { id = Model.TypeDefinition.Id })!, Model.Versions.Count, Model.TypeDefinition.Versions.Count, new Dictionary<string, string> { ["id"] = Model.TypeDefinition.Id.ToString() }))
 
             @if (!Model.Versions.Any())

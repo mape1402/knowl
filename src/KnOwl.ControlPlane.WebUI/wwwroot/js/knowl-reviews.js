@@ -1,5 +1,5 @@
 (() => {
-    const workspace = document.querySelector('.knowl-review-workspace');
+    const workspace = document.querySelector('.knowl-review-workspace,.knowl-version-workspace');
     if (!workspace) return;
     const tabs = [...workspace.querySelectorAll('[data-review-schema-tab]')];
     const frames = [...workspace.querySelectorAll('[data-review-schema-frame]')];
