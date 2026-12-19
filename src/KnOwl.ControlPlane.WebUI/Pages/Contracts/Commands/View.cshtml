@@ -34,8 +34,7 @@
 
             @if (Model.Command is not null)
             {
-                <a class="z-button z-button-secondary" asp-page="/Contracts/Commands/Edit" asp-route-id="@Model.Command.Id">Edit command</a>
-                <a class="z-button z-button-primary" asp-page="/Contracts/Commands/NewVersion" asp-route-id="@Model.Command.Id">New version</a>
+                <knowl-create-action id="create-command-draft" label="Create draft" url="@Url.Page("/Contracts/Commands/NewVersion", new { id = Model.Command.Id })"></knowl-create-action>
             }
         </div>
     </div>
@@ -48,17 +47,7 @@
     {
         @await Html.PartialAsync("_StatusMessageBox", Model.StatusMessage)
 
-        <div class="knowl-definition-summary">
-                <div><span class="event-meta-label">Name</span><p class="event-meta-value">@Model.Command.Name</p></div>
-                <div><span class="event-meta-label">Key</span><p class="event-meta-value">@(string.IsNullOrWhiteSpace(Model.Command.Key) ? "-" : Model.Command.Key)</p></div>
-                <div><span class="event-meta-label">Versions</span><p class="event-meta-value">@Model.Command.Versions.Count</p></div>
-            <details><summary>Description</summary>
-                <span class="event-meta-label">Description</span>
-                <p class="event-meta-value">@(string.IsNullOrWhiteSpace(Model.Command.Description) ? "-" : Model.Command.Description)</p>
-            </details>
-        </div>
-
-        <section class="od-list-shell mt-3">
+        <section class="od-list-shell">
             @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("command-versions-search", "Search versions", Model.Search, "Version, notes, status, schema kind", Url.Page("/Contracts/Commands/View", new { id = Model.Command.Id })!, Model.Versions.Count, Model.Command.Versions.Count, new Dictionary<string, string> { ["id"] = Model.Command.Id.ToString() }))
 
             @if (!Model.Versions.Any())

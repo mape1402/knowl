@@ -30,17 +30,7 @@
     }
     else
     {
-        <div class="knowl-definition-summary">
-                <div><span class="event-meta-label">Name</span><p class="event-meta-value">@field.Name</p></div>
-                <div><span class="event-meta-label">Key</span><p class="event-meta-value">@field.Key</p></div>
-                <div><span class="event-meta-label">Versions</span><p class="event-meta-value">@field.Versions.Count</p></div>
-            <details><summary>Description</summary>
-                <span class="event-meta-label">Description</span>
-                <p class="event-meta-value">@(string.IsNullOrWhiteSpace(field.Description) ? "-" : field.Description)</p>
-            </details>
-        </div>
-
-        <section class="od-list-shell mt-3">
+        <section class="od-list-shell">
             @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("field-versions-search", "Search versions", Model.Search, "Version, notes, definition, status", Url.Page("/Contracts/MetadataFields/View", new { id = field.Id })!, Model.Versions.Count, field.Versions.Count, new Dictionary<string, string> { ["id"] = field.Id.ToString() }))
 
             @if (!Model.Versions.Any())
