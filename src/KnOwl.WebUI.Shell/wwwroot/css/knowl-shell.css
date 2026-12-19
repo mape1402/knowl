@@ -120,6 +120,7 @@ html[data-knowl-shell="zoorce"] .z-toast-stack { z-index: 100; }
 @media (max-width: 600px) { #knowl-designer-dialog .z-component-dialog { width: calc(100vw - 16px); height: calc(100dvh - 16px); max-height: calc(100dvh - 16px); } }
 
 /* Authoring cards keep their intrinsic height inside the shared shell. */
+.knowl-workspace .collapse { visibility: visible; }
 .knowl-workspace.content-body:has(.event-editor) { display:block; overflow:visible; }
 .knowl-workspace.content-body:has(.event-editor) > .dashboard-section { display:block; flex:none; min-height:auto; }
 .knowl-workspace.content-body .knowl-shared-surface.event-editor { display:block; flex:none; min-height:auto; overflow:visible; }
