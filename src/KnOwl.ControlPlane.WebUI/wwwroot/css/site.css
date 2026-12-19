@@ -1321,6 +1321,10 @@ a:hover          { text-decoration: underline; color: var(--knowl-primary-hover,
     box-shadow: 0 8px 28px rgba(26, 26, 46, 0.16);
 }
 
+.contract-editor-actions .z-button {
+    pointer-events: auto;
+}
+
 .event-schema-block {
     border: 1px solid var(--knowl-border, #e2e3ef);
     border-radius: 8px;

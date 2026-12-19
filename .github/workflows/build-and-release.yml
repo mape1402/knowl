@@ -83,8 +83,50 @@ jobs:
             9.0.x
             10.0.x
 
+      - name: Resolve pinned public dependency source for PR validation
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_sha=$(jq -r .sourceCommit eng/zoorce-source.json)
+          [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "ZOORCE_SOURCE_SHA=$source_sha" >> "$GITHUB_ENV"
+          echo "ZoorceWebUiVersion=0.0.0-ci.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_ENV"
+
+      - name: Checkout pinned Zoorce source for PR validation
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          repository: mape1402/zoorce
+          ref: ${{ env.ZOORCE_SOURCE_SHA }}
+          path: .ci/zoorce
+          persist-credentials: false
+
+      - name: Install Node.js for shared dependency validation
+        if: github.event_name == 'pull_request'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+
+      - name: Build isolated PR dependency packages
+        if: github.event_name == 'pull_request'
+        working-directory: .ci/zoorce
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$ZOORCE_SOURCE_SHA"
+          npm ci
+          npm run css:build
+          dotnet pack Zoorce.slnx -c Release -o "$RUNNER_TEMP/zoorce-packages" \
+            "-p:Version=$ZoorceWebUiVersion" "-p:PackageVersion=$ZoorceWebUiVersion"
+
       - name: Restore
-        run: dotnet restore "$DOTNET_TARGET"
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            dotnet restore "$DOTNET_TARGET" --source "$RUNNER_TEMP/zoorce-packages" --source https://api.nuget.org/v3/index.json
+          else
+            dotnet restore "$DOTNET_TARGET"
+          fi
 
       - name: Build
         run: dotnet build "$DOTNET_TARGET" --no-restore --configuration "$CONFIGURATION"
