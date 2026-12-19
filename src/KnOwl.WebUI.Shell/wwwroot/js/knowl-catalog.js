@@ -52,6 +52,7 @@
         const server = root.dataset.catalogServerPaged === 'true', size = Number(root.dataset.catalogPageSize || blockSize);
         let total = Number(root.dataset.catalogTotal || 0), generation = 0, cardsLimit = blockSize, pendingLoads = 0, cardsLoading = false, failed = false, api;
         let mode = root.dataset.catalogViewMode || 'grid';
+        let gridBootstrapping = !!window.agGrid;
         let sortField = root.dataset.catalogSort || '', descending = root.dataset.catalogDescending === 'true';
         const pages = new Map(), pending = new Map(), controllers = new Set(), actionRenderers = new Set();
         const preference = `knowl-${root.id}-view`;
@@ -95,6 +96,8 @@
         const external = [...(root.closest('.knowl-workspace')?.querySelectorAll('.knowl-catalog-search') || [])]
             .find(section => !section.dataset.catalogClaimed && (section.compareDocumentPosition(root) & Node.DOCUMENT_POSITION_FOLLOWING));
         const nativeForm = external?.querySelector('form');
+        const query = () => (nativeForm?.querySelector('input[type="search"]') || search).value.trim();
+        const emptyMessage = empty.textContent.trim();
         if (nativeForm) {
             external.dataset.catalogClaimed = 'true'; nativeForm.classList.add('knowl-catalog-search-form');
             root.querySelector('[data-catalog-toolbar]').prepend(nativeForm); search.parentElement.hidden = true; external.hidden = true;
@@ -113,13 +116,15 @@
         const status = () => {
             const count = server ? all().length : Math.min(cardsLimit, matches().length);
             const countTotal = server ? total : matches().length;
-            summary.textContent = failed ? 'Unable to load records. Try again.' : countTotal ? `${Math.min(count, countTotal)} loaded of ${countTotal}` : 'No matching records';
+            const isLoading = pendingLoads > 0 || (mode === 'grid' && gridBootstrapping);
+            summary.textContent = isLoading ? 'Loading records…' : failed ? 'Unable to load records. Try again.' : countTotal ? `${Math.min(count, countTotal)} loaded of ${countTotal}` : query() ? 'No matching records' : 'No records yet';
+            empty.textContent = query() ? emptyMessage : emptyMessage.replace(/^No matching ([^.]+)\./, 'No $1 yet.');
             empty.hidden = countTotal !== 0 || mode !== 'cards' || !!cardsHost.querySelector('.z-message');
             sentinel.hidden = mode !== 'cards' || cardsLimit >= countTotal;
             more.hidden = mode !== 'cards' || pendingLoads > 0 || (!failed && ('IntersectionObserver' in window || cardsLimit >= countTotal));
             more.textContent = failed ? 'Try again' : 'Load more';
-            loading.hidden = pendingLoads === 0;
-            root.dataset.catalogState = failed ? 'error' : pendingLoads > 0 ? 'loading' : 'ready';
+            loading.hidden = !isLoading;
+            root.dataset.catalogState = failed ? 'error' : isLoading ? 'loading' : 'ready';
         };
         const fetchPage = async number => {
             if (pages.has(number)) return pages.get(number);
@@ -169,13 +174,13 @@
             const current = generation; pendingLoads++; failed = false; status();
             try { const rows = await range(params.startRow, params.endRow); if (current !== generation) { params.failCallback(); return; } params.successCallback(rows, server ? total : matches().length); }
             catch (error) { if (current === generation && error.name !== 'AbortError') failed = true; params.failCallback(); }
-            finally { if (current === generation) { pendingLoads--; status(); } }
+            finally { if (current === generation) { pendingLoads--; gridBootstrapping = false; status(); } }
         } };
         const reset = () => {
             generation++; controllers.forEach(controller => controller.abort()); controllers.clear(); pending.clear();
             document.dispatchEvent(new CustomEvent('knowl:catalog-update')); actionRenderers.forEach(renderer => renderer.restore());
             if (server) { all().forEach(row => row.card.remove()); pages.clear(); }
-            cardsLimit = blockSize; pendingLoads = 0; cardsLoading = false; failed = false;
+            cardsLimit = blockSize; pendingLoads = 0; cardsLoading = false; failed = false; gridBootstrapping = !!api;
             api?.setGridOption('datasource', datasource); if (mode === 'cards') showCards();
         };
         if (window.agGrid) {
@@ -197,7 +202,12 @@
                 }
             });
         } else { mode = 'cards'; root.querySelector('[data-catalog-view="grid"]').disabled = true; }
-        const fitGrid = () => { if (mode === 'grid') gridHost.style.height = Math.max(320, window.innerHeight - gridHost.getBoundingClientRect().top - 30) + 'px'; };
+        const fitGrid = () => {
+            if (mode !== 'grid') return;
+            const create = document.querySelector('[data-knowl-create-host]')?.getBoundingClientRect();
+            const bottomSpace = create ? Math.max(30, window.innerHeight - create.top + 16) : 30;
+            gridHost.style.height = Math.max(320, window.innerHeight - gridHost.getBoundingClientRect().top - bottomSpace) + 'px';
+        };
         window.addEventListener('resize', fitGrid);
         const show = next => {
             document.dispatchEvent(new CustomEvent('knowl:catalog-update'));

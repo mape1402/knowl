@@ -80,6 +80,7 @@ public static class KnOwlControlPlaneBootstrapExtensions
         }
 
         app.UseHttpsRedirection();
+        app.UseKnOwlBrowserStatusPages();
         app.UseRouting();
         if (app.Services.GetService<IAuthenticationSchemeProvider>() is not null)
         {

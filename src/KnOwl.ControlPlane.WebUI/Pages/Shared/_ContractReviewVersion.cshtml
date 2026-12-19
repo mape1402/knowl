@@ -31,7 +31,10 @@
     {
         <ul class="knowl-review-history-list">
         @foreach (var review in Model.History)
-        { <li><a class="knowl-review-history-item" asp-page="/Contracts/Reviews/Details" asp-route-id="@review.Id"><strong>@review.Operation</strong><span>@review.Decision / @review.Application</span><small>@review.RequestedAtUtc.ToString("u") · @review.RequestedBy</small></a></li> }
+        { <li><a class="knowl-review-history-item" asp-page="/Contracts/Reviews/Details" asp-route-id="@review.Id"><strong>@review.Operation</strong><span>@review.Decision / @review.Application</span><small>@review.RequestedAtUtc.ToString("u") · @review.RequestedBy</small></a>
+            @if (review.ResultArtifactId is { } artifactId)
+            { <a class="z-button z-button-ghost" asp-page="/Contracts/ContractArtifacts/Index" asp-route-groupKey="@($"{Model.Kind}:{Model.DefinitionId:N}")" asp-route-search="@review.VersionNumber" title="@artifactId">Open artifact</a> }
+        </li> }
         </ul>
         <a asp-page="/Contracts/Reviews/Index" asp-route-kind="@Model.Kind" asp-route-versionId="@Model.VersionId">All attempts for this version</a>
     }

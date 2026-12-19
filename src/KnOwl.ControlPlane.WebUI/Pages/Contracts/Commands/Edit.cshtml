@@ -8,13 +8,10 @@
     <knowl-card class="event-editor">
         <div class="knowl-surface-header">
             <h1>Edit command</h1>
-            <a class="z-button z-button-secondary z-button-sm" asp-page="/Contracts/Commands/Index">
-                <i class="bi bi-arrow-left"></i> Back to list
-            </a>
         </div>
 
         <form method="post">
-            <div asp-validation-summary="ModelOnly" class="z-message z-message-danger"></div>
+            <div asp-validation-summary="All" class="z-message z-message-danger"></div>
             <knowl-field asp-for="Id" kind="Hidden" />
 
             <div class="row g-3 mb-3">
