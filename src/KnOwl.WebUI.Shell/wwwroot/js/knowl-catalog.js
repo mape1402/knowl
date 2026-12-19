@@ -127,7 +127,7 @@
             observer.observe(root.closest('.knowl-workspace') || root);
         }
         const status = () => {
-            const count = server ? all().length : Math.min(cardsLimit, matches().length);
+            const count = server ? all().length : mode === 'grid' ? matches().length : Math.min(cardsLimit, matches().length);
             const countTotal = server ? total : matches().length;
             const isLoading = pendingLoads > 0 || (mode === 'grid' && gridBootstrapping);
             summary.textContent = isLoading ? 'Loading records…' : failed ? 'Unable to load records. Try again.' : countTotal ? `${Math.min(count, countTotal)} loaded of ${countTotal}` : query() ? 'No matching records' : 'No records yet';
@@ -223,13 +223,6 @@
                 }
             });
         } else { mode = 'cards'; root.querySelector('[data-catalog-view="grid"]').disabled = true; }
-        const fitGrid = () => {
-            if (mode !== 'grid') return;
-            const create = document.querySelector('[data-knowl-create-host]')?.getBoundingClientRect();
-            const bottomSpace = create ? Math.max(30, window.innerHeight - create.top + 16) : 30;
-            gridHost.style.height = Math.max(320, window.innerHeight - gridHost.getBoundingClientRect().top - bottomSpace) + 'px';
-        };
-        window.addEventListener('resize', fitGrid);
         const show = next => {
             document.dispatchEvent(new CustomEvent('knowl:catalog-update'));
             if (next === 'cards') actionRenderers.forEach(renderer => renderer.restore());

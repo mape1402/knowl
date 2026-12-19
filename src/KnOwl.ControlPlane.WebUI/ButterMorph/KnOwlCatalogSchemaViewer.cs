@@ -11,11 +11,24 @@ internal sealed class KnOwlCatalogSchemaViewer
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     internal static ButterMorphPayloadSchemaViewerLoadResult ForType(SchemaTypeDefinition definition)
-        => new()
+    {
+        var value = JsonNode.Parse(string.IsNullOrWhiteSpace(definition.JsonSchema) ? "{}" : definition.JsonSchema);
+        var schema = new JsonObject
+        {
+            ["type"] = "object",
+            ["properties"] = new JsonObject { ["value"] = value?.DeepClone() },
+            // The viewer explores a value of this type; retain its complete original schema for inspection/export.
+            ["x-data-type-schema"] = value?.DeepClone()
+        };
+        if (value is JsonObject original)
+            foreach (var key in new[] { "$defs", "definitions" })
+                if (original[key] is { } definitions) schema[key] = definitions.DeepClone();
+        return new()
         {
             Definition = Identity(definition.Key, definition.Name, definition.Description, definition.Version, definition.Comment),
-            JsonSchema = definition.JsonSchema
+            JsonSchema = schema.ToJsonString()
         };
+    }
 
     internal static ButterMorphPayloadSchemaViewerLoadResult ForField(CustomFieldDefinition definition)
     {
