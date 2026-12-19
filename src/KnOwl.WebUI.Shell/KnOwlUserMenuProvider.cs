@@ -7,7 +7,7 @@ using Zoorce.Web.UI.Abstractions.UserContext;
 
 namespace KnOwl.WebUI.Shell;
 
-/// <summary>Adapts existing authenticated KnOwl claims to the shared optional account menu.</summary>
+/// <summary>Presents guest status or existing authenticated KnOwl claims in the shared account menu.</summary>
 public sealed class KnOwlUserMenuProvider : IUserMenuProvider
 {
     private readonly IHttpContextAccessor _context;
@@ -23,12 +23,14 @@ public sealed class KnOwlUserMenuProvider : IUserMenuProvider
         _options = options.Value;
     }
 
-    /// <summary>Returns the current profile only when WolfAuth is enabled and the request is authenticated.</summary>
+    /// <summary>Returns guest presentation or the authenticated profile without changing host authentication.</summary>
     public UserMenuProfile? GetCurrentUser()
     {
         var context = _context.HttpContext;
         var principal = context?.User;
-        if (!_enabled || principal?.Identity?.IsAuthenticated != true) return null;
+        if (context is null) return null;
+        if (!_enabled || principal?.Identity?.IsAuthenticated != true)
+            return new UserMenuProfile("Guest", "Not signed in", Actions: []);
         var name = principal.FindFirst("name")?.Value ?? principal.FindFirst(ClaimTypes.Name)?.Value ?? principal.Identity.Name;
         var email = principal.FindFirst("preferred_username")?.Value ?? principal.FindFirst("upn")?.Value
             ?? principal.FindFirst(ClaimTypes.Email)?.Value ?? principal.FindFirst("email")?.Value;

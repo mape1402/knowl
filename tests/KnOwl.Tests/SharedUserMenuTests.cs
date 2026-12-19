@@ -13,12 +13,15 @@ public sealed class SharedUserMenuTests
     [Theory]
     [InlineData(false, true)]
     [InlineData(true, false)]
-    public void Menu_is_absent_without_enabled_authentication_and_an_authenticated_identity(bool enabled, bool authenticated)
+    public void Guest_menu_does_not_claim_authentication_or_offer_logout(bool enabled, bool authenticated)
     {
         using var provider = CreateServices(enabled).BuildServiceProvider();
         using var scope = provider.CreateScope();
         SetPrincipal(scope.ServiceProvider, authenticated, new Claim("name", "Test user"));
-        Assert.Null(scope.ServiceProvider.GetRequiredService<IUserMenuProvider>().GetCurrentUser());
+        var profile = scope.ServiceProvider.GetRequiredService<IUserMenuProvider>().GetCurrentUser()!;
+        Assert.Equal("Guest", profile.DisplayName);
+        Assert.Equal("Not signed in", profile.Email);
+        Assert.Empty(profile.Actions!);
     }
 
     [Fact]
