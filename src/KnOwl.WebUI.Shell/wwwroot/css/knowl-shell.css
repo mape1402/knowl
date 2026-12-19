@@ -38,7 +38,7 @@ ol.knowl-content-list { list-style: decimal; }
 .knowl-shared-surface .validation-summary-errors { margin-bottom: 1rem; }
 .knowl-workspace .validation-summary-errors.z-message { display: block; min-width: 0; }
 .knowl-workspace .validation-summary-errors.z-message ul { margin: 0; padding-left: 1.25rem; }
-.knowl-catalog-header .documentation-reader-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; min-width: 0; max-width: 100%; margin-left: auto; }
+.knowl-catalog-header.knowl-page-heading .documentation-reader-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; min-width: 0; max-width: 100%; margin-left: auto; }
 .knowl-shared-surface .event-editor-actions { margin: 1.25rem 0 0; padding: 1rem 0 0; background: transparent; }
 .knowl-shared-surface .od-item-title a { color: var(--z-text); text-decoration: none; }
 .knowl-shared-surface[data-open-url] { cursor: pointer; }
