@@ -17,6 +17,54 @@ namespace KnOwl.Tests;
 /// <summary>Verifies that the read-only viewer resolves historical review documents independently of source metadata.</summary>
 public sealed class ContractReviewViewerTests
 {
+    [Theory]
+    [InlineData("type")]
+    [InlineData("field")]
+    public async Task CatalogVersionViewerUsesSelectedDefinitionWithoutChangingIt(string kind)
+    {
+        var services = new ServiceCollection();
+        services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseInMemoryDatabase(Guid.NewGuid().ToString()));
+        services.AddKnOwlControlPlaneDistributionStorageEntityFramework();
+        services.AddKnOwlControlPlaneApplication(); services.AddKnOwlControlPlaneDistributionApplication();
+        using var provider = services.BuildServiceProvider(); using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+        Guid parentId; Guid versionId;
+        const string typeJson = """{"key":"code","name":"Code","version":"1.0.0","baseType":"string","schema":{"type":"string","pattern":"^[A-Z]+$"}}""";
+        const string fieldJson = """{"key":"reference","name":"Reference","version":"1.0.0","dataType":"string","isRequired":true,"isActive":true,"appliesTo":["Field"],"validation":{"minLength":3}}""";
+        if (kind == "type")
+        {
+            var parent = new SchemaTypeDefinition { Key = "code", Name = "Code" };
+            var version = new SchemaTypeVersion { SchemaTypeDefinitionId = parent.Id, VersionNumber = "1.0.0", DefinitionJson = typeJson };
+            parentId = parent.Id; versionId = version.Id; db.SchemaTypes.Add(parent); db.SchemaTypeVersions.Add(version);
+        }
+        else
+        {
+            var parent = new ContractFieldMetadataDefinition { Key = "reference", Name = "Reference" };
+            var version = new ContractFieldMetadataVersion { ContractFieldMetadataDefinitionId = parent.Id, VersionNumber = "1.0.0", DefinitionJson = fieldJson };
+            parentId = parent.Id; versionId = version.Id; db.ContractFieldMetadataDefinitions.Add(parent); db.ContractFieldMetadataVersions.Add(version);
+        }
+        await db.SaveChangesAsync();
+        var viewer = new KnOwlPayloadSchemaViewerHost(scope.ServiceProvider.GetRequiredService<IEventInteractionService>(),
+            scope.ServiceProvider.GetRequiredService<ICommandInteractionService>(), scope.ServiceProvider.GetRequiredService<IContractArtifactRepository>(),
+            schemaTypes: scope.ServiceProvider.GetRequiredService<ISchemaTypeInteractionService>(),
+            metadataFields: scope.ServiceProvider.GetRequiredService<IContractFieldMetadataInteractionService>());
+        var result = await viewer.Load(new ButterMorphPayloadSchemaViewerLoadRequest { ContextKey = $"{kind}-version:view:{parentId}:{versionId}" });
+        using var json = System.Text.Json.JsonDocument.Parse(result.JsonSchema);
+        Assert.Equal("1.0.0", result.Definition.Version);
+        if (kind == "type")
+        {
+            Assert.Equal("^[A-Z]+$", json.RootElement.GetProperty("pattern").GetString());
+            Assert.Equal(typeJson, (await db.SchemaTypeVersions.FindAsync(versionId))!.DefinitionJson);
+        }
+        else
+        {
+            Assert.Equal(3, json.RootElement.GetProperty("properties").GetProperty("reference").GetProperty("minLength").GetInt32());
+            Assert.Equal("reference", json.RootElement.GetProperty("required")[0].GetString());
+            Assert.Equal("reference", json.RootElement.GetProperty("x-custom-field-definition").GetProperty("key").GetString());
+            Assert.Equal(fieldJson, (await db.ContractFieldMetadataVersions.FindAsync(versionId))!.DefinitionJson);
+        }
+    }
+
     [Fact]
     public async Task DetailPageRetainsSnapshotWhenSourceMetadataIsMissing()
     {
