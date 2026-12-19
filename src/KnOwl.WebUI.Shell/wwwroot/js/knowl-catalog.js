@@ -188,9 +188,18 @@
                 context: { actionRenderers }, theme: theme(), rowModelType: 'infinite', datasource,
                 cacheBlockSize: blockSize, maxBlocksInCache: 20, maxConcurrentDatasourceRequests: 1,
                 blockLoadDebounceMillis: 100, rowHeight: 45, headerHeight: 34, suppressMultiSort: true,
+                onRowClicked: event => {
+                    if (!event.data || event.event?.target?.closest('a,button,input,select,textarea,[data-knowl-menu]')) return;
+                    const card = event.data.card;
+                    const anchor = card.querySelector('.od-item-title a,.documentation-card-title a');
+                    if (anchor) anchor.click();
+                    else if (card.matches('a[href],[data-open-url]')) card.click();
+                },
                 columnDefs: [...columns.map(field => ({ field, headerName: field.replace(/([a-z])([A-Z])/g,'$1 $2'), valueGetter: params => params.data?.values[field], sortable: true, resizable: true, flex: 1, minWidth: field === columns[0] ? 180 : 120,
                     cellRenderer: params => {
-                        const span = document.createElement('span'); if (!params.data) return span;
+                        const anchor = params.data?.card.querySelector('.od-item-title a,.documentation-card-title a');
+                        const span = document.createElement(field === columns[0] && anchor ? 'a' : 'span'); if (!params.data) return span;
+                        if (span.tagName === 'A') span.href = anchor.href;
                         span.textContent = params.value || '—'; span.title = params.value || '';
                         if (['Status','Decision','Application','Type','Contract'].includes(field)) { const native = [...params.data.card.querySelectorAll('.z-badge')].find(badge => badge.textContent.trim() === params.value); span.className = 'knowl-grid-status ' + (native?.className || 'z-badge'); }
                         return span;

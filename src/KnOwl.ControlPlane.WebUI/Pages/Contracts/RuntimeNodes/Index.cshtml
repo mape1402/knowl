@@ -473,7 +473,7 @@ else
 
     const showToast = (message, type = 'info') => {
         const notify = type === 'error' ? window.Zoorce?.danger : type === 'success' ? window.Zoorce?.success : window.Zoorce?.info;
-        notify?.(type === 'error' ? 'Review' : 'Message', message);
+        notify?.('Runtime node', message);
     };
 
     const value = key => current?.[key] ?? '';

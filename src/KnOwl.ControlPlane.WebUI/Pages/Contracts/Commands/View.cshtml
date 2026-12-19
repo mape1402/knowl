@@ -2,7 +2,7 @@
 @model KnOwl.ControlPlane.WebUI.Pages.Contracts.Commands.ViewModel
 @using KnOwl.ControlPlane.Design.Core
 @{
-    ViewData["Title"] = "Command Details";
+    ViewData["Title"] = Model.Command?.Name ?? "Command Details";
 
     string StatusLabel(ContractVersionStatus status) => status switch
     {

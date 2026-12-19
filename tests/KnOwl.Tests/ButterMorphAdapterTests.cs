@@ -18,6 +18,28 @@ namespace KnOwl.Tests;
 
 public sealed class ButterMorphAdapterTests
 {
+    [Theory]
+    [InlineData("command-create-request:new:")]
+    [InlineData("command-create-reply:new:")]
+    [InlineData("command-version-request:new:")]
+    [InlineData("command-version-reply:new:")]
+    public async Task Reopening_a_captured_payload_preserves_its_definition(string prefix)
+    {
+        var context = prefix + Guid.NewGuid();
+        var store = new KnOwlButterMorphDraftStore();
+        store.SavePayloadSchema(context, """{"key":"saved-command","name":"Saved command","version":"2.1.0","versionComment":"Retained comment","type":"object","properties":{}}""");
+        var page = new KnOwl.ControlPlane.WebUI.Pages.Contracts.ButterMorphDraftsModel(store);
+        page.OnGetPayloadSchema(context);
+        var host = CreatePayloadSchemaHost(store: store);
+
+        var result = await host.Load(new ButterMorphPayloadSchemaDesignerLoadRequest { ContextKey = context });
+
+        Assert.Equal("saved-command", result.Definition.Key);
+        Assert.Equal("Saved command", result.Definition.Name);
+        Assert.Equal("2.1.0", result.Definition.Version);
+        Assert.Equal("Retained comment", result.Definition.VersionComment);
+    }
+
     [Fact]
     public void ContextKeysRoundTripGuidIdentifiers()
     {

@@ -2,7 +2,7 @@
 @model KnOwl.ControlPlane.WebUI.Pages.Contracts.Events.ViewModel
 @using KnOwl.ControlPlane.Design.Core
 @{
-    ViewData["Title"] = "Event Details";
+    ViewData["Title"] = Model.Event?.Name ?? "Event Details";
     var newVersionUrl = Model.Event is null
         ? string.Empty
         : $"/buttermorph/payload-schema/designer?context=event-version:new:{Model.Event.Id}&mode=edit&popup=true";

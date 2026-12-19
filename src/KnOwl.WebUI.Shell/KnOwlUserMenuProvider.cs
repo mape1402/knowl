@@ -30,7 +30,12 @@ public sealed class KnOwlUserMenuProvider : IUserMenuProvider
         var principal = context?.User;
         if (context is null) return null;
         if (!_enabled || principal?.Identity?.IsAuthenticated != true)
-            return new UserMenuProfile("Guest", "Not signed in", Actions: []);
+        {
+            var action = _enabled
+                ? new UserMenuAction("Sign in", context.Request.PathBase + _options.LoginPath)
+                : new UserMenuAction("Session information", "#knowl-guest-session");
+            return new UserMenuProfile("Guest", "Not signed in", Actions: [action]);
+        }
         var name = principal.FindFirst("name")?.Value ?? principal.FindFirst(ClaimTypes.Name)?.Value ?? principal.Identity.Name;
         var email = principal.FindFirst("preferred_username")?.Value ?? principal.FindFirst("upn")?.Value
             ?? principal.FindFirst(ClaimTypes.Email)?.Value ?? principal.FindFirst("email")?.Value;

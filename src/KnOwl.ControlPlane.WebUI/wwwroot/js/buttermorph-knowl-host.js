@@ -177,6 +177,12 @@
             const schema = await loadDraftSchema(contextKey);
             if (schema && hiddenSchema) {
                 hiddenSchema.value = schema;
+                const summary = button.closest('form')?.querySelector('[data-knowl-schema-validation="' + targetId + '"]');
+                if (summary) {
+                    summary.replaceChildren();
+                    summary.classList.remove('validation-summary-errors');
+                    summary.classList.add('validation-summary-valid');
+                }
                 if (status) {
                     status.textContent = "Schema captured from ButterMorph.";
                     status.classList.remove("text-danger");

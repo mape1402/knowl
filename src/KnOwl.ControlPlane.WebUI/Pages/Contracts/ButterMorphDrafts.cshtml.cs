@@ -8,7 +8,7 @@ public class ButterMorphDraftsModel(KnOwlButterMorphDraftStore draftStore) : Pag
 {
     public IActionResult OnGetPayloadSchema(string context)
     {
-        var schema = draftStore.TakePayloadSchema(context);
+        var schema = draftStore.GetPayloadSchema(context);
         return new JsonResult(new
         {
             payloadSchemaJson = schema
