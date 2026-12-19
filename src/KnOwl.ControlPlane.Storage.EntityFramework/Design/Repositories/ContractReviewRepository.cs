@@ -99,6 +99,7 @@ public sealed class ContractReviewRepository(KnOwlDbContext db) : IContractRevie
                 var version = await db.EventVersions.FirstAsync(x => x.Id == source.VersionId, cancellationToken);
                 if (version.Revision != source.Revision) throw new InvalidOperationException("The source version changed.");
                 version.Status = status; version.ActiveReviewId = active; version.UpdatedAtUtc = DateTime.UtcNow;
+                if (artifact is not null) version.VersionNumber = artifact.VersionNumber;
                 SetTimestamps(version, source.Status, status);
                 db.Entry(version).Property(x => x.Revision).IsModified = true;
             }
@@ -107,6 +108,7 @@ public sealed class ContractReviewRepository(KnOwlDbContext db) : IContractRevie
                 var version = await db.CommandVersions.FirstAsync(x => x.Id == source.VersionId, cancellationToken);
                 if (version.Revision != source.Revision) throw new InvalidOperationException("The source version changed.");
                 version.Status = status; version.ActiveReviewId = active; version.UpdatedAtUtc = DateTime.UtcNow;
+                if (artifact is not null) version.VersionNumber = artifact.VersionNumber;
                 SetTimestamps(version, source.Status, status);
                 db.Entry(version).Property(x => x.Revision).IsModified = true;
             }

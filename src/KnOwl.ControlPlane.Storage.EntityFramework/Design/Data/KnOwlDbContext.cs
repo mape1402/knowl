@@ -123,7 +123,7 @@ public class KnOwlDbContext : DbContext
         {
             entity.ToTable("EventVersions");
             entity.HasKey(x => x.Id);
-            entity.HasIndex(x => new { x.EventDefinitionId, x.VersionNumber }).IsUnique();
+            entity.HasIndex(x => new { x.EventDefinitionId, x.VersionNumber }).IsUnique().HasFilter("[VersionNumber] <> ''");
             entity.HasIndex(x => x.Status);
             entity.HasIndex(x => x.CreatedAtUtc);
             entity.Property(x => x.Status)
@@ -152,7 +152,7 @@ public class KnOwlDbContext : DbContext
         {
             entity.ToTable("CommandVersions");
             entity.HasKey(x => x.Id);
-            entity.HasIndex(x => new { x.CommandDefinitionId, x.VersionNumber }).IsUnique();
+            entity.HasIndex(x => new { x.CommandDefinitionId, x.VersionNumber }).IsUnique().HasFilter("[VersionNumber] <> ''");
             entity.HasIndex(x => x.Status);
             entity.HasIndex(x => x.CreatedAtUtc);
             entity.Property(x => x.Status)

@@ -76,13 +76,8 @@ public class NewModel(ICommandInteractionService commands) : PageModel
             return Page();
         }
 
-        if (string.IsNullOrWhiteSpace(definition.Version))
-        {
-            ModelState.AddModelError(nameof(PayloadSchemaJson), "Command version is required in the request schema.");
-            return Page();
-        }
-
-        var version = definition.Version.Trim();
+        definition.Version = "Draft";
+        PayloadSchemaJson = KnOwlButterMorphDefinitionMapper.GetSchemaJson(definition);
         var now = DateTime.UtcNow;
         CommandDefinition commandDefinition = new()
         {
@@ -95,7 +90,7 @@ public class NewModel(ICommandInteractionService commands) : PageModel
 
         commandDefinition.Versions.Add(new CommandVersion
         {
-            VersionNumber = version,
+            VersionNumber = string.Empty,
             PayloadSchemaJson = PayloadSchemaJson,
             ReplyPayloadSchemaJson = string.IsNullOrWhiteSpace(ReplyPayloadSchemaJson) ? null : ReplyPayloadSchemaJson,
             Comment = string.IsNullOrWhiteSpace(definition.VersionComment) ? null : definition.VersionComment.Trim(),
@@ -104,7 +99,7 @@ public class NewModel(ICommandInteractionService commands) : PageModel
         });
 
         await commands.Create(commandDefinition, cancellationToken);
-        return RedirectToPage("/Contracts/Commands/View", new { id = commandDefinition.Id, version });
+        return RedirectToPage("/Contracts/Commands/View", new { id = commandDefinition.Id });
     }
 
     private void SetButterMorphContexts()

@@ -6,7 +6,7 @@
 @using Microsoft.AspNetCore.Html
 @{
     var review = Model.Review;
-    ViewData["Title"] = $"Review · {review.Name} {review.VersionNumber}";
+    ViewData["Title"] = $"Review · {review.Name} {(string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft" : review.VersionNumber)}";
     var versionPage = review.Kind == ContractArtifactType.Event ? "/Contracts/Events/Version" : "/Contracts/Commands/Version";
     var parts = review.Kind == ContractArtifactType.Command ? CommandArtifactPayloadDocument.Read(review.PayloadSchemaJson) : null;
     var schemas = new List<(string Part, string Label)> { ("request", review.Kind == ContractArtifactType.Event ? "Event payload" : "Request") };
@@ -19,7 +19,7 @@
     <header class="knowl-review-commandbar">
         <div class="knowl-review-identity">
             <span class="knowl-review-operation"><i class="bi bi-shield-check" aria-hidden="true"></i>@review.Operation review</span>
-            <div><h1>@review.Name · @review.VersionNumber</h1><p>@review.Kind · @review.ContractKey</p></div>
+            <div><h1>@review.Name · @(string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft" : review.VersionNumber)</h1><p>@review.Kind · @review.ContractKey</p></div>
         </div>
         <div class="knowl-review-commandbar-actions">
             <button type="button" class="z-button z-button-ghost knowl-review-copy-link" data-review-copy-link><i class="bi bi-link-45deg" aria-hidden="true"></i><span>Copy link</span></button>
@@ -58,7 +58,7 @@
                 <div class="knowl-review-metadata-wide"><dt>Requested (UTC)</dt><dd>@review.RequestedAtUtc.ToString("yyyy-MM-dd HH:mm")</dd></div>
                 @if (review.DecidedAtUtc is { } decided) { <div class="knowl-review-metadata-wide"><dt>Decision by @review.DecidedBy · @decided.ToString("u")</dt><dd>@review.DecisionReason</dd></div> }
                 @if (review.ClosedAtUtc is { } closed) { <div class="knowl-review-metadata-wide"><dt>@review.Application by @review.ClosedBy · @closed.ToString("u")</dt><dd>@review.AbortReason @review.ApplicationNote</dd></div> }
-                @if (review.ResultArtifactId is { } artifactId) { <div class="knowl-review-metadata-wide"><dt>Published artifact</dt><dd><a asp-page="/Contracts/ContractArtifacts/Index" asp-route-groupKey="@($"{review.Kind}:{review.DefinitionId:N}")" asp-route-search="@review.VersionNumber">Open artifact @artifactId</a></dd></div> }
+                @if (review.ResultArtifactId is { } artifactId) { <div class="knowl-review-metadata-wide"><dt>Published artifact</dt><dd><a asp-page="/Contracts/ContractArtifacts/Index" asp-route-groupKey="@($"{review.Kind}:{review.DefinitionId:N}")">Open artifact @artifactId</a></dd></div> }
             </dl>
             <details class="knowl-review-context"><summary>Submission details</summary><p>@review.Description</p><p>@review.Comment</p><dl><dt>Review</dt><dd>@review.Id</dd><dt>Provenance</dt><dd>@review.Provenance</dd><dt>Content hash</dt><dd>@review.ContentHash</dd><dt>Fingerprint</dt><dd>@review.Fingerprint</dd></dl></details>
             @if (canAct)
@@ -67,7 +67,7 @@
                     <span class="knowl-review-section-label">Available actions</span>
                     @if (review.Decision == ContractReviewDecision.Pending)
                     {
-                        <form method="post" asp-page-handler="Action" data-status-transition-form data-confirm-title="Approve review" data-confirm-message="Record approval for @review.ContractKey @review.VersionNumber? Application remains a separate action." data-confirm-label="Approve review">
+                        <form method="post" asp-page-handler="Action" data-status-transition-form data-confirm-title="Approve review" data-confirm-message="Record approval for @review.ContractKey @(string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft" : review.VersionNumber)? Application remains a separate action." data-confirm-label="Approve review">
                             <input type="hidden" name="revision" value="@review.Revision" /><input type="hidden" name="action" value="approve" />
                             <button class="z-button z-button-primary knowl-review-primary-action" type="submit"><i class="bi bi-check2" aria-hidden="true"></i>Approve review</button>
                         </form>
@@ -78,8 +78,12 @@
                         @if (review.Decision == ContractReviewDecision.Approved)
                         {
                             <p class="knowl-review-action-note">Approved. Apply the decision to perform @review.Operation.ToString().ToLowerInvariant() and create its lifecycle artifact.</p>
-                            <form method="post" asp-page-handler="Action" data-status-transition-form data-confirm-title="Apply approved review" data-confirm-message="Perform @review.Operation for @review.ContractKey @review.VersionNumber?" data-confirm-label="Apply @review.Operation">
+                            <form method="post" asp-page-handler="Action" data-status-transition-form data-confirm-title="Apply approved review" data-confirm-message="Perform @review.Operation for @review.ContractKey @(string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft" : review.VersionNumber)?" data-confirm-label="Apply @review.Operation">
                                 <input type="hidden" name="revision" value="@review.Revision" /><input type="hidden" name="action" value="apply" />
+                                @if (review.Operation == ContractReviewOperation.Publish && string.IsNullOrWhiteSpace(review.VersionNumber))
+                                {
+                                    <knowl-field asp-for="DeploymentVersion" label="Deployment version" placeholder="1.0.0" maxlength="13" />
+                                }
                                 <button class="z-button z-button-primary knowl-review-primary-action" type="submit">Apply @review.Operation</button>
                             </form>
                         }

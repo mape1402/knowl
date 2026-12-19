@@ -13,7 +13,7 @@ public class CommandVersion
     public Guid CommandDefinitionId { get; set; }
     public CommandDefinition CommandDefinition { get; set; } = null!;
 
-    [Required]
+    [Required(AllowEmptyStrings = true)]
     [MaxLength(13)]
     public string VersionNumber { get; set; } = string.Empty;
 

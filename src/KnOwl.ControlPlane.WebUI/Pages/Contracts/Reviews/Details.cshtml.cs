@@ -12,6 +12,8 @@ public sealed class DetailsModel(IContractReviewService reviews, IContractReview
     public ContractReview Review { get; private set; } = null!;
     public bool SourceAvailable { get; private set; }
     [BindProperty] public string? Reason { get; set; }
+    /// <summary>Gets or sets the semantic version assigned by explicit deployment.</summary>
+    [BindProperty] public string? DeploymentVersion { get; set; }
     [TempData] public string? StatusMessage { get; set; }
     public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken cancellationToken)
     {
@@ -26,7 +28,7 @@ public sealed class DetailsModel(IContractReviewService reviews, IContractReview
     {
         try
         {
-            var result = await reviews.Act(id, revision, action, User.Identity?.Name ?? "Unauthenticated local user", reason, cancellationToken);
+            var result = await reviews.Act(id, revision, action, User.Identity?.Name ?? "Unauthenticated local user", reason, cancellationToken, DeploymentVersion);
             StatusMessage = $"Review {action} completed. Decision: {result.Decision}; application: {result.Application}.";
         }
         catch (KeyNotFoundException) { return NotFound(); }

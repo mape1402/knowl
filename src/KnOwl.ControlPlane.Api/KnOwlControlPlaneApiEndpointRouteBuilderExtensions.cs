@@ -280,7 +280,7 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
                 {
                     new EventVersion
                     {
-                        VersionNumber = request.VersionNumber.Trim(),
+                        VersionNumber = string.Empty,
                         PayloadSchemaJson = request.PayloadSchemaJson,
                         Comment = request.Comment
                     }
@@ -310,15 +310,10 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
                 return Results.NotFound();
             }
 
-            if (await service.VersionExists(id, request.VersionNumber, cancellationToken))
-            {
-                return Conflict($"Event version '{request.VersionNumber}' already exists.");
-            }
-
             var version = new EventVersion
             {
                 EventDefinitionId = id,
-                VersionNumber = request.VersionNumber.Trim(),
+                VersionNumber = string.Empty,
                 PayloadSchemaJson = request.PayloadSchemaJson,
                 Comment = request.Comment
             };
@@ -374,7 +369,7 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
                 {
                     new CommandVersion
                     {
-                        VersionNumber = request.VersionNumber.Trim(),
+                        VersionNumber = string.Empty,
                         PayloadSchemaJson = request.RequestDefinitionJson,
                         ReplyPayloadSchemaJson = NormalizeOptionalJson(request.ReplyDefinitionJson),
                         Comment = request.Comment
@@ -405,15 +400,10 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
                 return Results.NotFound();
             }
 
-            if (await service.VersionExists(id, request.VersionNumber, cancellationToken))
-            {
-                return Conflict($"Command version '{request.VersionNumber}' already exists.");
-            }
-
             var version = new CommandVersion
             {
                 CommandDefinitionId = id,
-                VersionNumber = request.VersionNumber.Trim(),
+                VersionNumber = string.Empty,
                 PayloadSchemaJson = request.RequestDefinitionJson,
                 ReplyPayloadSchemaJson = NormalizeOptionalJson(request.ReplyDefinitionJson),
                 Comment = request.Comment

@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Events;
 
+/// <summary>Creates an unnumbered editable contract draft.</summary>
 public class NewVersionModel(
     IEventInteractionService events,
     ISchemaTypeInteractionService schemaTypes,
@@ -43,7 +44,7 @@ public class NewVersionModel(
         EventName = entity.Name;
         ButterMorphContext = KnOwlButterMorphContext.EventVersion(entity.Id);
         var latest = entity.Versions.OrderByDescending(x => x.CreatedAtUtc).FirstOrDefault();
-        Input.Version = NextVersion(latest?.VersionNumber);
+        Input.Version = string.Empty;
         PayloadSchemaJson = latest?.PayloadSchemaJson ?? "{\"type\":\"object\",\"properties\":{}}";
         await LoadCatalogs(cancellationToken);
         return Page();
@@ -77,18 +78,10 @@ public class NewVersionModel(
             return Page();
         }
 
-        var version = Input.Version.Trim();
-        if (await events.VersionExists(EventId, version, cancellationToken))
-        {
-            ModelState.AddModelError(nameof(Input.Version), "This version already exists for this event.");
-            await LoadCatalogs(cancellationToken);
-            return Page();
-        }
-
         var now = DateTime.UtcNow;
         var eventVersion = new EventVersion
         {
-            VersionNumber = version,
+            VersionNumber = string.Empty,
             PayloadSchemaJson = PayloadSchemaJson,
             Comment = string.IsNullOrWhiteSpace(Input.Comment) ? null : Input.Comment.Trim(),
             CreatedAtUtc = now,
@@ -105,25 +98,9 @@ public class NewVersionModel(
         MetadataFieldsJson = await ContractFieldMetadataCatalog.GetApplicableMetadataJsonAsync(metadataFields, "events");
     }
 
-    private static string NextVersion(string? version)
-    {
-        if (string.IsNullOrWhiteSpace(version))
-        {
-            return "1.0.0";
-        }
-
-        var parts = version.Split('.');
-        if (parts.Length == 3 && int.TryParse(parts[0], out var major) && int.TryParse(parts[1], out var minor) && int.TryParse(parts[2], out var patch))
-        {
-            return $"{major}.{minor}.{patch + 1}";
-        }
-
-        return $"{version}.1";
-    }
-
+    /// <summary>Captures draft notes; numbering belongs to deployment.</summary>
     public class VersionInput
     {
-        [Required]
         [MaxLength(13)]
         [Display(Name = "Version Number")]
         public string Version { get; set; } = string.Empty;

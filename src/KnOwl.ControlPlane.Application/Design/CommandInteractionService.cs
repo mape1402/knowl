@@ -4,7 +4,7 @@ using KnOwl.ControlPlane.Design.Core;
 namespace KnOwl.ControlPlane.Application;
 
 /// <inheritdoc />
-internal sealed class CommandInteractionService(ICommandRepository repository) : ICommandInteractionService
+internal sealed class CommandInteractionService(ICommandRepository repository, ContractDraftSchema drafts) : ICommandInteractionService
 {
     /// <inheritdoc />
     public Task<IReadOnlyList<CommandDefinition>> GetAll(CancellationToken cancellationToken = default)
@@ -24,7 +24,15 @@ internal sealed class CommandInteractionService(ICommandRepository repository) :
 
     /// <inheritdoc />
     public Task Create(CommandDefinition commandDefinition, CancellationToken cancellationToken = default)
-        => repository.Create(commandDefinition, cancellationToken);
+    {
+        foreach (var version in commandDefinition.Versions.Where(x => x.Status == ContractVersionStatus.Draft))
+        {
+            version.VersionNumber = string.Empty;
+            version.PayloadSchemaJson = drafts.Prepare(version.PayloadSchemaJson);
+            if (version.ReplyPayloadSchemaJson is not null) version.ReplyPayloadSchemaJson = drafts.Prepare(version.ReplyPayloadSchemaJson);
+        }
+        return repository.Create(commandDefinition, cancellationToken);
+    }
 
     /// <inheritdoc />
     public Task UpdateDefinition(Guid id, string name, string? description, DateTime updatedAtUtc, CancellationToken cancellationToken = default)
@@ -32,7 +40,15 @@ internal sealed class CommandInteractionService(ICommandRepository repository) :
 
     /// <inheritdoc />
     public Task AddVersion(Guid commandId, CommandVersion version, CancellationToken cancellationToken = default)
-        => repository.AddVersion(commandId, version, cancellationToken);
+    {
+        if (version.Status == ContractVersionStatus.Draft)
+        {
+            version.VersionNumber = string.Empty;
+            version.PayloadSchemaJson = drafts.Prepare(version.PayloadSchemaJson);
+            if (version.ReplyPayloadSchemaJson is not null) version.ReplyPayloadSchemaJson = drafts.Prepare(version.ReplyPayloadSchemaJson);
+        }
+        return repository.AddVersion(commandId, version, cancellationToken);
+    }
 
     /// <inheritdoc />
     public async Task UpdateDraftVersion(Guid versionId, string requestSchemaJson, string? replySchemaJson, string? comment, DateTime updatedAtUtc, CancellationToken cancellationToken = default)

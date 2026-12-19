@@ -19,7 +19,7 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
     {
         var result = new ButterMorphPayloadSchemaDesignerLoadResult
         {
-            Version = "1.0.0",
+            Version = "Draft",
             ShowManualActions = false,
             SchemaTypes = await LoadTypeCatalogAsync(),
             MetadataFields = await LoadMetadataCatalogAsync()
@@ -103,6 +103,8 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
             result.Definition = captured;
         }
 
+        result.Version = "Draft";
+        if (result.Definition is not null) result.Definition.Version = "Draft";
         return result;
     }
 
@@ -110,7 +112,7 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
     {
         if (latest is not null && TryReadPayloadDefinition(latest.PayloadSchemaJson, out var definition))
         {
-            definition.Version = NextVersion(definition.Version);
+            definition.Version = "Draft";
             result.Definition = definition;
             return;
         }
@@ -118,7 +120,7 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
         result.Key = entity.Key;
         result.Name = entity.Name;
         result.Description = entity.Description ?? string.Empty;
-        result.Version = NextVersion(latest?.VersionNumber);
+        result.Version = "Draft";
         result.JsonSchema = latest?.PayloadSchemaJson ?? string.Empty;
     }
 
@@ -144,7 +146,7 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
     {
         if (latest is not null && TryReadPayloadDefinition(latest.PayloadSchemaJson, out var definition))
         {
-            definition.Version = NextVersion(definition.Version);
+            definition.Version = "Draft";
             result.Definition = definition;
             return;
         }
@@ -152,7 +154,7 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
         result.Key = entity.Key;
         result.Name = entity.Name;
         result.Description = entity.Description ?? string.Empty;
-        result.Version = NextVersion(latest?.VersionNumber);
+        result.Version = "Draft";
         result.JsonSchema = latest?.PayloadSchemaJson ?? string.Empty;
     }
 
@@ -179,7 +181,7 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
         result.Key = $"{entity.Key}.reply";
         result.Name = $"{entity.Name} Reply";
         result.Description = entity.Description ?? string.Empty;
-        result.Version = NextVersion(latest?.VersionNumber);
+        result.Version = "Draft";
         result.JsonSchema = latest?.ReplyPayloadSchemaJson ?? string.Empty;
     }
 
@@ -237,6 +239,7 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
     /// <inheritdoc />
     public async Task<ButterMorphPayloadSchemaDesignerSaveResult> Save(ButterMorphPayloadSchemaDesignerSaveRequest request)
     {
+        request.Definition.Version = "Draft";
         var schemaJson = KnOwlButterMorphDefinitionMapper.GetSchemaJson(request.Definition);
         if (request.ContextKey.StartsWith("event:new:", StringComparison.OrdinalIgnoreCase))
         {
@@ -260,22 +263,10 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
                 };
             }
 
-            var version = string.IsNullOrWhiteSpace(request.Definition.Version)
-                ? "1.0.0"
-                : request.Definition.Version.Trim();
-            if (await events.VersionExists(eventId, version))
-            {
-                return new ButterMorphPayloadSchemaDesignerSaveResult
-                {
-                    Succeeded = false,
-                    Message = $"Event version {version} already exists."
-                };
-            }
-
             var now = DateTime.UtcNow;
             await events.AddVersion(eventId, new EventVersion
             {
-                VersionNumber = version,
+                VersionNumber = string.Empty,
                 PayloadSchemaJson = schemaJson,
                 Comment = string.IsNullOrWhiteSpace(request.Definition.VersionComment) ? null : request.Definition.VersionComment.Trim(),
                 CreatedAtUtc = now,
@@ -318,18 +309,10 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
                 return Failed("Command not found.");
             }
 
-            var version = string.IsNullOrWhiteSpace(request.Definition.Version)
-                ? "1.0.0"
-                : request.Definition.Version.Trim();
-            if (await commands.VersionExists(commandId, version))
-            {
-                return Failed($"Command version {version} already exists.");
-            }
-
             var now = DateTime.UtcNow;
             await commands.AddVersion(commandId, new CommandVersion
             {
-                VersionNumber = version,
+                VersionNumber = string.Empty,
                 PayloadSchemaJson = schemaJson,
                 Comment = string.IsNullOrWhiteSpace(request.Definition.VersionComment) ? null : request.Definition.VersionComment.Trim(),
                 CreatedAtUtc = now,
@@ -414,11 +397,6 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
             return Failed("Event name is required.");
         }
 
-        if (string.IsNullOrWhiteSpace(request.Definition.Version))
-        {
-            return Failed("Event version is required.");
-        }
-
         if (!TryReadDefinitionKey(request.Definition, out var key))
         {
             return Failed("Event schema key is required.");
@@ -441,7 +419,7 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
 
         eventDefinition.Versions.Add(new EventVersion
         {
-            VersionNumber = request.Definition.Version.Trim(),
+            VersionNumber = string.Empty,
             PayloadSchemaJson = schemaJson,
             Comment = string.IsNullOrWhiteSpace(request.Definition.VersionComment) ? null : request.Definition.VersionComment.Trim(),
             CreatedAtUtc = now,
@@ -463,11 +441,6 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
         if (string.IsNullOrWhiteSpace(request.Definition.Name))
         {
             return Failed("Command name is required.");
-        }
-
-        if (string.IsNullOrWhiteSpace(request.Definition.Version))
-        {
-            return Failed("Command version is required.");
         }
 
         if (!TryReadDefinitionKey(request.Definition, out var key))
@@ -492,7 +465,7 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
 
         commandDefinition.Versions.Add(new CommandVersion
         {
-            VersionNumber = request.Definition.Version.Trim(),
+            VersionNumber = string.Empty,
             PayloadSchemaJson = schemaJson,
             Comment = string.IsNullOrWhiteSpace(request.Definition.VersionComment) ? null : request.Definition.VersionComment.Trim(),
             CreatedAtUtc = now,
@@ -612,21 +585,6 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
             string.Equals(name, "TimeSpan", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static string NextVersion(string? version)
-    {
-        if (string.IsNullOrWhiteSpace(version))
-        {
-            return "1.0.0";
-        }
-
-        var parts = version.Split('.');
-        if (parts.Length == 3 && int.TryParse(parts[0], out var major) && int.TryParse(parts[1], out var minor) && int.TryParse(parts[2], out var patch))
-        {
-            return $"{major}.{minor}.{patch + 1}";
-        }
-
-        return $"{version}.1";
-    }
 }
 
 

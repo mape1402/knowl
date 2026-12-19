@@ -49,7 +49,7 @@ public sealed class ContractPageModelPostCoverageTests
         Assert.Equal("register.customer", command.Key);
         Assert.Equal("Register Customer", command.Name);
         var version = Assert.Single(command.Versions);
-        Assert.Equal("1.0.0", version.VersionNumber);
+        Assert.Empty(version.VersionNumber);
         Assert.NotNull(version.ReplyPayloadSchemaJson);
     }
 
@@ -121,7 +121,6 @@ public sealed class ContractPageModelPostCoverageTests
     [Theory]
     [InlineData("", "Register Customer", "1.0.0")]
     [InlineData("register.customer", "", "1.0.0")]
-    [InlineData("register.customer", "Register Customer", "")]
     public async Task CommandNewPostRejectsMissingDefinitionFields(string key, string name, string version)
     {
         var model = new CommandNewModel(new CommandServiceFake())
@@ -223,15 +222,16 @@ public sealed class ContractPageModelPostCoverageTests
     }
 
     [Fact]
-    public async Task CommandNewVersionPostRejectsDuplicateVersion()
+    public async Task CommandNewVersionPostCreatesUnnumberedDraftAlongsideAssignedVersion()
     {
         var (command, commands, schemaTypes, metadata) = CreateCommandVersionFixture();
         var model = CreateCommandVersionModel(commands, schemaTypes, metadata, command.Id, "1.0.0");
 
         var result = await model.OnPostAsync(CancellationToken.None);
 
-        Assert.IsType<PageResult>(result);
-        Assert.False(model.ModelState.IsValid);
+        Assert.IsType<RedirectToPageResult>(result);
+        Assert.True(model.ModelState.IsValid);
+        Assert.Empty(command.Versions.Last().VersionNumber);
     }
 
     [Fact]
@@ -293,15 +293,16 @@ public sealed class ContractPageModelPostCoverageTests
     }
 
     [Fact]
-    public async Task EventNewVersionPostRejectsDuplicateVersion()
+    public async Task EventNewVersionPostCreatesUnnumberedDraftAlongsideAssignedVersion()
     {
         var (eventDefinition, events, schemaTypes, metadata) = CreateEventVersionFixture();
         var model = CreateEventVersionModel(events, schemaTypes, metadata, eventDefinition.Id, "2.0.0");
 
         var result = await model.OnPostAsync(CancellationToken.None);
 
-        Assert.IsType<PageResult>(result);
-        Assert.False(model.ModelState.IsValid);
+        Assert.IsType<RedirectToPageResult>(result);
+        Assert.True(model.ModelState.IsValid);
+        Assert.Empty(eventDefinition.Versions.Last().VersionNumber);
     }
 
     [Fact]

@@ -22,7 +22,7 @@ public static class ContractReviewEndpointExtensions
             => await service.Get(id, cancellationToken) is { } review ? Results.Ok(review) : Results.NotFound()), authorization);
         WritePolicy(group.MapPost("/{id:guid}/actions", async (Guid id, ActOnContractReview request,
             HttpContext context, [FromServices] IContractReviewService service, CancellationToken cancellationToken)
-            => await Execute(() => service.Act(id, request.Revision, request.Action, Actor(context), request.Reason, cancellationToken))), authorization);
+            => await Execute(() => service.Act(id, request.Revision, request.Action, Actor(context), request.Reason, cancellationToken, request.DeploymentVersion))), authorization);
         var events = group.MapPost("/events/{versionId:guid}", async (Guid versionId, RequestContractReview request,
             HttpContext context, [FromServices] IContractReviewService service, CancellationToken cancellationToken)
             => await Execute(() => service.Request(ContractArtifactType.Event, versionId, request.Operation, Actor(context), cancellationToken)));

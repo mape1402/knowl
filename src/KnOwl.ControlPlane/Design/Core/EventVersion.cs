@@ -13,7 +13,7 @@ public class EventVersion
     public Guid EventDefinitionId { get; set; }
     public EventDefinition EventDefinition { get; set; } = null!;
 
-    [Required]
+    [Required(AllowEmptyStrings = true)]
     [MaxLength(13)]
     public string VersionNumber { get; set; } = string.Empty;
 

@@ -248,6 +248,74 @@ public sealed class ContractReviewWorkflowTests
         Assert.Equal(ContractArtifactType.Command, artifact.ArtifactType); Assert.Equal(review.PayloadSchemaJson, artifact.PayloadSchemaJson);
     }
 
+    [Theory]
+    [InlineData(ContractArtifactType.Event)]
+    [InlineData(ContractArtifactType.Command)]
+    public async Task UnnumberedDraftIsNumberedOnlyByExplicitDeployment(ContractArtifactType kind)
+    {
+        using var host = CreateHost();
+        var id = await SeedUnnumbered(host, kind);
+        ContractReview review;
+        using (var scope = host.CreateScope()) review = await scope.ServiceProvider.GetRequiredService<IContractReviewService>()
+            .Request(kind, id, ContractReviewOperation.Publish, "author");
+        var approved = await Act(host, review, "approve");
+        Assert.Equal(string.Empty, approved.VersionNumber);
+        using (var scope = host.CreateScope())
+        {
+            var service = scope.ServiceProvider.GetRequiredService<IContractReviewService>();
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.Act(approved.Id, approved.Revision, "apply", "deployer"));
+        }
+        using (var scope = host.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+            Assert.Empty(db.ContractArtifacts);
+            Assert.Equal(ContractReviewApplication.Pending, (await db.ContractReviews.FindAsync(review.Id))!.Application);
+        }
+        ContractReview applied;
+        using (var scope = host.CreateScope()) applied = await scope.ServiceProvider.GetRequiredService<IContractReviewService>()
+            .Act(approved.Id, approved.Revision, "apply", "deployer", deploymentVersion: "2.1.0");
+        using var verify = host.CreateScope(); var stored = verify.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+        var artifact = Assert.Single(stored.ContractArtifacts);
+        Assert.Equal("2.1.0", artifact.VersionNumber);
+        Assert.Equal(kind == ContractArtifactType.Event ? (await stored.EventVersions.FindAsync(id))!.VersionNumber :
+            (await stored.CommandVersions.FindAsync(id))!.VersionNumber, artifact.VersionNumber);
+        Assert.Equal(review.PayloadSchemaJson, artifact.PayloadSchemaJson);
+        Assert.Equal(review.Fingerprint, applied.Fingerprint);
+        Assert.Equal(string.Empty, applied.VersionNumber);
+        Assert.Equal(ContractReviewApplication.Applied, applied.Application);
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("01.2.3")]
+    [InlineData("1.2.3-beta")]
+    [InlineData("999999999999.1.1")]
+    public async Task InvalidDeploymentNumberDoesNotCloseReview(string number)
+    {
+        using var host = CreateHost();
+        var approved = await Act(host, await Request(host, await SeedUnnumbered(host, ContractArtifactType.Event)), "approve");
+        using (var scope = host.CreateScope()) await Assert.ThrowsAsync<InvalidOperationException>(() => scope.ServiceProvider
+            .GetRequiredService<IContractReviewService>().Act(approved.Id, approved.Revision, "apply", "deployer", deploymentVersion: number));
+        using var verify = host.CreateScope(); var db = verify.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+        Assert.Empty(db.ContractArtifacts);
+        Assert.Equal(string.Empty, (await db.EventVersions.FindAsync(approved.VersionId))!.VersionNumber);
+        Assert.Equal(ContractReviewApplication.Pending, (await db.ContractReviews.FindAsync(approved.Id))!.Application);
+    }
+
+    private static async Task<Guid> SeedUnnumbered(ServiceProvider host, ContractArtifactType kind)
+    {
+        using var scope = host.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+        if (kind == ContractArtifactType.Event)
+        {
+            var parent = new EventDefinition { Key = "draft-event", Name = "Draft event" };
+            var version = new EventVersion { EventDefinitionId = parent.Id, PayloadSchemaJson = "{}" };
+            db.Events.Add(parent); db.EventVersions.Add(version); await db.SaveChangesAsync(); return version.Id;
+        }
+        var command = new CommandDefinition { Key = "draft-command", Name = "Draft command" };
+        var draft = new CommandVersion { CommandDefinitionId = command.Id, PayloadSchemaJson = "{}" };
+        db.Commands.Add(command); db.CommandVersions.Add(draft); await db.SaveChangesAsync(); return draft.Id;
+    }
+
     private static ServiceProvider CreateHost()
     {
         var services = new ServiceCollection(); var name = Guid.NewGuid().ToString();
