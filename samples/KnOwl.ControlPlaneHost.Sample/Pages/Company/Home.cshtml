@@ -21,16 +21,16 @@
         gap: 18px;
         align-items: stretch;
         border: 1px solid var(--knowl-border, #d9deec);
-        border-left: 5px solid #0f766e;
+        border-left: 5px solid var(--z-primary);
         border-radius: 8px;
         background:
-            linear-gradient(90deg, color-mix(in srgb, #0f766e 9%, transparent), transparent 38%),
+            linear-gradient(90deg, color-mix(in srgb, var(--z-primary) 9%, transparent), transparent 38%),
             var(--knowl-surface, #ffffff);
         padding: 22px;
     }
 
     .company-kicker {
-        color: #0f766e;
+        color: var(--z-primary);
         font-size: .75rem;
         font-weight: 800;
         text-transform: uppercase;
@@ -71,19 +71,19 @@
     }
 
     .company-action:hover {
-        border-color: #0f766e;
-        color: #0f766e;
+        border-color: var(--z-primary);
+        color: var(--z-primary);
         text-decoration: none;
     }
 
     .company-action-primary {
-        border-color: #0f766e;
-        background: #0f766e;
+        border-color: var(--z-primary);
+        background: var(--z-primary);
         color: #ffffff;
     }
 
     .company-action-primary:hover {
-        background: #115e59;
+        background: var(--z-primary-hover);
         color: #ffffff;
     }
 
@@ -159,7 +159,7 @@
         grid-template-rows: auto 1fr auto;
         min-height: 168px;
         border: 1px solid var(--knowl-border, #d9deec);
-        border-top: 3px solid var(--tile-accent, #0f766e);
+        border-top: 3px solid var(--tile-accent, var(--z-primary));
         border-radius: 8px;
         background: var(--knowl-surface, #ffffff);
         color: inherit;
@@ -168,7 +168,7 @@
     }
 
     .company-tile:hover {
-        border-color: var(--tile-accent, #0f766e);
+        border-color: var(--tile-accent, var(--z-primary));
         color: inherit;
         text-decoration: none;
     }
@@ -187,8 +187,8 @@
         width: 32px;
         height: 32px;
         border-radius: 7px;
-        background: color-mix(in srgb, var(--tile-accent, #0f766e) 13%, transparent);
-        color: var(--tile-accent, #0f766e);
+        background: color-mix(in srgb, var(--tile-accent, var(--z-primary)) 13%, transparent);
+        color: var(--tile-accent, var(--z-primary));
     }
 
     .company-tile h3 {
@@ -207,7 +207,7 @@
         align-items: center;
         gap: 6px;
         margin-top: 14px;
-        color: var(--tile-accent, #0f766e);
+        color: var(--tile-accent, var(--z-primary));
         font-weight: 800;
     }
 
@@ -249,7 +249,7 @@
 
     [data-bs-theme="dark"] .company-action-primary {
         border-color: #14b8a6;
-        background: #0f766e;
+        background: var(--z-primary);
     }
 
     [data-bs-theme="dark"] .company-pulse {
@@ -309,7 +309,7 @@
     <section aria-labelledby="company-shortcuts-title">
         <h2 id="company-shortcuts-title" class="company-panel-title">Primary workflows</h2>
         <div class="company-tile-grid mt-2">
-            <a href="/contracts/types" class="company-tile" style="--tile-accent: #2563eb;">
+            <a href="/contracts/types" class="company-tile" style="--tile-accent: var(--z-primary);">
                 <div class="company-tile-head">
                     <span class="company-tile-icon"><i class="bi bi-tags"></i></span>
                     <i class="bi bi-arrow-up-right"></i>
@@ -319,7 +319,7 @@
                 <span class="company-tile-link">Open catalog <i class="bi bi-arrow-right"></i></span>
             </a>
 
-            <a href="/contracts/releases" class="company-tile" style="--tile-accent: #dc2626;">
+            <a href="/contracts/releases" class="company-tile" style="--tile-accent: var(--z-primary);">
                 <div class="company-tile-head">
                     <span class="company-tile-icon"><i class="bi bi-rocket-takeoff"></i></span>
                     <i class="bi bi-arrow-up-right"></i>
@@ -329,7 +329,7 @@
                 <span class="company-tile-link">Review releases <i class="bi bi-arrow-right"></i></span>
             </a>
 
-            <a href="/contracts/runtime-nodes" class="company-tile" style="--tile-accent: #0f766e;">
+            <a href="/contracts/runtime-nodes" class="company-tile" style="--tile-accent: var(--z-primary);">
                 <div class="company-tile-head">
                     <span class="company-tile-icon"><i class="bi bi-hdd-network"></i></span>
                     <i class="bi bi-arrow-up-right"></i>

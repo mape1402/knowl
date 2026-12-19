@@ -6,7 +6,7 @@
 @using Microsoft.AspNetCore.Html
 @{
     var review = Model.Review;
-    ViewData["Title"] = $"Review · {review.Name} {(string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft" : review.VersionNumber)}";
+    ViewData["Title"] = $"Review · {review.Name} {Model.VersionLabel}";
     var versionPage = review.Kind == ContractArtifactType.Event ? "/Contracts/Events/Version" : "/Contracts/Commands/Version";
     var parts = review.Kind == ContractArtifactType.Command ? CommandArtifactPayloadDocument.Read(review.PayloadSchemaJson) : null;
     var schemas = new List<(string Part, string Label)> { ("request", review.Kind == ContractArtifactType.Event ? "Event payload" : "Request") };
@@ -19,7 +19,7 @@
     <header class="knowl-review-commandbar">
         <div class="knowl-review-identity">
             <span class="knowl-review-operation"><i class="bi bi-shield-check" aria-hidden="true"></i>@review.Operation review</span>
-            <div><h1>@review.Name · @(string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft" : review.VersionNumber)</h1><p>@review.Kind · @review.ContractKey</p></div>
+            <div><h1>@review.Name · @Model.VersionLabel</h1><p>@review.Kind · @review.ContractKey</p></div>
         </div>
         <div class="knowl-review-commandbar-actions">
             <button type="button" class="z-button z-button-ghost knowl-review-copy-link" data-review-copy-link><i class="bi bi-link-45deg" aria-hidden="true"></i><span>Copy link</span></button>
@@ -51,7 +51,7 @@
                 <span class="knowl-review-flow-connector" aria-hidden="true"></span>
                 <div class="knowl-review-flow-step knowl-review-flow-step-@applicationTone"><span class="knowl-review-flow-icon"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></span><div><span>Application</span><strong>@review.Application</strong></div></div>
             </div>
-            <div class="knowl-review-snapshot"><i class="bi bi-lock" aria-hidden="true"></i><div><strong>Submitted snapshot</strong><span>Exact content retained · read only</span></div></div>
+            <div class="knowl-review-snapshot"><i class="bi bi-lock" aria-hidden="true"></i><div><strong>Submitted snapshot</strong><span>Exact content retained · read only. Submitted version: @(string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft (unnumbered)" : review.VersionNumber).</span></div></div>
             <dl class="knowl-review-metadata">
                 <div><dt>Version state</dt><dd>@review.SourceStatus → @review.TargetStatus</dd></div>
                 <div><dt>Requested by</dt><dd>@review.RequestedBy</dd></div>

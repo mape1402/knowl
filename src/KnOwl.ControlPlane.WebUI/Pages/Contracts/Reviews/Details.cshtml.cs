@@ -11,6 +11,8 @@ public sealed class DetailsModel(IContractReviewService reviews, IContractReview
 {
     public ContractReview Review { get; private set; } = null!;
     public bool SourceAvailable { get; private set; }
+    /// <summary>Gets the current assigned identity without changing the immutable submitted snapshot.</summary>
+    public string VersionLabel { get; private set; } = "Draft";
     [BindProperty] public string? Reason { get; set; }
     /// <summary>Gets or sets the semantic version assigned by explicit deployment.</summary>
     [BindProperty] public string? DeploymentVersion { get; set; }
@@ -20,7 +22,15 @@ public sealed class DetailsModel(IContractReviewService reviews, IContractReview
         var review = await reviews.Get(id, cancellationToken);
         if (review is null) return NotFound();
         Review = review;
-        try { SourceAvailable = await repository.GetSource(review.Kind, review.VersionId, cancellationToken) is not null; }
+        VersionLabel = string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft" : review.VersionNumber;
+        try
+        {
+            var source = await repository.GetSource(review.Kind, review.VersionId, cancellationToken);
+            SourceAvailable = source is not null;
+            VersionLabel = review.Application == ContractReviewApplication.Applied && source is not null && !string.IsNullOrWhiteSpace(source.VersionNumber)
+                ? source.VersionNumber
+                : string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft" : review.VersionNumber;
+        }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException) { SourceAvailable = false; }
         return Page();
     }
