@@ -6,7 +6,7 @@
     var label = string.IsNullOrWhiteSpace(Model.Version?.VersionNumber) ? "Draft" : Model.Version.VersionNumber;
     ViewData["Title"] = $"{Model.Command?.Name} · {label}";
     var schemas = new List<(string Key, string Label, string Url)> { ("request", "Request", $"~/buttermorph/payload-schema/viewer?context={KnOwlButterMorphContext.ViewCommandVersionRequest(Model.Version!.Id)}&popup=true&embedded=true") };
-    if (!string.IsNullOrWhiteSpace(Model.Version?.ReplyPayloadSchemaJson)) { schemas.Add(("reply", "Reply", $"~/buttermorph/payload-schema/viewer?context={KnOwlButterMorphContext.ViewCommandVersionReply(Model.Version.Id)}&popup=true&embedded=true")); };
+    if (!string.IsNullOrWhiteSpace(Model.Version?.ReplyPayloadSchemaJson)) { schemas.Add(("reply", "Reply", $"~/buttermorph/payload-schema/viewer?context={KnOwlButterMorphContext.ViewCommandVersionReply(Model.Version.Id)}&popup=true&embedded=true")); }
 }
 @if (Model.Command is not null && Model.Version is not null)
 {

@@ -5,6 +5,7 @@ html[data-knowl-shell="zoorce"] .z-main { display:flex; flex-direction:column; m
 .z-main > .knowl-workspace { flex:1; min-width:0; min-height:0; padding:0; overflow:auto; }
 .knowl-workspace > .dashboard-section:last-child { margin-bottom:0; }
 .z-sidebar a { text-decoration: none; }
+.z-sidebar .z-brand-mark:has(> img) { background:transparent; border-color:transparent; box-shadow:none; }
 .z-topbar-context > .z-eyebrow { display: none; }
 .knowl-page-heading { margin-bottom: 1.5rem; }
 .knowl-page-heading h1 { margin: 0 0 .5rem; color: var(--z-text); font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 750; }
