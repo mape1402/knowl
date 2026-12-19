@@ -139,6 +139,14 @@
             loading.hidden = !isLoading;
             root.dataset.catalogState = failed ? 'error' : isLoading ? 'loading' : 'ready';
             requestAnimationFrame(fitGrid);
+            if (mode === 'cards' && !isLoading && !cardsLoading && !failed && !sentinel.hidden) {
+                requestAnimationFrame(() => {
+                    const workspace = root.closest('.knowl-workspace');
+                    const bounds = workspace?.getBoundingClientRect() || { top: 0, bottom: window.innerHeight };
+                    const marker = sentinel.getBoundingClientRect();
+                    if (!failed && !sentinel.hidden && marker.top <= bounds.bottom + 200 && marker.bottom >= bounds.top - 200) loadMore();
+                });
+            }
         };
         const fetchPage = async number => {
             if (pages.has(number)) return pages.get(number);
@@ -182,7 +190,7 @@
                 all().forEach(row => { row.card.hidden = !shown.has(row.card); });
                 rows.forEach(row => cardsHost.append(row.card));
             } catch (error) { if (error.name !== 'AbortError' && current === generation) failed = true; }
-            finally { if (current === generation) { pendingLoads--; cardsLoading = false; status(); if (!sentinel.hidden && sentinel.getBoundingClientRect().top < window.innerHeight + 200) requestAnimationFrame(loadMore); } }
+            finally { if (current === generation) { pendingLoads--; cardsLoading = false; status(); } }
         };
         const datasource = { getRows: async params => {
             const current = generation; pendingLoads++; failed = false; status();
@@ -237,7 +245,7 @@
         search.addEventListener('input',reset);
         const loadMore = () => { if (pendingLoads === 0 && !cardsLoading && mode === 'cards' && (failed || cardsLimit < (server ? total : matches().length))) { if (!failed) cardsLimit += blockSize; showCards(); } };
         more.addEventListener('click',loadMore);
-        const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) loadMore(); },{rootMargin:'200px'}) : null;
+        const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) loadMore(); },{root:root.closest('.knowl-workspace'),rootMargin:'200px'}) : null;
         observer?.observe(sentinel);
         const themeObserver = new MutationObserver(() => { if (api) api.setGridOption('theme',theme()); });
         themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-zoorce-theme']});
