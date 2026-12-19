@@ -53,7 +53,8 @@ public sealed class ContractReviewViewerTests
         Assert.Equal("1.0.0", result.Definition.Version);
         if (kind == "type")
         {
-            Assert.Equal("^[A-Z]+$", json.RootElement.GetProperty("pattern").GetString());
+            Assert.Equal("^[A-Z]+$", json.RootElement.GetProperty("properties").GetProperty("value").GetProperty("pattern").GetString());
+            Assert.Equal("^[A-Z]+$", json.RootElement.GetProperty("x-data-type-schema").GetProperty("pattern").GetString());
             Assert.Equal(typeJson, (await db.SchemaTypeVersions.FindAsync(versionId))!.DefinitionJson);
         }
         else
