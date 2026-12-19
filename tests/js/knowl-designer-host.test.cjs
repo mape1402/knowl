@@ -108,6 +108,24 @@ function editorKeyboard(p) {
   return { editor, key(key, shiftKey = false) { const event = { key, shiftKey, preventDefault() { this.defaultPrevented = true; } }; editor.keydown(event); return event; } };
 }
 
+test('embedded editor receives one KnOwl stylesheet without changing native dialog controls', () => {
+  const p = host(), styles = [];
+  const editor = {
+    head: { append(element) { styles.push(element); } },
+    getElementById(id) { return styles.find(element => element.id === id); },
+    createElement(tag) { return { tag }; },
+    addEventListener() {}
+  };
+  const frame = p.api.openFrame('/designer');
+  frame.contentDocument = editor;
+  frame.load();
+  frame.load();
+  assert.equal(styles.length, 1);
+  assert.equal(styles[0].tag, 'link');
+  assert.equal(styles[0].rel, 'stylesheet');
+  assert.equal(styles[0].href, 'https://local.test/css/knowl-buttermorph-frame.css');
+});
+
 test('iframe tab boundaries return to shared header controls', () => {
   const p = host(), keyboard = editorKeyboard(p);
   assert.equal(keyboard.key('Tab').defaultPrevented, true);
