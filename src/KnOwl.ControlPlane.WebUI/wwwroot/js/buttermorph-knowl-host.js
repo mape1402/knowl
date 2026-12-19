@@ -18,6 +18,13 @@
         frame.addEventListener('load', () => {
             try {
                 const editor = frame.contentDocument;
+                if (editor?.head && !editor.getElementById('knowl-frame-styles')) {
+                    const styles = editor.createElement('link');
+                    styles.id = 'knowl-frame-styles';
+                    styles.rel = 'stylesheet';
+                    styles.href = window.location.origin + '/css/knowl-buttermorph-frame.css';
+                    editor.head.append(styles);
+                }
                 if ((frame.src || '').split('?')[0].endsWith('/payload-schema/designer')) {
                     const version = editor?.getElementById('SchemaVersion');
                     if (version) {

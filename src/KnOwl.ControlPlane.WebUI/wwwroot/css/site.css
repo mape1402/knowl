@@ -1285,6 +1285,7 @@ a:hover          { text-decoration: underline; color: var(--knowl-primary-hover,
 }
 
 .contract-editor-scroll .row {
+    margin-top: 0;
     margin-left: 0;
     margin-right: 0;
 }
