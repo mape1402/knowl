@@ -526,13 +526,14 @@ public sealed class WebUiRouteRenderingCoverageTests
     }
 
     [Fact]
-    public async Task ControlPlaneLayoutHidesUserMenuWhenWolfAuthIsNotRegistered()
+    public async Task ControlPlaneLayoutShowsGuestWithoutLogoutWhenWolfAuthIsNotRegistered()
     {
         await using var fixture = await ControlPlaneWebUiFixture.Start(authenticated: true);
 
         var html = await fixture.Client.GetStringAsync("/");
 
-        Assert.DoesNotContain("data-z-user-menu", html);
+        Assert.Contains("data-z-user-menu", html);
+        Assert.Contains("Not signed in", html);
         Assert.DoesNotContain("Sign out", html);
     }
 

@@ -20,7 +20,7 @@ if (string.IsNullOrWhiteSpace(databaseName))
 
 builder.Services.AddKnOwlControlPlane(builder.Configuration, options =>
 {
-    options.Theme.Title = "Sample KnOwl";
+    options.Theme.Title = "KnOwl";
     options.Theme.Mode = KnOwl.ControlPlane.WebUI.KnOwlThemeMode.Dark;
     options.Theme.IconImageUrl = "/_content/KnOwl.ControlPlane.WebUI/img/knowl-icon.png";
     options.ConfigureStorage = db => db.UseMongoDB(connectionString, databaseName);
