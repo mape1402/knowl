@@ -32,7 +32,7 @@ function host() {
     setTimeout(callback) { pending.push(callback); },
     addEventListener(name, callback) { const values = handlers.get(name) || []; values.push(callback); handlers.set(name, values); } };
   const document = { activeElement: opener, documentElement: { dataset: { knowlTheme: 'dark' } },
-    getElementById(id) { return id.endsWith('-title') ? title : dialog; },
+    getElementById(id) { return id === 'knowl-frame-styles-source' ? { href: 'https://local.test/_content/KnOwl.ControlPlane.WebUI/css/knowl-buttermorph-frame.css?v=immutable' } : id.endsWith('-title') ? title : dialog; },
     addEventListener(name, callback) { documentHandlers.set(name, callback); }
   };
   vm.runInNewContext(source, { window, document, Set });
@@ -123,7 +123,7 @@ test('embedded editor receives one KnOwl stylesheet without changing native dial
   assert.equal(styles.length, 1);
   assert.equal(styles[0].tag, 'link');
   assert.equal(styles[0].rel, 'stylesheet');
-  assert.equal(styles[0].href, 'https://local.test/css/knowl-buttermorph-frame.css');
+  assert.equal(styles[0].href, 'https://local.test/_content/KnOwl.ControlPlane.WebUI/css/knowl-buttermorph-frame.css?v=immutable');
 });
 
 test('iframe tab boundaries return to shared header controls', () => {
