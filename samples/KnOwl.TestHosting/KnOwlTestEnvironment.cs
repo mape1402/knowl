@@ -6,13 +6,14 @@ namespace KnOwl.TestHosting;
 /// <summary>Rejects test host storage outside the explicitly selected KnOwl environment.</summary>
 public sealed class KnOwlTestEnvironment(IConfiguration configuration)
 {
+    /// <summary>Validates the selected storage and requires Docker for QA and UAT.</summary>
     public void Validate(string connectionName, bool mongo = false, bool? runningInContainer = null)
     {
         var environment = configuration["TestHosting:Environment"];
         if (string.IsNullOrEmpty(environment)) return;
-        if (environment is not ("dev" or "qa")) throw new InvalidOperationException("Expected test environment dev or qa.");
+        if (environment is not ("dev" or "qa" or "uat")) throw new InvalidOperationException("Expected test environment dev, qa or uat.");
         var container = runningInContainer ?? string.Equals(Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"), "true", StringComparison.OrdinalIgnoreCase);
-        if ((environment == "qa") != container) throw new InvalidOperationException("Use dotnet for development and Docker for QA test hosting.");
+        if ((environment != "dev") != container) throw new InvalidOperationException("Use dotnet for development and Docker for QA or UAT test hosting.");
         var connection = configuration.GetConnectionString(connectionName) ?? throw new InvalidOperationException("Missing test storage connection.");
         if (mongo)
         {
