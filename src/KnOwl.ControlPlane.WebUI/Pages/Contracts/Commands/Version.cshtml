@@ -3,7 +3,7 @@
 @using KnOwl.ControlPlane.Design.Core
 @using KnOwl.ControlPlane.WebUI.ButterMorph
 @{
-    ViewData["Title"] = "Command Version";
+    ViewData["Title"] = Model.Command is null ? "Command Version" : $"{Model.Command.Name} · {Model.Version?.VersionNumber}";
     var requestViewerUrl = Model.Version is null
         ? string.Empty
         : $"/buttermorph/payload-schema/viewer?context={KnOwlButterMorphContext.ViewCommandVersionRequest(Model.Version.Id)}&popup=true";

@@ -1,5 +1,12 @@
 (() => {
     document.addEventListener('click', event => {
+        const session = event.target.closest('.z-user-menu a[href="#knowl-guest-session"]');
+        if (session) {
+            event.preventDefault();
+            session.closest('details').open = false;
+            window.Zoorce?.info('Guest session', 'You are not signed in. This workspace allows guest access.');
+            return;
+        }
         const create = event.target.closest('[data-knowl-create-url]');
         if (create) { const target = new URL(create.dataset.knowlCreateUrl, location.href); if (target.origin === location.origin) location.assign(target.href); }
         const link = event.target.closest('[data-knowl-catalog] a[href]');

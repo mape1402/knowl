@@ -31,6 +31,7 @@ public sealed class ButterMorphDraftsPageModelTests
         var missingCommand = Assert.IsType<JsonResult>(model.OnGetCreatedCommand("missing"));
 
         Assert.Equal("""{"type":"object"}""", Read<string>(payload.Value, "payloadSchemaJson"));
+        Assert.Equal("""{"type":"object"}""", Read<string>(Assert.IsType<JsonResult>(model.OnGetPayloadSchema("ctx")).Value, "payloadSchemaJson"));
         Assert.Equal(string.Empty, Read<string>(missingPayload.Value, "payloadSchemaJson"));
         Assert.Equal(eventId, Read<Guid?>(createdEvent.Value, "eventId"));
         Assert.Equal("/Contracts/Events/View?id=" + eventId, Read<string>(createdEvent.Value, "redirectUrl"));
@@ -41,7 +42,7 @@ public sealed class ButterMorphDraftsPageModelTests
         Assert.Null(Read<Guid?>(missingCommand.Value, "commandId"));
         Assert.Equal(string.Empty, Read<string>(missingCommand.Value, "redirectUrl"));
 
-        Assert.Equal(string.Empty, Read<string>(Assert.IsType<JsonResult>(model.OnGetPayloadSchema("ctx")).Value, "payloadSchemaJson"));
+        Assert.Equal("""{"type":"object"}""", Read<string>(Assert.IsType<JsonResult>(model.OnGetPayloadSchema("ctx")).Value, "payloadSchemaJson"));
         Assert.Null(Read<Guid?>(Assert.IsType<JsonResult>(model.OnGetCreatedEvent("ctx")).Value, "eventId"));
         Assert.Null(Read<Guid?>(Assert.IsType<JsonResult>(model.OnGetCreatedCommand("ctx")).Value, "commandId"));
     }

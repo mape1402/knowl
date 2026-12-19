@@ -21,7 +21,9 @@ public sealed class SharedUserMenuTests
         var profile = scope.ServiceProvider.GetRequiredService<IUserMenuProvider>().GetCurrentUser()!;
         Assert.Equal("Guest", profile.DisplayName);
         Assert.Equal("Not signed in", profile.Email);
-        Assert.Empty(profile.Actions!);
+        var action = Assert.Single(profile.Actions!);
+        Assert.Equal(enabled ? "Sign in" : "Session information", action.Text);
+        Assert.Equal(enabled ? "/auth/login" : "#knowl-guest-session", action.Url);
     }
 
     [Fact]

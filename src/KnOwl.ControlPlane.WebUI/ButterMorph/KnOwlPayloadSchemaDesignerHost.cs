@@ -98,6 +98,11 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
             }
         }
 
+        if (TryReadPayloadDefinition(draftStore.GetPayloadSchema(request.ContextKey), out var captured))
+        {
+            result.Definition = captured;
+        }
+
         return result;
     }
 

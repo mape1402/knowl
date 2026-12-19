@@ -3,7 +3,7 @@
 @using KnOwl.ControlPlane.Design.Core
 @using KnOwl.ControlPlane.WebUI.ButterMorph
 @{
-    ViewData["Title"] = "Event Version";
+    ViewData["Title"] = Model.Event is null ? "Event Version" : $"{Model.Event.Name} · {Model.Version?.VersionNumber}";
     var viewerUrl = Model.Version is null
         ? string.Empty
         : $"/buttermorph/payload-schema/viewer?context={KnOwlButterMorphContext.ViewEventVersion(Model.Version.Id)}&popup=true";
