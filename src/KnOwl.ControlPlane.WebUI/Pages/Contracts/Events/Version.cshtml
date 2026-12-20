@@ -10,11 +10,6 @@
 @if (Model.Event is not null && Model.Version is not null)
 {
     <section class="knowl-version-workspace" aria-label="Event version">
-        <div class="knowl-version-commandbar">
-            @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = Model.Version.Status == ContractVersionStatus.InReview ? "In review" : Model.Version.Status.ToString(), Tone = Model.Version.Status.ToSharedBadgeTone() })
-            <span class="knowl-version-note">@Model.Version.Comment</span>
-            @await Html.PartialAsync("_ContractReviewVersion", new KnOwl.ControlPlane.WebUI.ContractReviewVersionOptions(KnOwl.Contracts.Artifacts.ContractArtifactType.Event, Model.Event.Id, Model.Version.Id, Model.Version.Status, Model.Version.ActiveReviewId, Model.ReviewHistory))
-        </div>
         @await Html.PartialAsync("_StatusMessageBox", Model.StatusMessage)
         @await Html.PartialAsync("_KnOwlSchemaViewer", new KnOwl.ControlPlane.WebUI.KnOwlSchemaViewerOptions(schemas))
     </section>

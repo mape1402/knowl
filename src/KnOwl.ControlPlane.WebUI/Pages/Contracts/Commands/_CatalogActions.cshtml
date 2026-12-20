@@ -4,8 +4,7 @@
     <a role="menuitem" class="z-menu-item" asp-page="/Contracts/Commands/Edit" asp-route-id="@item.Id">Edit</a>
 @if (item.IsActive)
 {
-    <hr class="knowl-menu-divider" role="separator" />
         <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" class="od-inline-form" data-status-transition-form data-confirm-title="Confirm deactivation" data-confirm-message="Deactivate this command? Existing versions and artifacts will be preserved." data-confirm-label="Deactivate">
-            <button type="submit" role="menuitem" class="z-menu-item text-danger">Deactivate</button>
+            <button type="submit" role="menuitem" class="z-menu-item">Deactivate</button>
         </form>
 }

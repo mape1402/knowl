@@ -80,11 +80,6 @@ ol.knowl-content-list { list-style: decimal; }
 .knowl-dialog-confirm-actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.25rem; }
 /* Keep asynchronous workflow feedback visible above shared dialog backdrops. */
 html[data-knowl-shell="zoorce"] .z-toast-stack { z-index: 100; }
-#knowl-designer-dialog .z-component-dialog-body { padding: 0; min-height: 0; overflow: hidden; }
-.knowl-designer-workspace { height: 100%; min-height: 0; display: flex; flex-direction: column; }
-.knowl-designer-toolbar { display: flex; justify-content: flex-end; gap: .75rem; padding: .5rem .75rem; border-bottom: 1px solid var(--z-border); }
-.knowl-designer-frame-container { flex: 1; min-height: 0; display: flex; }
-.knowl-designer-frame { display: block; width: 100%; height: 100%; min-height: 0; border: 0; }
 .documentation-card-grid > .knowl-shared-surface { margin: 0; }
 .knowl-shared-surface.documentation-card { padding: 0; border: 0; background: transparent; box-shadow: none; }
 .knowl-shared-surface.documentation-card > .z-component-card { height: 100%; }
@@ -123,10 +118,6 @@ html[data-knowl-shell="zoorce"] .z-toast-stack { z-index: 100; }
 .z-app-shell.documentation-focus-mode .documentation-render-panel { border: 0; border-radius: 0; min-height: 100dvh; }
 
 /* Embedded workspaces use the viewport at their native scale, without a second theme toolbar. */
-#knowl-designer-dialog .z-component-dialog { width:min(1280px,calc(100vw - 32px)); height:min(640px,calc(100dvh - 64px)); max-height:calc(100dvh - 32px); display:flex; flex-direction:column; }
-#knowl-designer-dialog .z-component-dialog-body { display: flex; flex: 1 1 0; min-height: 0; }
-#knowl-designer-dialog .knowl-designer-workspace { flex: 1; width: 100%; }
-#knowl-designer-dialog .knowl-designer-frame { flex: 1; width: 100%; height: 100%; }
 @media (max-width: 600px) { #knowl-designer-dialog .z-component-dialog { width: calc(100vw - 16px); height: calc(100dvh - 16px); max-height: calc(100dvh - 16px); } }
 
 /* Authoring cards keep their intrinsic height inside the shared shell. */

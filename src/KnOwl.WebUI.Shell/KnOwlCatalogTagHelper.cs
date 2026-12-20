@@ -36,6 +36,10 @@ public sealed class KnOwlCatalogTagHelper : TagHelper
     public override async Task ProcessAsync(TagHelperContext context, TagHelperOutput output)
     {
         var body = await output.GetChildContentAsync();
+        var columns = Columns.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var versionCatalog = columns.FirstOrDefault()?.Equals("Version", StringComparison.OrdinalIgnoreCase) == true;
+        var sortField = string.IsNullOrWhiteSpace(SortField) ? columns.FirstOrDefault() ?? "Name" : SortField;
+        var chronological = sortField is "Created" or "Updated" or "Requested" or "Deployed";
         var cardClass = output.Attributes["class"]?.Value?.ToString() ?? "od-grid";
         output.TagName = "section";
         output.TagMode = TagMode.StartTagAndEndTag;
@@ -46,19 +50,20 @@ public sealed class KnOwlCatalogTagHelper : TagHelper
         output.Attributes.SetAttribute("data-catalog-icon", Icon);
         output.Attributes.SetAttribute("data-catalog-view-mode", "grid");
         output.Attributes.SetAttribute("data-catalog-state", "loading");
+        output.Attributes.SetAttribute("data-catalog-sort", sortField);
+        output.Attributes.SetAttribute("data-catalog-descending", (versionCatalog || chronological || Descending).ToString().ToLowerInvariant());
+        output.Attributes.SetAttribute("data-catalog-version-order", versionCatalog.ToString().ToLowerInvariant());
         if (ServerPaged)
         {
             output.Attributes.SetAttribute("data-catalog-server-paged", "true");
             output.Attributes.SetAttribute("data-catalog-total", TotalCount);
             output.Attributes.SetAttribute("data-catalog-page-number", PageNumber);
             output.Attributes.SetAttribute("data-catalog-page-size", PageSize);
-            output.Attributes.SetAttribute("data-catalog-sort", SortField);
-            output.Attributes.SetAttribute("data-catalog-descending", Descending.ToString().ToLowerInvariant());
         }
         var configuration = new TagBuilder("script");
         configuration.Attributes["type"] = "application/json";
         configuration.Attributes["data-knowl-catalog-columns"] = "";
-        configuration.InnerHtml.AppendHtml(JsonSerializer.Serialize(Columns.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)));
+        configuration.InnerHtml.AppendHtml(JsonSerializer.Serialize(columns));
         var toolbar = new TagBuilder("div");
         toolbar.AddCssClass("knowl-catalog-toolbar");
         toolbar.Attributes["data-catalog-toolbar"] = "";

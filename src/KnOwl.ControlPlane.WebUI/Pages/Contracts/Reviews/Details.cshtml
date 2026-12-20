@@ -7,7 +7,7 @@
 @{
     var review = Model.Review;
     ViewData["Title"] = $"Review · {review.Name} {Model.VersionLabel}";
-    var versionPage = review.Kind == ContractArtifactType.Event ? "/Contracts/Events/Version" : "/Contracts/Commands/Version";
+
     var parts = review.Kind == ContractArtifactType.Command ? CommandArtifactPayloadDocument.Read(review.PayloadSchemaJson) : null;
     var schemas = new List<(string Part, string Label)> { ("request", review.Kind == ContractArtifactType.Event ? "Event payload" : "Request") };
     if (parts?.ReplyPayloadSchemaJson is not null) { schemas.Add(("reply", "Reply")); }
@@ -16,17 +16,7 @@
     var canAct = review.Application == ContractReviewApplication.Pending && Model.SourceAvailable;
 }
 <section class="knowl-review-workspace" aria-label="Review details">
-    <header class="knowl-review-commandbar">
-        <div class="knowl-review-identity">
-            <span class="knowl-review-operation"><i class="bi bi-shield-check" aria-hidden="true"></i>@review.Operation review</span>
-            <div><h1>@review.Name · @Model.VersionLabel</h1><p>@review.Kind · @review.ContractKey</p></div>
-        </div>
-        <div class="knowl-review-commandbar-actions">
-            <button type="button" class="z-button z-button-ghost knowl-review-copy-link" data-review-copy-link><i class="bi bi-link-45deg" aria-hidden="true"></i><span>Copy link</span></button>
-            @if (Model.SourceAvailable)
-            { <a class="z-button z-button-secondary knowl-review-editor-link" asp-page="@versionPage" asp-route-id="@review.DefinitionId" asp-route-versionId="@review.VersionId"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>Open version</a> }
-        </div>
-    </header>
+    <h1 class="z-visually-hidden">@ViewData["Title"]</h1>
     @if (!string.IsNullOrWhiteSpace(Model.StatusMessage)) { <div class="knowl-review-notice">@await Html.PartialAsync("_StatusMessageBox", Model.StatusMessage)</div> }
     <div class="knowl-review-layout">
         <section class="knowl-review-schema" aria-label="Submitted schemas">

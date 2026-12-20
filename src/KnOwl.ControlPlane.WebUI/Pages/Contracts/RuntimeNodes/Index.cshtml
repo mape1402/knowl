@@ -104,7 +104,6 @@ else
                                             </form>
 
                                     }
-                                    <hr class="knowl-menu-divider" role="separator" />
 
                                         <form method="post"
                                               asp-page-handler="Delete"
@@ -114,7 +113,7 @@ else
                                               data-confirm-message="Delete this runtime node from active configuration? Existing release references will be preserved."
                                               data-confirm-label="Delete">
                                             <input type="hidden" name="runtimeNodeId" value="@node.Id" />
-                                            <button role="menuitem" class="z-menu-item text-danger" type="submit">Delete node</button>
+                                            <button role="menuitem" class="z-menu-item" type="submit">Delete node</button>
                                         </form>
 
                                 </knowl-menu>

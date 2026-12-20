@@ -7,24 +7,6 @@
 @if (Model.TypeDefinition is not null && Model.Version is not null)
 {
     <section class="knowl-version-workspace" aria-label="Data type version">
-        <div class="knowl-version-commandbar">
-            @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = Model.Version.IsActive ? "Active" : "Inactive", Tone = Model.Version.IsActive ? "success" : "neutral" })
-            <span class="knowl-version-note">@Model.Version.Comment</span>
-            <knowl-menu text="Version actions">
-                @if (!Model.TypeDefinition.IsSystem)
-                {
-                    <a role="menuitem" class="z-menu-item" asp-page="/Contracts/Types/NewVersion" asp-route-id="@Model.TypeDefinition.Id">New version</a>
-                }
-                @if (Model.Version.IsActive && !Model.TypeDefinition.IsSystem)
-                {
-                    <form method="post" asp-page-handler="DeactivateVersion">
-                        <input type="hidden" name="id" value="@Model.TypeDefinition.Id" />
-                        <input type="hidden" name="versionId" value="@Model.Version.Id" />
-                        <button type="submit" role="menuitem" class="z-menu-item text-danger">Deactivate version</button>
-                    </form>
-                }
-            </knowl-menu>
-        </div>
         @await Html.PartialAsync("_KnOwlSchemaViewer", new KnOwl.ControlPlane.WebUI.KnOwlSchemaViewerOptions(schemas))
     </section>
 }

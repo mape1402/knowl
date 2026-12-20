@@ -1,4 +1,5 @@
 @page
+@using KnOwl.ControlPlane.Distribution.Core
 @model KnOwl.ControlPlane.WebUI.Pages.Contracts.ContractReleases.IndexModel
 @{
     ViewData["Title"] = "Releases";
@@ -54,10 +55,18 @@
                                 <p class="release-card-sub">@release.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
                             </div>
                             <knowl-menu text="Release actions">
-
-                                        <a role="menuitem" class="z-menu-item" asp-page="/Contracts/ContractReleases/View" asp-route-id="@release.Id">Open details</a>
-
-                                </knowl-menu>
+                                <a role="menuitem" class="z-menu-item" asp-page="/Contracts/ContractReleases/View" asp-route-id="@release.Id">Open</a>
+                                @if (Model.Releases.First(item => item.Id == release.Id).Targets.Any(target =>
+                                    target.RuntimeNode?.IsEnabled == true && target.Status is ContractReleaseTargetStatus.Pending
+                                        or ContractReleaseTargetStatus.PushScheduled or ContractReleaseTargetStatus.AvailableForPull
+                                        or ContractReleaseTargetStatus.Failed))
+                                {
+                                    <form method="post" asp-page="/Contracts/ContractReleases/View" asp-page-handler="PushAll" asp-route-id="@release.Id" data-status-transition-form data-confirm-title="Distribute release" data-confirm-message="Distribute all executable targets in @release.Name?" data-confirm-label="Distribute all">
+                                        <input type="hidden" name="id" value="@release.Id" />
+                                        <button type="submit" role="menuitem" class="z-menu-item">Distribute all</button>
+                                    </form>
+                                }
+                            </knowl-menu>
                         </div>
 
                         <div class="release-metrics">

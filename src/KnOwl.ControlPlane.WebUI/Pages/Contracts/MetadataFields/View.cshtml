@@ -1,7 +1,7 @@
 @page "{id:guid}"
 @model KnOwl.ControlPlane.WebUI.Pages.Contracts.MetadataFields.ViewModel
 @{
-    ViewData["Title"] = Model.Field?.Name ?? "Custom Field";
+    ViewData["Title"] = Model.Field is { } entity ? $"{entity.Name} · {entity.Key}" : "Custom Field";
     var field = Model.Field!;
     var designerUrl = $"/buttermorph/metadata-fields/designer?context={Model.ButterMorphContext}&mode=create&popup=true";
 }
@@ -57,12 +57,11 @@
 
                                             @if (version.IsActive)
                                             {
-                                                <hr class="knowl-menu-divider" role="separator" />
 
                                                     <form method="post" asp-page-handler="DeactivateVersion" class="od-inline-form">
                                                         <input type="hidden" name="id" value="@field.Id" />
                                                         <input type="hidden" name="versionId" value="@version.Id" />
-                                                        <button type="submit" role="menuitem" class="z-menu-item text-danger">Deactivate version</button>
+                                                        <button type="submit" role="menuitem" class="z-menu-item">Deactivate version</button>
                                                     </form>
 
                                             }
