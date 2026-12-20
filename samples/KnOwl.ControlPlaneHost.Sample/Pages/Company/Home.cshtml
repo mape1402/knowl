@@ -80,12 +80,12 @@
     .company-action-primary {
         border-color: var(--z-primary);
         background: var(--z-primary);
-        color: #ffffff;
+        color: var(--z-primary-foreground);
     }
 
     .company-action-primary:hover {
         background: var(--z-primary-hover);
-        color: #ffffff;
+        color: var(--z-primary-foreground);
     }
 
     .company-status-panel {
@@ -233,24 +233,6 @@
     .company-lane p {
         margin-top: 6px;
         color: var(--knowl-muted-text, #5d6380);
-    }
-
-    [data-bs-theme="dark"] .company-command-center {
-        background:
-            linear-gradient(90deg, color-mix(in srgb, #2dd4bf 12%, transparent), transparent 38%),
-            var(--knowl-surface, #1e293b);
-        border-left-color: #2dd4bf;
-    }
-
-    [data-bs-theme="dark"] .company-kicker,
-    [data-bs-theme="dark"] .company-action:hover,
-    [data-bs-theme="dark"] .company-tile-link {
-        color: #5eead4;
-    }
-
-    [data-bs-theme="dark"] .company-action-primary {
-        border-color: #14b8a6;
-        background: var(--z-primary);
     }
 
     [data-bs-theme="dark"] .company-pulse {
