@@ -4,6 +4,7 @@
 
 ## [v2.5.0]
 
+- Uses stable public `Zoorce.Web.UI` 1.5.0 for the accepted shared UI implementation. PR and publication builds restore the same public dependency set, and incompatible dependency approximation (`NU1603`) fails qualification.
 - Adds durable Event/Command Reviews with immutable submissions, independent decisions, approved abort/rework, explicit publication Apply, deprecation/archive and retained queue/history.
 - Keeps new Event/Command versions unnumbered until an approved publication review is explicitly applied, while preserving existing assigned versions and immutable submitted snapshots.
 - Reserves versions with optimistic concurrency and commits review/lifecycle/artifact changes transactionally on SQL Server and replica-set MongoDB, preserving assigned versions, artifact hashes and explicit legacy provenance.
