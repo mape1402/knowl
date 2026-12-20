@@ -117,11 +117,9 @@
             if (mode !== 'grid') return;
             const workspace = root.closest('.knowl-workspace');
             if (!workspace) return;
-            const count = server ? total : matches().length;
-            const actionSpace = workspace.querySelector('[data-knowl-create-host]') ? 72 : 0;
-            const available = workspace.getBoundingClientRect().bottom - gridHost.getBoundingClientRect().top - actionSpace;
-            const content = 36 + Math.max(1, count) * 45 + 8;
-            gridHost.style.setProperty('--knowl-grid-height', `${Math.max(80, Math.floor(Math.min(content, available - 1)))}px`);
+            // Match Krackend: the floating action overlays the full-height grid.
+            const available = workspace.getBoundingClientRect().bottom - gridHost.getBoundingClientRect().top;
+            gridHost.style.setProperty('--knowl-grid-height', `${Math.max(80, Math.floor(available - 1))}px`);
         };
         window.addEventListener('resize', fitGrid);
         root.closest('.knowl-workspace')?.addEventListener('toggle', fitGrid, true);
