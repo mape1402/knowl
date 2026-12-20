@@ -3,7 +3,7 @@
 [![Build](https://github.com/mape1402/knowl/actions/workflows/build-and-release.yml/badge.svg)](https://github.com/mape1402/knowl/actions/workflows/build-and-release.yml)
 [![Package](https://img.shields.io/nuget/v/KnOwl.Contracts.svg?label=package)](https://www.nuget.org/packages/KnOwl.Contracts)
 [![Downloads](https://img.shields.io/nuget/dt/KnOwl.Contracts.svg?label=downloads)](https://www.nuget.org/packages/KnOwl.Contracts)
-[![Coverage](https://img.shields.io/badge/coverage-99.06%25-brightgreen.svg)](tests/KnOwl.Tests/KnOwl.Tests.csproj)
+[![Coverage](https://img.shields.io/badge/coverage-97.06%25-brightgreen.svg)](tests/KnOwl.Tests/KnOwl.Tests.csproj)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/mape1402/knowl)
 
 <img src="assets/knowl-readme-hero.png" alt="KnOwl contract design and runtime distribution" width="100%">
@@ -12,6 +12,16 @@ KnOwl is a set of reusable .NET libraries for designing, versioning, promoting, 
 
 The goal is to keep product hosts thin. Your app owns the executable project, configuration, and EF migrations; KnOwl packages provide the domain model, application services, storage adapters, Razor UI, catalog endpoints, distribution endpoints, and runtime synchronization behavior.
 
+## What's New in 2.5.0
+
+- Shared Zoorce presentation across Control Plane, Runtime, and Documentation, with blue defaults, light/dark themes, and host-owned branding and navigation.
+- Compact Grid/Cards catalogs with infinite scrolling, full-height grids, floating create actions, item context menus, and descending version order in both views.
+- Event and Command Reviews with immutable submitted snapshots, separate approval and application, abort/rework, and explicit publication, deprecation, and archival.
+- New contract versions remain unnumbered until an approved publication review is explicitly applied. Previously assigned version numbers and submitted review history are preserved.
+- Native ButterMorph popups and viewers with theme and completion integration; KnOwl does not replace or restyle the popup's frame or fields.
+
+For upgrades, back up host data and review the [storage and concurrency requirements](docs/contract-reviews.md) and [Runtime storage migration](docs/shared-runtime-storage.md) before applying host-owned migrations. Review/lifecycle changes require transactional storage; SQL Server and replica-set MongoDB are supported. See the [2.5.0 changelog](CHANGELOG.md#v250) for the full release scope.
+
 ## What KnOwl Solves
 
 - Design event and command contracts with versioned payload schemas.
@@ -19,7 +29,7 @@ The goal is to keep product hosts thin. Your app owns the executable project, co
 - Promote versions through lifecycle states and generate immutable artifacts.
 - Distribute deployed artifacts from a Control Plane to one or more Runtime hosts.
 - Expose deployed schemas through split event and command catalog endpoints.
-- Navigate reusable Web UI screens with card-based browsing, searchable operational lists, and version details.
+- Navigate reusable Web UI screens with searchable Grid/Cards catalogs, infinite scrolling, and version details.
 - Browse Markdown documentation spaces, topics, pages, and page versions from the Control Plane UI.
 - Render Documentation Markdown with a navigable page index, in-page search, and Mermaid diagrams with zoom, pan, and expanded-view controls.
 - Manage ButterMorph language type bundles and type mappings for schema viewers and generated language-specific contract models.
@@ -524,7 +534,7 @@ dotnet build KnOwl.slnx --no-restore --configuration Release
 dotnet test KnOwl.slnx --no-build --configuration Release
 ```
 
-The test suite is intentionally granular. It includes focused unit coverage for public contract shapes, API mappers, token providers, page models, WolfAuth integration, ButterMorph host adapters, distribution credential security, storage repositories, distribution flows, Documentation rendering, and Runtime behavior. The current release validates the suite on both `net9.0` and `net10.0` with 99%+ line coverage.
+The test suite is intentionally granular. It includes focused unit coverage for public contract shapes, API mappers, token providers, page models, WolfAuth integration, ButterMorph host adapters, distribution credential security, storage repositories, distribution flows, Documentation rendering, and Runtime behavior. The source candidate used for this release preparation passed 2,630 tests on each of `net9.0` and `net10.0`, with no failures or skips, 63 JavaScript tests, and 97.06% line coverage. These automated results complement functional QA and UAT acceptance.
 
 Pack the libraries:
 
@@ -542,6 +552,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-knowl-distributi
 
 ## Release
 
-The release workflow builds, tests, packs, creates the GitHub release, and publishes NuGet packages. Production releases are driven by `.release` and `CHANGELOG.md`.
+Release version: `2.5.0` (minor increment from `2.4.5`).
 
-Current release: `2.4.5`
+`.release` contains `v2.5.0`, matching the versioned section in `CHANGELOG.md`. The release branch is `releases/v2.5.0`; this metadata prepares the release and does not establish that packages have been published.
+
+The current workflow validates pull requests without publishing. A push to `main` that changes `.release`, or a manual run on a matching `releases/vX.Y.Z` branch, can build and publish packages and create the GitHub release. Before either publication trigger, verify complete functional acceptance, qualify the final package set, and resolve all dependencies to approved publicly available versions. Internal build dependencies must not be carried into the public release.
