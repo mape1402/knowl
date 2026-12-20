@@ -170,14 +170,14 @@ public sealed class WebUiRouteRenderingCoverageTests
     [InlineData("Types/New", "/buttermorph/schema-types/designer?context=")]
     [InlineData("MetadataFields/New", "/buttermorph/metadata-fields/designer?context=")]
     [InlineData("Events", "/buttermorph/payload-schema/designer?context=")]
-    public async Task Designer_launch_preserves_context_urls_inside_the_shared_workspace(string page, string prefix)
+    public async Task Designer_launch_uses_the_native_popup_without_host_dialog_overrides(string page, string prefix)
     {
         await using var fixture = await ControlPlaneWebUiFixture.Start();
         var html = await fixture.Client.GetStringAsync("/Contracts/" + page);
         Assert.Contains($"data-buttermorph-url=\"{prefix}", html);
-        Assert.Contains("id=\"knowl-designer-dialog\"", html);
-        Assert.Contains("--z-component-dialog-fixed-height: 92dvh", html);
-        Assert.Contains("data-knowl-designer-frame-container", html);
+        Assert.Contains("/buttermorph/buttermorph-host.js", html);
+        Assert.DoesNotContain("id=\"knowl-designer-dialog\"", html);
+        Assert.DoesNotContain("knowl-frame-styles-source", html);
         Assert.DoesNotContain("Switch designer color mode", html);
         Assert.DoesNotContain("<knowl-dialog", html);
     }
@@ -433,6 +433,22 @@ public sealed class WebUiRouteRenderingCoverageTests
         Assert.Contains("System", html);
         Assert.DoesNotContain("handler=Deactivate", html);
         Assert.DoesNotContain(">Edit</a>", html);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Version_catalog_review_actions_target_the_version_handler(bool eventKind)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var definitionId = eventKind ? fixture.State.Events.Single().Id : fixture.State.Commands.Single().Id;
+        var versionId = eventKind ? fixture.State.Events.Single().Versions.First().Id : fixture.State.Commands.Single().Versions.First().Id;
+        var catalog = eventKind ? "Events" : "Commands";
+        var html = await fixture.Client.GetStringAsync($"/Contracts/{catalog}/View?id={definitionId}");
+        var form = Regex.Match(html, "<form[^>]*action=\"([^\"]*handler=RequestReview[^\"]*)\"");
+        Assert.True(form.Success, "The item menu must retain the native review request form.");
+        Assert.Contains($"/{catalog}/Version/{definitionId}/versions/{versionId}", WebUtility.HtmlDecode(form.Groups[1].Value), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("knowl-menu-divider", html);
     }
 
     [Fact]

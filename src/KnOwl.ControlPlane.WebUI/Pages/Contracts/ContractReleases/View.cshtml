@@ -4,32 +4,10 @@
 @model KnOwl.ControlPlane.WebUI.Pages.Contracts.ContractReleases.ViewModel
 @{
     ViewData["Title"] = Model.Release is null ? "Release details" : $"Release · {Model.Release.Name}";
-    var hasExecutableTargets = Model.Release?.Targets.Any(target =>
-        target.RuntimeNode?.IsEnabled == true && target.Status is ContractReleaseTargetStatus.Pending
-            or ContractReleaseTargetStatus.PushScheduled
-            or ContractReleaseTargetStatus.AvailableForPull
-            or ContractReleaseTargetStatus.Failed) == true;
-
-
 }
 
 <section class="dashboard-section">
-    <div class="release-page-head">
-        <div>
-            <h1>Release Details</h1>
-            <p>@Model.Release?.Name</p>
-        </div>
-        <div class="d-flex gap-2">
-            @if (hasExecutableTargets && Model.Release is not null)
-            {
-                <form method="post" asp-page-handler="PushAll">
-                    <input type="hidden" name="id" value="@Model.Release.Id" />
-                    <button type="submit" class="z-button z-button-primary z-button-sm">Distribute all</button>
-                </form>
-            }
-
-        </div>
-    </div>
+    <h1 class="z-visually-hidden">@ViewData["Title"]</h1>
 
     @await Html.PartialAsync("_StatusMessageBox", Model.StatusMessage)
 

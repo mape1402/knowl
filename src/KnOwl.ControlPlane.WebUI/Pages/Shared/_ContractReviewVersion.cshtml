@@ -3,7 +3,8 @@
 @using KnOwl.ControlPlane.WebUI.ButterMorph
 @{
     var eventKind = Model.Kind == KnOwl.Contracts.Artifacts.ContractArtifactType.Event;
-    var page = eventKind ? "/Contracts/Events/Version" : "/Contracts/Commands/Version";
+    var versionPage = eventKind ? "/Contracts/Events/Version" : "/Contracts/Commands/Version";
+    var catalogPage = eventKind ? "/Contracts/Events/View" : "/Contracts/Commands/View";
     ContractReviewOperation? operation = Model.Status switch
     {
         ContractVersionStatus.Draft or ContractVersionStatus.InReview or ContractVersionStatus.Approved => ContractReviewOperation.Publish,
@@ -13,22 +14,24 @@
     };
 }
 <knowl-menu text="Version actions">
+    <a role="menuitem" class="z-menu-item" asp-page="@versionPage" asp-route-id="@Model.DefinitionId" asp-route-versionId="@Model.VersionId">Open</a>
     @if (Model.Status == ContractVersionStatus.Draft && Model.ActiveReviewId is null)
     {
         var editContext = eventKind ? KnOwlButterMorphContext.EditEventVersion(Model.VersionId) : KnOwlButterMorphContext.EditCommandVersionRequest(Model.VersionId);
-        <button type="button" role="menuitem" class="z-menu-item" data-buttermorph-url="@($"/buttermorph/payload-schema/designer?context={editContext}&mode=edit&popup=true")" data-buttermorph-title="Edit draft" data-buttermorph-redirect-url="@Url.Page(page, new { id = Model.DefinitionId, versionId = Model.VersionId })">@(eventKind ? "Edit draft" : "Edit request")</button>
+        <button type="button" role="menuitem" class="z-menu-item" data-buttermorph-url="@($"/buttermorph/payload-schema/designer?context={editContext}&mode=edit&popup=true")" data-buttermorph-title="Edit draft" data-buttermorph-redirect-url="@Url.Page(catalogPage, new { id = Model.DefinitionId })">@(eventKind ? "Edit draft" : "Edit request")</button>
         @if (!eventKind)
         {
-            <button type="button" role="menuitem" class="z-menu-item" data-buttermorph-url="@($"/buttermorph/payload-schema/designer?context={KnOwlButterMorphContext.EditCommandVersionReply(Model.VersionId)}&mode=edit&popup=true")" data-buttermorph-title="Edit reply" data-buttermorph-redirect-url="@Url.Page(page, new { id = Model.DefinitionId, versionId = Model.VersionId })">Edit reply</button>
+            <button type="button" role="menuitem" class="z-menu-item" data-buttermorph-url="@($"/buttermorph/payload-schema/designer?context={KnOwlButterMorphContext.EditCommandVersionReply(Model.VersionId)}&mode=edit&popup=true")" data-buttermorph-title="Edit reply" data-buttermorph-redirect-url="@Url.Page(catalogPage, new { id = Model.DefinitionId })">Edit reply</button>
         }
     }
     @if (Model.ActiveReviewId is { } active)
     {
-        <a role="menuitem" class="z-menu-item" asp-page="/Contracts/Reviews/Details" asp-route-id="@active">Open active review</a>
+        <a role="menuitem" class="z-menu-item" asp-page="/Contracts/Reviews/Details" asp-route-id="@active">Open review</a>
     }
-    else if (operation is { } requested)
+    <a role="menuitem" class="z-menu-item" asp-page="/Contracts/Reviews/Index" asp-route-kind="@Model.Kind" asp-route-versionId="@Model.VersionId">Review history</a>
+    @if (Model.ActiveReviewId is null && operation is { } requested)
     {
-        <form method="post" asp-page-handler="RequestReview" data-status-transition-form data-confirm-title="Request review" data-confirm-message="Submit this exact version for @requested.ToString().ToLowerInvariant() review?" data-confirm-label="Request review">
+        <form method="post" asp-page="@versionPage" asp-page-handler="RequestReview" asp-route-id="@Model.DefinitionId" asp-route-versionId="@Model.VersionId" data-status-transition-form data-confirm-title="Request review" data-confirm-message="Submit this exact version for @requested.ToString().ToLowerInvariant() review?" data-confirm-label="Request review">
             <input type="hidden" name="id" value="@Model.DefinitionId" /><input type="hidden" name="versionId" value="@Model.VersionId" /><input type="hidden" name="operation" value="@requested" />
             <button class="z-menu-item" role="menuitem" type="submit">Request @requested.ToString().ToLowerInvariant() review</button>
         </form>
@@ -37,10 +40,9 @@
     {
         var target = Model.Status == ContractVersionStatus.Draft ? ContractVersionStatus.Abandoned : ContractVersionStatus.Draft;
         var label = target == ContractVersionStatus.Draft ? "Return to draft" : "Abandon draft";
-        <form method="post" asp-page-handler="Transition" data-status-transition-form data-confirm-title="@label" data-confirm-message="@label?" data-confirm-label="@label">
+        <form method="post" asp-page="@versionPage" asp-page-handler="Transition" asp-route-id="@Model.DefinitionId" asp-route-versionId="@Model.VersionId" data-status-transition-form data-confirm-title="@label" data-confirm-message="@label?" data-confirm-label="@label">
             <input type="hidden" name="id" value="@Model.DefinitionId" /><input type="hidden" name="versionId" value="@Model.VersionId" /><input type="hidden" name="targetStatus" value="@target" />
             <button class="z-menu-item" role="menuitem" type="submit">@label</button>
         </form>
     }
-    <a role="menuitem" class="z-menu-item" asp-page="/Contracts/Reviews/Index" asp-route-kind="@Model.Kind" asp-route-versionId="@Model.VersionId">Review history (@Model.History.Count)</a>
 </knowl-menu>

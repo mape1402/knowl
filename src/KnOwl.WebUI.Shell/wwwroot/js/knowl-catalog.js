@@ -1,6 +1,5 @@
 (() => {
     const blockSize = 25;
-    const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
     const text = (root, selector) => root.querySelector(selector)?.textContent.trim() || '';
     const fieldValue = (card, field) => {
         const key = field.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -53,7 +52,10 @@
         let total = Number(root.dataset.catalogTotal || 0), generation = 0, cardsLimit = blockSize, pendingLoads = 0, cardsLoading = false, failed = false, api;
         let mode = root.dataset.catalogViewMode || 'grid';
         let gridBootstrapping = !!window.agGrid;
-        let sortField = root.dataset.catalogSort || '', descending = root.dataset.catalogDescending === 'true';
+        const versionOrder = root.dataset.catalogVersionOrder === 'true';
+        const defaultSortField = root.dataset.catalogSort || columns[0];
+        const defaultDescending = versionOrder || root.dataset.catalogDescending === 'true';
+        let sortField = defaultSortField, descending = defaultDescending;
         const pages = new Map(), pending = new Map(), controllers = new Set(), actionRenderers = new Set();
         const preference = `knowl-${root.id}-view`;
         const normalize = (card, ordinal) => {
@@ -107,7 +109,7 @@
             const query = search.value.trim().toLocaleLowerCase();
             const rows = initial.filter(row => !query || Object.values(row.values).some(value => value.toLocaleLowerCase().includes(query)));
             const field = sortField || columns[0];
-            return rows.sort((a,b) => (descending ? -1 : 1) * collator.compare(a.values[field] || '', b.values[field] || '') || a.ordinal - b.ordinal);
+            return window.KnOwlCatalogOrder.orderRows(rows, field, descending);
         };
         const theme = () => {
             const css = getComputedStyle(document.documentElement), color = token => css.getPropertyValue(token).trim();
@@ -218,7 +220,7 @@
                     if (anchor) anchor.click();
                     else if (card.matches('a[href],[data-open-url]')) card.click();
                 },
-                columnDefs: [...columns.map(field => ({ field, headerName: field.replace(/([a-z])([A-Z])/g,'$1 $2'), valueGetter: params => params.data?.values[field], sortable: true, resizable: true, flex: 1, minWidth: field === columns[0] ? 180 : 120,
+                columnDefs: [...columns.map(field => ({ field, headerName: field.replace(/([a-z])([A-Z])/g,'$1 $2'), valueGetter: params => params.data?.values[field], sortable: !versionOrder, resizable: true, flex: 1, minWidth: field === columns[0] ? 180 : 120,
                     cellRenderer: params => {
                         const span = document.createElement('span'); if (!params.data) return span;
                         span.textContent = params.value || '—'; span.title = params.value || '';
@@ -227,7 +229,8 @@
                     } })), { colId:'actions', headerName:'Actions', width:88, minWidth:88, maxWidth:88, sortable:false, cellRenderer:CatalogActionsRenderer }],
                 onSortChanged: event => {
                     const selected = event.api.getColumnState().find(column => column.sort);
-                    sortField = selected?.colId || (server ? 'Requested' : ''); descending = selected ? selected.sort === 'desc' : server;
+                    sortField = versionOrder ? 'Version' : selected?.colId || defaultSortField;
+                    descending = versionOrder || (selected ? selected.sort === 'desc' : defaultDescending);
                     reset();
                 }
             });
