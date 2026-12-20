@@ -1285,6 +1285,7 @@ a:hover          { text-decoration: underline; color: var(--knowl-primary-hover,
 }
 
 .contract-editor-scroll .row {
+    margin-top: 0;
     margin-left: 0;
     margin-right: 0;
 }
@@ -1319,6 +1320,10 @@ a:hover          { text-decoration: underline; color: var(--knowl-primary-hover,
     border-radius: 999px;
     pointer-events: auto;
     box-shadow: 0 8px 28px rgba(26, 26, 46, 0.16);
+}
+
+.contract-editor-actions .z-button {
+    pointer-events: auto;
 }
 
 .event-schema-block {
@@ -4366,3 +4371,14 @@ textarea.font-monospace[readonly] {
 [data-knowl-theme="dark"] .od-runtime-node-card .od-kebab {
     color: var(--knowl-text, #f8fafc);
 }
+
+/* Contract review snapshots and decision panels retain reading space on narrow viewports. */
+.knowl-review-workspace { display: grid; grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr); gap: 1rem; align-items: start; }
+.knowl-review-workspace > *, .knowl-review-workspace .z-card { min-width: 0; }
+.knowl-review-workspace pre { max-height: 36rem; overflow: auto; }
+.knowl-review-hash { overflow-wrap: anywhere; }
+.knowl-review-filters { display: grid; grid-template-columns: minmax(12rem, 2fr) repeat(4, minmax(7rem, 1fr)) auto auto; gap: .75rem; align-items: end; }
+.knowl-review-filters > * { min-width: 0; }
+@media (max-width: 1100px) { .knowl-review-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 575px) { .knowl-review-filters { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .knowl-review-workspace { grid-template-columns: minmax(0, 1fr); } }

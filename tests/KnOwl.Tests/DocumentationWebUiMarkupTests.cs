@@ -1,5 +1,6 @@
 namespace KnOwl.Tests;
 
+/// <summary>Verifies documentation presentation, reading actions and shared reader behavior.</summary>
 public sealed class DocumentationWebUiMarkupTests
 {
     private static readonly string[] CollectionPages =
@@ -54,20 +55,21 @@ public sealed class DocumentationWebUiMarkupTests
         {
             var markup = File.ReadAllText(Path.Combine(pagesPath, page));
 
-            Assert.DoesNotContain(">Open<", markup);
-            Assert.DoesNotContain(">Browse<", markup);
+            Assert.DoesNotMatch(@"<button[^>]*>\s*(Open|Browse)\s*</button>", markup);
             Assert.DoesNotContain("documentation-card-actions", markup);
         }
     }
 
     [Fact]
-    public void DocumentationPageCardsExposeVersionsInContextMenu()
+    public void DocumentationPageCardsExposeReadingAndVersionsInContextMenu()
     {
         var markup = File.ReadAllText(Path.Combine(GetDocumentationPagesPath(), "Topic.cshtml"));
 
-        Assert.Contains("aria-label=\"Page actions\"", markup);
-        Assert.Contains("dropdown-menu dropdown-menu-end", markup);
+        Assert.Contains("<knowl-menu text=\"Page actions\"", markup);
+        Assert.Contains("role=\"menuitem\"", markup);
         Assert.Contains("asp-page=\"/Documentation/Page\"", markup);
+        Assert.Contains("card.LatestVersionId.HasValue", markup);
+        Assert.Contains("href=\"@browseUrl\">Open</a>", markup);
         Assert.Contains(">Versions<", markup);
     }
 
@@ -80,7 +82,7 @@ public sealed class DocumentationWebUiMarkupTests
         Assert.Contains("documentation-reader", markup);
         Assert.Contains("documentation-toc", markup);
         Assert.Contains("documentation-toc-link", markup);
-        Assert.Contains("data-history-back", markup);
+        Assert.DoesNotContain("data-history-back", markup);
         Assert.Contains("data-documentation-focus-toggle", markup);
         Assert.Contains("documentation-focus-controls", markup);
         Assert.Contains("data-theme-toggle", markup);

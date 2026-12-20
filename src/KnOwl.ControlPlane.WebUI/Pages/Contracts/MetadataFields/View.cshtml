@@ -1,115 +1,85 @@
 @page "{id:guid}"
 @model KnOwl.ControlPlane.WebUI.Pages.Contracts.MetadataFields.ViewModel
 @{
-    ViewData["Title"] = Model.Field?.Name ?? "Custom Field";
+    ViewData["Title"] = Model.Field is { } entity ? $"{entity.Name} · {entity.Key}" : "Custom Field";
     var field = Model.Field!;
     var designerUrl = $"/buttermorph/metadata-fields/designer?context={Model.ButterMorphContext}&mode=create&popup=true";
 }
 
 <section class="dashboard-section">
-    <div class="od-page-head">
+    <div class="knowl-catalog-header knowl-page-heading knowl-version-catalog-header">
         <div>
             <h1 class="od-page-title">@Model.Field?.Name</h1>
             <p class="od-page-subtitle">@(string.IsNullOrWhiteSpace(Model.Field?.Key) ? "Custom field" : Model.Field.Key)</p>
         </div>
         <div class="d-flex gap-2">
-            <a class="btn btn-outline-secondary" asp-page="/Contracts/MetadataFields/Index">Back</a>
+
             @if (Model.Field is not null)
             {
-                <button type="button"
-                        class="btn btn-primary"
+                <knowl-create-action id="create-knowl-controlplane-webui-pages-contracts-metadatafields-view-cshtml" label="New version"
                         data-buttermorph-url="@designerUrl"
                         data-buttermorph-title="New version of @field.Name"
-                        data-buttermorph-redirect-url="@Url.Page("/Contracts/MetadataFields/View", new { id = field.Id })">
-                    New version
-                </button>
+                        data-buttermorph-redirect-url="@Url.Page("/Contracts/MetadataFields/View", new { id = field.Id })"></knowl-create-action>
             }
         </div>
     </div>
 
     @if (Model.Field is null)
     {
-        <section class="od-panel"><p class="od-empty">Custom field not found.</p></section>
+        <knowl-card><p class="od-empty">Custom field not found.</p></knowl-card>
     }
     else
     {
-        <section class="od-panel">
-            <div class="contract-detail-summary">
-                <div><span class="event-meta-label">Name</span><p class="event-meta-value">@field.Name</p></div>
-                <div><span class="event-meta-label">Key</span><p class="event-meta-value">@field.Key</p></div>
-                <div><span class="event-meta-label">Versions</span><p class="event-meta-value">@field.Versions.Count</p></div>
-            </div>
-            <div class="mt-3">
-                <span class="event-meta-label">Description</span>
-                <p class="event-meta-value">@(string.IsNullOrWhiteSpace(field.Description) ? "-" : field.Description)</p>
-            </div>
-        </section>
-
-        <section class="od-list-shell mt-3">
-            <form method="get" class="od-search-bar od-search-bar-compact">
-                <label class="od-search-field" for="field-versions-search">
-                    <span>Search versions</span>
-                    <input id="field-versions-search" name="search" value="@Model.Search" class="form-control" placeholder="Version, notes, definition, status" />
-                </label>
-                <button type="submit" class="btn btn-secondary"><i class="bi bi-search"></i> Search</button>
-                @if (!string.IsNullOrWhiteSpace(Model.Search))
-                {
-                    <a class="btn btn-secondary" asp-page="/Contracts/MetadataFields/View" asp-route-id="@field.Id">Clear</a>
-                    <span class="od-search-count">@Model.Versions.Count of @field.Versions.Count</span>
-                }
-            </form>
+        <section class="od-list-shell">
+            @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("field-versions-search", "Search versions", Model.Search, "Version, notes, definition, status", Url.Page("/Contracts/MetadataFields/View", new { id = field.Id })!, Model.Versions.Count, field.Versions.Count, new Dictionary<string, string> { ["id"] = field.Id.ToString() }))
 
             @if (!Model.Versions.Any())
             {
-                <p class="od-empty">@(string.IsNullOrWhiteSpace(Model.Search) ? "No versions yet." : "No versions match the current search.")</p>
+                <knowl-catalog id="metadatafields-view-1" label="versions" icon="layers" columns="Version,Status,Created"><p class="od-empty">@(string.IsNullOrWhiteSpace(Model.Search) ? "No versions yet." : "No versions match the current search.")</p></knowl-catalog>
             }
             else
             {
-                <div class="od-grid od-versions-grid">
+                <knowl-catalog id="metadatafields-view-1" label="metadatafields" icon="tags" columns="Version,Status,Created" class="od-grid od-versions-grid">
                     @foreach (var version in Model.Versions)
                     {
-                        <article class="od-item-card od-version-card"
+                        <knowl-card data-catalog-id="@version.Id" data-catalog-version="@version.VersionNumber" data-catalog-created="@version.CreatedAtUtc.ToString("yyyy-MM-dd")" class="od-version-card"
                                  data-open-url="@Url.Page("/Contracts/MetadataFields/Version", new { id = field.Id, versionId = version.Id })">
                             <div class="od-item-top">
                                 <div>
-                                    <h2 class="od-item-title">@version.VersionNumber</h2>
+                                    <h2 class="od-item-title"><a href="@Url.Page("/Contracts/MetadataFields/Version", new { id = field.Id, versionId = version.Id })">@version.VersionNumber</a></h2>
                                     <p class="od-item-meta">@(string.IsNullOrWhiteSpace(version.Comment) ? "No version notes" : version.Comment)</p>
                                 </div>
                                 <div class="d-flex align-items-start gap-2">
-                                    <span class="od-status @(version.IsActive ? "od-status-active" : "od-status-inactive")">@(version.IsActive ? "Active" : "Inactive")</span>
-                                    <div class="dropdown">
-                                        <button class="od-kebab" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Version actions">&#8942;</button>
-                                        <ul class="dropdown-menu dropdown-menu-end">
-                                            <li>
-                                                <a class="dropdown-item" asp-page="/Contracts/MetadataFields/Version" asp-route-id="@field.Id" asp-route-versionId="@version.Id">Open</a>
-                                            </li>
+                                    @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = version.IsActive ? "Active" : "Inactive", Tone = version.IsActive ? "success" : "neutral" })
+                                    <knowl-menu text="Version actions">
+
+                                                <a role="menuitem" class="z-menu-item" asp-page="/Contracts/MetadataFields/Version" asp-route-id="@field.Id" asp-route-versionId="@version.Id">Open</a>
+
                                             @if (version.IsActive)
                                             {
-                                                <li><hr class="dropdown-divider" /></li>
-                                                <li>
+
                                                     <form method="post" asp-page-handler="DeactivateVersion" class="od-inline-form">
                                                         <input type="hidden" name="id" value="@field.Id" />
                                                         <input type="hidden" name="versionId" value="@version.Id" />
-                                                        <button type="submit" class="dropdown-item text-danger">Deactivate version</button>
+                                                        <button type="submit" role="menuitem" class="z-menu-item">Deactivate version</button>
                                                     </form>
-                                                </li>
+
                                             }
-                                        </ul>
-                                    </div>
+                                        </knowl-menu>
                                 </div>
                             </div>
                             <div class="od-card-footer">
                                 <span class="od-card-date">Created @version.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</span>
                             </div>
-                        </article>
+                        </knowl-card>
                     }
-                </div>
+                </knowl-catalog>
             }
         </section>
     }
 </section>
 
 @section Scripts {
-    <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
     <script src="~/_content/KnOwl.ControlPlane.WebUI/js/buttermorph-knowl-host.js" asp-append-version="true"></script>
+    <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
 }

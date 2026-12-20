@@ -1,0 +1,10 @@
+@model KnOwl.ControlPlane.Design.Core.EventDefinition
+@{ var item = Model; }
+    <a role="menuitem" class="z-menu-item" asp-page="/Contracts/Events/View" asp-route-id="@item.Id">Open</a>
+    <a role="menuitem" class="z-menu-item" asp-page="/Contracts/Events/Edit" asp-route-id="@item.Id">Edit</a>
+@if (item.IsActive)
+{
+        <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" class="od-inline-form" data-status-transition-form data-confirm-title="Confirm deactivation" data-confirm-message="Deactivate this event? Existing versions and artifacts will be preserved." data-confirm-label="Deactivate">
+            <button type="submit" role="menuitem" class="z-menu-item">Deactivate</button>
+        </form>
+}

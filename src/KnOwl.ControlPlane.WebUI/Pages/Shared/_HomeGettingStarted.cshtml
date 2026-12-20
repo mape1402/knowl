@@ -1,0 +1,7 @@
+@model IEnumerable<string>
+<ol class="knowl-content-list">
+    @foreach (var item in Model)
+    {
+        <li>@Html.Raw(item)</li>
+    }
+</ol>

@@ -1,3 +1,4 @@
+using KnOwl.TestHosting;
 using KnOwl.WolfAuth;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -10,6 +11,7 @@ using WolfAuth.AspNetCore;
 using WolfAuth.Microsoft.EntraId;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddKnOwlTestHosting("KnOwlDb", false);
 var migrationsAssembly = typeof(Program).Assembly.GetName().Name!;
 var connectionString = builder.Configuration.GetConnectionString("KnOwlDb");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -58,21 +60,9 @@ if (entraId.IsConfigured)
 var knowlServices = builder.Services.AddKnOwlControlPlane(builder.Configuration, options =>
 {
     options.MigrationsAssembly = migrationsAssembly;
-    options.Theme.Title = "Sample KnOwl";
+    options.Theme.Title = "KnOwl";
     options.Theme.Mode = KnOwl.ControlPlane.WebUI.KnOwlThemeMode.Dark;
     options.Theme.IconImageUrl = "/_content/KnOwl.ControlPlane.WebUI/img/knowl-icon.png";
-    options.Theme.Light.PrimaryColor = "#2563eb";
-    options.Theme.Light.PrimaryHoverColor = "#1d4ed8";
-    options.Theme.Light.SidebarBackgroundColor = "#0f2f5f";
-    options.Theme.Light.SidebarBrandBackgroundColor = "#0b2347";
-    options.Theme.Light.SidebarTextColor = "#ffffff";
-    options.Theme.Light.SidebarMutedTextColor = "#bfdbfe";
-    options.Theme.Dark.PrimaryColor = "#60a5fa";
-    options.Theme.Dark.PrimaryHoverColor = "#93c5fd";
-    options.Theme.Dark.SidebarBackgroundColor = "#0f172a";
-    options.Theme.Dark.SidebarBrandBackgroundColor = "#0b1220";
-    options.Theme.Dark.SidebarTextColor = "#f8fafc";
-    options.Theme.Dark.SidebarMutedTextColor = "#bfdbfe";
     options.Home.Path = "/company/home";
     options.ConfigureStorage = db => db.UseSqlServer(
         connectionString,
@@ -83,7 +73,7 @@ if (entraId.IsConfigured)
 {
     knowlServices.UseWolfAuth(builder.Configuration.GetSection("KnOwl:WolfAuth"), options =>
     {
-        options.ApplicationName = "Sample KnOwl";
+        options.ApplicationName = "KnOwl";
         options.Subtitle = "Sign in with Microsoft Entra ID.";
         options.LoginButtonText = "Login";
         options.LoginPath = "/company/login";
@@ -95,6 +85,7 @@ if (entraId.IsConfigured)
 }
 
 var app = builder.Build();
+app.UseKnOwlTestHosting();
 
 await SampleDesignSeeder.Initialize(app);
 await SampleDocumentationSeeder.Initialize(app);

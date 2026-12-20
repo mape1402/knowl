@@ -6,13 +6,8 @@
 }
 
 <section class="dashboard-section">
-    <div class="platform-card event-editor">
-        <div class="platform-card-header">
-            <span>Edit custom field</span>
-            <a class="btn btn-secondary btn-sm" asp-page="/Contracts/MetadataFields/View" asp-route-id="@Model.Id">
-                <i class="bi bi-arrow-left"></i> Back
-            </a>
-        </div>
+    <knowl-card class="event-editor">
+        <h1 class="z-visually-hidden">Edit custom field</h1>
 
         <p class="event-editor-intro">
             ButterMorph loads the saved definition and KnOwl persists the changes in the current catalog.
@@ -20,18 +15,18 @@
 
         <div class="event-editor-actions mt-3">
             <button type="button"
-                    class="btn btn-primary"
+                    class="z-button z-button-primary"
                     data-buttermorph-url="@designerUrl"
                     data-buttermorph-title="Edit custom field"
                     data-buttermorph-redirect-url="@Url.Page("/Contracts/MetadataFields/View", new { id = Model.Id })">
-                <i class="bi bi-box-arrow-up-right"></i> Abrir ButterMorph
+                <i class="bi bi-box-arrow-up-right"></i> Open designer
             </button>
         </div>
-    </div>
+    </knowl-card>
 </section>
 
 @section Scripts {
-    <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
     <script src="~/_content/KnOwl.ControlPlane.WebUI/js/buttermorph-knowl-host.js" asp-append-version="true"></script>
+    <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
 }
 

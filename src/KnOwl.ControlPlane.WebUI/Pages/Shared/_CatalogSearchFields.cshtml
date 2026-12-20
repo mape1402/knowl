@@ -1,0 +1,18 @@
+@model KnOwl.ControlPlane.WebUI.Presentation.KnOwlCatalogSearchOptions
+<form method="get" class="knowl-catalog-search-form">
+    @foreach (var hidden in Model.HiddenValues ?? new Dictionary<string, string>())
+    {
+        <input type="hidden" name="@hidden.Key" value="@hidden.Value" />
+    }
+    <label class="z-search-field"><span aria-hidden="true">⌕</span><input id="@Model.Id" type="search" name="search" value="@Model.Value" aria-label="@Model.Label" placeholder="@Model.Placeholder" autocomplete="off" title="Press Enter to search the catalog" /><kbd class="knowl-search-hint" aria-hidden="true">Enter</kbd></label>
+    <button type="submit" class="z-visually-hidden">Search</button>
+    @if (!string.IsNullOrWhiteSpace(Model.Value))
+    {
+        @await Component.InvokeAsync("ZoorceButton", new Zoorce.Web.UI.Foundation.Components.ZoorceButtonOptions
+        { Text = "Clear", Href = Model.ClearUrl, Tone = "secondary" })
+        @if (Model.ShowCount)
+        {
+            <span class="knowl-catalog-count" role="status">@Model.Count of @Model.Total</span>
+        }
+    }
+</form>

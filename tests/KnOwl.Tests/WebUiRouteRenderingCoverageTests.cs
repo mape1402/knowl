@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using KnOwl.Contracts.ArtifactDelivery;
 using KnOwl.Contracts.Artifacts;
 using KnOwl.Contracts.Distribution;
@@ -35,8 +36,422 @@ using RuntimeDesignNodeStatus = KnOwl.Runtime.Distribution.RuntimeDesignNodeStat
 
 namespace KnOwl.Tests;
 
+/// <summary>Verifies routed UI behavior, host customization and optional authenticated presentation.</summary>
 public sealed class WebUiRouteRenderingCoverageTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Documentation_create_preserves_native_binding_and_invalid_attempted_values(bool valid)
+    {
+        await using var fixture = await DocumentationWebUiFixture.Start();
+        var (token, cookie) = await DocumentationAntiforgery(fixture.Client, "/documentation/spaces");
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/documentation/spaces?handler=CreateSpace");
+        request.Headers.TryAddWithoutValidation("Cookie", cookie);
+        request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["NewSpace.Key"] = "ec44-space", ["NewSpace.Name"] = valid ? "EC44 Space" : "",
+            ["NewSpace.Description"] = "Attempted documentation", ["__RequestVerificationToken"] = token
+        });
+        using var response = await fixture.Client.SendAsync(request);
+        if (valid)
+        {
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            var saved = Assert.Single(fixture.State.SavedSpaces);
+            Assert.Equal("ec44-space", saved.Key);
+            Assert.Equal("EC44 Space", saved.Name);
+            Assert.Equal("Attempted documentation", saved.Description);
+        }
+        else
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var html = await response.Content.ReadAsStringAsync();
+            Assert.Contains("name=\"NewSpace.Name\" value=\"\"", html);
+            Assert.Contains("value=\"ec44-space\"", html);
+            Assert.Contains("Attempted documentation", html);
+            Assert.Contains("aria-invalid=\"true\"", html);
+            Assert.Empty(fixture.State.SavedSpaces);
+        }
+    }
+
+    [Fact]
+    public async Task Documentation_upload_preserves_multipart_file_and_route_identity()
+    {
+        await using var fixture = await DocumentationWebUiFixture.Start();
+        var state = fixture.State;
+        var url = $"/documentation/spaces/{state.Space.Id}/topics/{state.Topic.Id}/pages/{state.Page.Id}/versions";
+        var (token, cookie) = await DocumentationAntiforgery(fixture.Client, url);
+        using var request = new HttpRequestMessage(HttpMethod.Post, url + "?handler=UploadVersion");
+        request.Headers.TryAddWithoutValidation("Cookie", cookie);
+        var multipart = new MultipartFormDataContent();
+        multipart.Add(new StringContent("1.0.1"), "NewVersion.VersionNumber");
+        multipart.Add(new StringContent("index.md"), "NewVersion.EntryPath");
+        multipart.Add(new StringContent(token), "__RequestVerificationToken");
+        multipart.Add(new StringContent("# EC44\n\nVerification.", System.Text.Encoding.UTF8, "text/markdown"), "NewVersion.File", "ec44.md");
+        request.Content = multipart;
+        using var response = await fixture.Client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var imported = Assert.Single(state.ImportedVersions);
+        Assert.Equal(state.Page.Id, imported.PageId);
+        Assert.Equal("1.0.1", imported.Version);
+        Assert.Equal("ec44.md", imported.File);
+        Assert.Equal("index.md", imported.EntryPath);
+        Assert.Equal("# EC44\n\nVerification.", imported.Content);
+    }
+
+    [Fact]
+    public async Task Documentation_downloads_preserve_content_and_attachment_names()
+    {
+        await using var fixture = await DocumentationWebUiFixture.Start();
+        var state = fixture.State;
+        var prefix = $"/documentation/spaces/{state.Space.Id}/topics/{state.Topic.Id}/pages/{state.Page.Id}/versions/{state.Version.Id}";
+        using var source = await fixture.Client.GetAsync(prefix + "/source");
+        using var package = await fixture.Client.GetAsync(prefix + "/zip");
+        Assert.Equal(HttpStatusCode.OK, source.StatusCode);
+        Assert.Contains("overview-1.0.0.md", source.Content.Headers.ContentDisposition!.ToString());
+        Assert.Equal("# Overview\n\n## Details\n\nBody", await source.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, package.StatusCode);
+        Assert.Contains("docs.zip", package.Content.Headers.ContentDisposition!.ToString());
+        Assert.Equal("zip", await package.Content.ReadAsStringAsync());
+    }
+
+    private static async Task<(string Token, string Cookie)> DocumentationAntiforgery(HttpClient client, string url)
+    {
+        using var page = await client.GetAsync(url);
+        var html = await page.Content.ReadAsStringAsync();
+        var token = Regex.Match(html, "<input(?=[^>]*name=\"__RequestVerificationToken\")[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        Assert.NotEmpty(token);
+        var cookie = page.Headers.GetValues("Set-Cookie").Single(value => value.StartsWith(".AspNetCore.Antiforgery.", StringComparison.Ordinal)).Split(';')[0];
+        return (WebUtility.HtmlDecode(token), cookie);
+    }
+
+    [Fact]
+    public async Task Documentation_browsing_keeps_search_route_context_and_shared_dialog_fields()
+    {
+        await using var fixture = await DocumentationWebUiFixture.Start();
+        var state = fixture.State;
+        var urls = new[]
+        {
+            "/documentation/spaces",
+            $"/documentation/spaces/{state.Space.Id}/topics",
+            $"/documentation/spaces/{state.Space.Id}/topics/{state.Topic.Id}/pages",
+            $"/documentation/spaces/{state.Space.Id}/topics/{state.Topic.Id}/pages/{state.Page.Id}/versions"
+        };
+        foreach (var url in urls)
+        {
+            var html = await fixture.Client.GetStringAsync(url + "?search=ec44-no-match");
+            Assert.Contains("name=\"search\" value=\"ec44-no-match\"", html);
+            Assert.Contains("data-z-message", html);
+            Assert.Contains("data-z-component-dialog", html);
+            Assert.Contains("name=\"__RequestVerificationToken\"", html);
+            Assert.Contains($"href=\"{url}\"", html, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("bootstrap.Modal", html);
+            Assert.DoesNotContain("<knowl-field", html);
+        }
+    }
+
+    [Fact]
+    public async Task Documentation_reader_composes_shared_search_and_preserves_download_targets()
+    {
+        await using var fixture = await DocumentationWebUiFixture.Start();
+        var state = fixture.State;
+        var prefix = $"/documentation/spaces/{state.Space.Id}/topics/{state.Topic.Id}/pages/{state.Page.Id}/versions/{state.Version.Id}";
+        var html = await fixture.Client.GetStringAsync(prefix + "/view");
+        Assert.Contains("z-component-card", html);
+        Assert.Contains("id=\"documentation-render-search\"", html);
+        Assert.Contains("type=\"search\"", html);
+        Assert.Contains("data-documentation-search-input", html);
+        Assert.Contains(prefix + "/source", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(prefix + "/zip", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("documentation-reader", html);
+    }
+
+    [Theory]
+    [InlineData("Types/New", "/buttermorph/schema-types/designer?context=")]
+    [InlineData("MetadataFields/New", "/buttermorph/metadata-fields/designer?context=")]
+    [InlineData("Events", "/buttermorph/payload-schema/designer?context=")]
+    public async Task Designer_launch_uses_the_native_popup_without_host_dialog_overrides(string page, string prefix)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var html = await fixture.Client.GetStringAsync("/Contracts/" + page);
+        Assert.Contains($"data-buttermorph-url=\"{prefix}", html);
+        Assert.Contains("/buttermorph/buttermorph-host.js", html);
+        Assert.True(html.IndexOf("/js/buttermorph-knowl-host", StringComparison.Ordinal) < html.IndexOf("/buttermorph/buttermorph-host.js", StringComparison.Ordinal), "Validate native completion before ButterMorph disposes its popup.");
+        Assert.DoesNotContain("id=\"knowl-designer-dialog\"", html);
+        Assert.DoesNotContain("knowl-frame-styles-source", html);
+        Assert.DoesNotContain("Switch designer color mode", html);
+        Assert.DoesNotContain("<knowl-dialog", html);
+    }
+
+    [Theory]
+    [InlineData("RuntimeEnvironments", "environmentModal")]
+    [InlineData("RuntimeNodes", "runtimeWizardModal")]
+    [InlineData("ContractArtifacts", "artifactDetailModal")]
+    [InlineData("ContractReleases", "releaseModal")]
+    public async Task Distribution_dialogs_render_shared_accessible_surfaces_and_native_forms(string page, string dialog)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var html = await fixture.Client.GetStringAsync($"/Contracts/{page}");
+        Assert.Contains($"id=\"{dialog}\"", html);
+        Assert.Contains("data-z-component-dialog", html);
+        Assert.Contains($"aria-labelledby=\"{dialog}-title\"", html);
+        Assert.Contains("data-z-dialog-close", html);
+        if (page != "ContractArtifacts") Assert.Contains("name=\"__RequestVerificationToken\"", html);
+        Assert.DoesNotContain("bootstrap.Modal", html);
+        Assert.DoesNotContain("<knowl-dialog", html);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Environment_dialog_keeps_nested_binding_and_invalid_attempted_values(bool valid)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        const string url = "/Contracts/RuntimeEnvironments";
+        using var page = await fixture.Client.GetAsync(url);
+        var html = await page.Content.ReadAsStringAsync();
+        var token = Regex.Match(html, "<input(?=[^>]*name=\"__RequestVerificationToken\")[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        Assert.NotEmpty(token);
+        var cookie = page.Headers.GetValues("Set-Cookie").Single(value => value.StartsWith(".AspNetCore.Antiforgery.", StringComparison.Ordinal)).Split(';')[0];
+        using var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.TryAddWithoutValidation("Cookie", cookie);
+        request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Input.Name"] = valid ? "EC36 Test" : "", ["Input.Code"] = "ec36-test",
+            ["Input.IsEnabled"] = "false", ["Input.Description"] = "Attempted environment",
+            ["__RequestVerificationToken"] = WebUtility.HtmlDecode(token)
+        });
+        using var response = await fixture.Client.SendAsync(request);
+        if (valid)
+        {
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            var saved = Assert.Single(fixture.State.Environments, x => x.Code == "ec36-test");
+            Assert.Equal("EC36 Test", saved.Name);
+            Assert.False(saved.IsEnabled);
+            Assert.Equal("Attempted environment", saved.Description);
+        }
+        else
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            html = await response.Content.ReadAsStringAsync();
+            Assert.Contains("name=\"Input.Name\" value=\"\"", html);
+            Assert.Contains("value=\"ec36-test\"", html);
+            Assert.Contains("Attempted environment", html);
+            Assert.Contains("aria-invalid=\"true\"", html);
+            Assert.Contains("if (true) modal.open();", html);
+            Assert.DoesNotContain(fixture.State.Environments, x => x.Code == "ec36-test");
+        }
+    }
+
+    [Fact]
+    public async Task Node_wizard_retains_script_targets_inside_shared_status_badges()
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var html = await fixture.Client.GetStringAsync("/Contracts/RuntimeNodes");
+        foreach (var id in new[] { "runtimeCredentialStatus", "runtimeInboundCredentialStatus" })
+        {
+            Assert.Matches($"id=\"{id}\"><span class=\"z-badge", html);
+        }
+    }
+
+    [Theory]
+    [InlineData("RuntimeEnvironments", "No environments match the current search.")]
+    [InlineData("RuntimeNodes", "No runtime nodes match the current search.")]
+    [InlineData("ContractArtifacts", "No artifact groups match the current search.")]
+    [InlineData("ContractReleases", "No matching releases")]
+    public async Task Distribution_search_preserves_no_match_feedback_and_clear_action(string catalog, string message)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var html = await fixture.Client.GetStringAsync($"/Contracts/{catalog}?search=ec34-unmatched-query");
+        Assert.Contains("name=\"search\" value=\"ec34-unmatched-query\"", html);
+        Assert.Contains(message, html);
+        Assert.Contains(">Clear</span>", html);
+        Assert.Contains("data-z-message", html);
+    }
+
+    [Fact]
+    public async Task Artifact_detail_card_retains_shared_keyboard_activation_and_group_context()
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var group = "Event:" + fixture.State.Events.Single().Id.ToString("N");
+        var html = await fixture.Client.GetStringAsync("/Contracts/ContractArtifacts?groupKey=" + Uri.EscapeDataString(group));
+        Assert.Contains("data-z-card", html);
+        Assert.Contains("role=\"button\"", html);
+        Assert.Contains("zoorce:card:activate", html);
+        Assert.Contains("name=\"groupKey\"", html);
+        Assert.DoesNotContain("<knowl-card", html);
+    }
+
+    [Fact]
+    public async Task Shared_boolean_field_uses_one_accessible_caption()
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var html = await fixture.Client.GetStringAsync($"/Contracts/Types/Edit/{fixture.State.SchemaTypes.Single().Id}");
+        Assert.Single(Regex.Matches(html, "<label[^>]*for=\"Input_IsActive\""));
+        Assert.Contains("name=\"Input.IsActive\"", html);
+    }
+
+    [Theory]
+    [InlineData("Types")]
+    [InlineData("Events")]
+    [InlineData("Commands")]
+    public async Task Shared_edit_form_posts_existing_nested_binding_and_redirects(string catalog)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var id = catalog switch
+        {
+            "Types" => fixture.State.SchemaTypes.Single().Id,
+            "Events" => fixture.State.Events.Single().Id,
+            _ => fixture.State.Commands.Single().Id
+        };
+        using var response = await PostEdit(fixture, catalog, id, "UpdatedContract");
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains($"/Contracts/{catalog}/View", response.Headers.Location!.OriginalString);
+        var saved = Assert.Single(fixture.State.SavedDefinitions);
+        Assert.Equal(id, saved.Id);
+        Assert.Equal("UpdatedContract", saved.Name);
+        Assert.Equal("Attempted description", saved.Description);
+        if (catalog == "Types") Assert.False(saved.Active);
+    }
+
+    [Theory]
+    [InlineData("Types")]
+    [InlineData("Events")]
+    [InlineData("Commands")]
+    public async Task Invalid_shared_edit_form_keeps_attempted_fields_and_does_not_save(string catalog)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var id = catalog switch
+        {
+            "Types" => fixture.State.SchemaTypes.Single().Id,
+            "Events" => fixture.State.Events.Single().Id,
+            _ => fixture.State.Commands.Single().Id
+        };
+        using var response = await PostEdit(fixture, catalog, id, "");
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("name=\"Input.Name\" value=\"\"", html);
+        Assert.Contains("Attempted description", html);
+        Assert.Contains("required", html, StringComparison.OrdinalIgnoreCase);
+        Assert.True(html.Contains("aria-invalid=\"true\"", StringComparison.OrdinalIgnoreCase),
+            Regex.Match(html, "<input(?=[^>]*name=\"Input.Name\")[^>]*>").Value);
+        Assert.DoesNotContain("<knowl-field", html);
+        Assert.DoesNotContain("<knowl-card", html);
+        Assert.Empty(fixture.State.SavedDefinitions);
+    }
+
+    [Fact]
+    public async Task Authoring_post_without_anti_forgery_token_remains_rejected()
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        using var response = await fixture.Client.PostAsync($"/Contracts/Events/Edit/{fixture.State.Events.Single().Id}",
+            new FormUrlEncodedContent(new Dictionary<string, string> { ["Input.Name"] = "UpdatedContract" }));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(fixture.State.SavedDefinitions);
+    }
+
+    private static async Task<HttpResponseMessage> PostEdit(ControlPlaneWebUiFixture fixture, string catalog, Guid id, string name)
+    {
+        var url = $"/Contracts/{catalog}/Edit/{id}";
+        using var page = await fixture.Client.GetAsync(url);
+        var html = await page.Content.ReadAsStringAsync();
+        var token = Regex.Match(html, "<input(?=[^>]*name=\"__RequestVerificationToken\")[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        Assert.NotEmpty(token);
+        var cookie = page.Headers.GetValues("Set-Cookie").Single(value => value.StartsWith(".AspNetCore.Antiforgery.", StringComparison.Ordinal)).Split(';')[0];
+        using var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.TryAddWithoutValidation("Cookie", cookie);
+        request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Id"] = id.ToString(), ["Input.Name"] = name, ["Input.Description"] = "Attempted description",
+            ["Input.IsActive"] = "false", ["__RequestVerificationToken"] = WebUtility.HtmlDecode(token)
+        });
+        return await fixture.Client.SendAsync(request);
+    }
+
+    [Theory]
+    [InlineData("MetadataFields", "metadata-fields-search", "No custom fields match the current search.")]
+    [InlineData("Types", "types-search", "No data types match the current search.")]
+    [InlineData("TypeBundles", "type-bundles-search", "No type bundles match the current search.")]
+    [InlineData("TypeMappings", "type-mappings-search", "No type mappings match the current search.")]
+    [InlineData("Events", "events-search", "No matching events")]
+    [InlineData("Commands", "commands-search", "No matching commands")]
+    public async Task Catalog_search_preserves_get_binding_and_no_match_feedback(string catalog, string id, string emptyMessage)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var html = await fixture.Client.GetStringAsync($"/Contracts/{catalog}?search=unmatched-catalog-query");
+        Assert.Contains("method=\"get\"", html);
+        Assert.Contains($"id=\"{id}\"", html);
+        Assert.Contains("name=\"search\"", html);
+        Assert.Contains("value=\"unmatched-catalog-query\"", html);
+        Assert.Contains(emptyMessage, html);
+        Assert.Contains("0 of ", html);
+        Assert.Contains(">Clear</span>", html);
+        Assert.DoesNotContain("od-item-card", html);
+    }
+
+    [Theory]
+    [InlineData("MetadataFields", "Classification", "PII Classification")]
+    [InlineData("Types", "customer", "Customer Reference")]
+    [InlineData("Events", "customer", "Customer Created")]
+    [InlineData("Commands", "register", "Register Customer")]
+    [InlineData("TypeMappings", "csharp", "CSharp mapping")]
+    [InlineData("TypeBundles", "shared", "Shared types")]
+    public async Task Catalog_search_keeps_matching_items_and_existing_counts(string catalog, string search, string title)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var html = await fixture.Client.GetStringAsync($"/Contracts/{catalog}?search={search}");
+        Assert.Contains(title, html);
+        Assert.Contains("1 of 1", html);
+    }
+
+    [Theory]
+    [InlineData("MetadataFields", "Deactivate")]
+    [InlineData("Types", "Deactivate")]
+    [InlineData("TypeBundles", "Deactivate")]
+    [InlineData("TypeMappings", "Deactivate")]
+    [InlineData("Events", "Delete")]
+    [InlineData("Commands", "Delete")]
+    public async Task Shared_catalog_menus_retain_native_post_handlers_and_anti_forgery(string catalog, string handler)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var html = await fixture.Client.GetStringAsync($"/Contracts/{catalog}");
+        Assert.Contains("data-knowl-menu-trigger", html);
+        Assert.Contains("data-knowl-menu-popover", html);
+        Assert.Contains("role=\"menu\"", html);
+        Assert.Contains("role=\"menuitem\"", html);
+        Assert.Contains("method=\"post\"", html);
+        Assert.Contains("handler=" + handler, html);
+        Assert.Contains("name=\"__RequestVerificationToken\"", html);
+        Assert.DoesNotContain("data-bs-toggle=\"dropdown\"", html);
+    }
+
+    [Fact]
+    public async Task System_type_menu_does_not_offer_mutating_actions()
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        fixture.State.SchemaTypes.Single().IsSystem = true;
+        var html = await fixture.Client.GetStringAsync("/Contracts/Types");
+        Assert.Contains("System", html);
+        Assert.DoesNotContain("handler=Deactivate", html);
+        Assert.DoesNotContain(">Edit</a>", html);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Version_catalog_review_actions_target_the_version_handler(bool eventKind)
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var definitionId = eventKind ? fixture.State.Events.Single().Id : fixture.State.Commands.Single().Id;
+        var versionId = eventKind ? fixture.State.Events.Single().Versions.First().Id : fixture.State.Commands.Single().Versions.First().Id;
+        var catalog = eventKind ? "Events" : "Commands";
+        var html = await fixture.Client.GetStringAsync($"/Contracts/{catalog}/View?id={definitionId}");
+        var form = Regex.Match(html, "<form[^>]*action=\"([^\"]*handler=RequestReview[^\"]*)\"");
+        Assert.True(form.Success, "The item menu must retain the native review request form.");
+        Assert.Contains($"/{catalog}/Version/{definitionId}/versions/{versionId}", WebUtility.HtmlDecode(form.Groups[1].Value), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("knowl-menu-divider", html);
+    }
+
     [Fact]
     public async Task ControlPlaneWebUiRoutesRenderWithRepresentativeData()
     {
@@ -122,18 +537,20 @@ public sealed class WebUiRouteRenderingCoverageTests
             if (response.StatusCode == HttpStatusCode.OK)
             {
                 Assert.Contains("<", html);
+                Assert.DoesNotContain("asp-append-version", html);
             }
         }
     }
 
     [Fact]
-    public async Task ControlPlaneLayoutHidesUserMenuWhenWolfAuthIsNotRegistered()
+    public async Task ControlPlaneLayoutShowsGuestWithoutLogoutWhenWolfAuthIsNotRegistered()
     {
         await using var fixture = await ControlPlaneWebUiFixture.Start(authenticated: true);
 
         var html = await fixture.Client.GetStringAsync("/");
 
-        Assert.DoesNotContain("topbar-user-menu", html);
+        Assert.Contains("data-z-user-menu", html);
+        Assert.Contains("Not signed in", html);
         Assert.DoesNotContain("Sign out", html);
     }
 
@@ -144,7 +561,7 @@ public sealed class WebUiRouteRenderingCoverageTests
 
         var html = await fixture.Client.GetStringAsync("/");
 
-        Assert.Contains("topbar-user-menu", html);
+        Assert.Contains("data-z-user-menu", html);
         Assert.Contains("Test User", html);
         Assert.Contains("Sign out", html);
     }
@@ -183,13 +600,14 @@ public sealed class WebUiRouteRenderingCoverageTests
     }
 
     [Fact]
-    public async Task RuntimeLayoutHidesUserMenuWhenWolfAuthIsNotRegistered()
+    public async Task RuntimeLayoutShowsGuestWithoutLogoutWhenWolfAuthIsNotRegistered()
     {
         await using var fixture = await RuntimeWebUiFixture.Start(authenticated: true);
 
         var html = await fixture.Client.GetStringAsync("/");
 
-        Assert.DoesNotContain("topbar-user-menu", html);
+        Assert.Contains("data-z-user-menu", html);
+        Assert.Contains("Not signed in", html);
         Assert.DoesNotContain("Sign out", html);
     }
 
@@ -439,6 +857,8 @@ public sealed class WebUiRouteRenderingCoverageTests
     {
         public ControlPlaneWebUiState()
         {
+            LanguageTypeMappings.Add(new LanguageTypeMappingDefinition { Key = "csharp", Name = "CSharp mapping", LanguageKey = "csharp" });
+            LanguageTypeBundles.Add(new LanguageTypeBundleDefinition { AssemblyId = "shared", AssemblyKey = "Shared types", AssemblyVersion = "1.0.0", LanguageKey = "csharp" });
             var now = DateTime.UtcNow;
             var type = new SchemaTypeDefinition { Name = "Customer Reference", Key = "customer-reference", Description = "Reusable customer key.", CreatedAtUtc = now, UpdatedAtUtc = now };
             type.Versions.Add(new SchemaTypeVersion { SchemaTypeDefinitionId = type.Id, VersionNumber = "1.0.0", DefinitionJson = """{"type":"string"}""", Comment = "Initial", IsActive = true, CreatedAtUtc = now, UpdatedAtUtc = now });
@@ -545,6 +965,7 @@ public sealed class WebUiRouteRenderingCoverageTests
         }
 
         public List<SchemaTypeDefinition> SchemaTypes { get; } = [];
+        public List<(Guid Id, string Name, string? Description, bool? Active)> SavedDefinitions { get; } = [];
         public List<ContractFieldMetadataDefinition> MetadataFields { get; } = [];
         public List<EventDefinition> Events { get; } = [];
         public List<CommandDefinition> Commands { get; } = [];
@@ -562,7 +983,11 @@ public sealed class WebUiRouteRenderingCoverageTests
         Task<bool> ISchemaTypeInteractionService.KeyExists(string key, Guid? excludingId, CancellationToken cancellationToken) => Task.FromResult(false);
         Task<bool> ISchemaTypeInteractionService.VersionExists(Guid typeId, string versionNumber, CancellationToken cancellationToken) => Task.FromResult(false);
         Task ISchemaTypeInteractionService.Create(SchemaTypeDefinition schemaType, CancellationToken cancellationToken) => Task.CompletedTask;
-        Task ISchemaTypeInteractionService.UpdateDefinition(Guid id, string key, string name, string? description, bool isActive, DateTime updatedAtUtc, CancellationToken cancellationToken) => Task.CompletedTask;
+        Task ISchemaTypeInteractionService.UpdateDefinition(Guid id, string key, string name, string? description, bool isActive, DateTime updatedAtUtc, CancellationToken cancellationToken)
+        {
+            SavedDefinitions.Add((id, name, description, isActive));
+            return Task.CompletedTask;
+        }
         Task ISchemaTypeInteractionService.AddVersion(Guid typeId, SchemaTypeVersion version, CancellationToken cancellationToken) => Task.CompletedTask;
         Task ISchemaTypeInteractionService.SetVersionActive(Guid typeId, Guid versionId, bool isActive, DateTime updatedAtUtc, CancellationToken cancellationToken) => Task.CompletedTask;
 
@@ -581,7 +1006,11 @@ public sealed class WebUiRouteRenderingCoverageTests
         Task<EventVersion?> IEventInteractionService.GetVersionById(Guid versionId, CancellationToken cancellationToken) => Task.FromResult(Events.SelectMany(x => x.Versions).FirstOrDefault(x => x.Id == versionId));
         Task<bool> IEventInteractionService.VersionExists(Guid eventId, string versionNumber, CancellationToken cancellationToken) => Task.FromResult(false);
         Task IEventInteractionService.Create(EventDefinition eventDefinition, CancellationToken cancellationToken) => Task.CompletedTask;
-        Task IEventInteractionService.UpdateDefinition(Guid id, string name, string? description, DateTime updatedAtUtc, CancellationToken cancellationToken) => Task.CompletedTask;
+        Task IEventInteractionService.UpdateDefinition(Guid id, string name, string? description, DateTime updatedAtUtc, CancellationToken cancellationToken)
+        {
+            SavedDefinitions.Add((id, name, description, null));
+            return Task.CompletedTask;
+        }
         Task IEventInteractionService.AddVersion(Guid eventId, EventVersion version, CancellationToken cancellationToken) => Task.CompletedTask;
         Task IEventInteractionService.Delete(Guid id, CancellationToken cancellationToken) => Task.CompletedTask;
 
@@ -590,7 +1019,11 @@ public sealed class WebUiRouteRenderingCoverageTests
         Task<CommandVersion?> ICommandInteractionService.GetVersionById(Guid versionId, CancellationToken cancellationToken) => Task.FromResult(Commands.SelectMany(x => x.Versions).FirstOrDefault(x => x.Id == versionId));
         Task<bool> ICommandInteractionService.VersionExists(Guid commandId, string versionNumber, CancellationToken cancellationToken) => Task.FromResult(false);
         Task ICommandInteractionService.Create(CommandDefinition commandDefinition, CancellationToken cancellationToken) => Task.CompletedTask;
-        Task ICommandInteractionService.UpdateDefinition(Guid id, string name, string? description, DateTime updatedAtUtc, CancellationToken cancellationToken) => Task.CompletedTask;
+        Task ICommandInteractionService.UpdateDefinition(Guid id, string name, string? description, DateTime updatedAtUtc, CancellationToken cancellationToken)
+        {
+            SavedDefinitions.Add((id, name, description, null));
+            return Task.CompletedTask;
+        }
         Task ICommandInteractionService.AddVersion(Guid commandId, CommandVersion version, CancellationToken cancellationToken) => Task.CompletedTask;
         Task ICommandInteractionService.Delete(Guid id, CancellationToken cancellationToken) => Task.CompletedTask;
 
@@ -658,7 +1091,11 @@ public sealed class WebUiRouteRenderingCoverageTests
         Task<IReadOnlyList<RuntimeEnvironment>> IRuntimeEnvironmentRepository.GetAll(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<RuntimeEnvironment>>(Environments);
         Task<IReadOnlyList<RuntimeEnvironment>> IRuntimeEnvironmentRepository.GetEnabled(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<RuntimeEnvironment>>(Environments.Where(x => x.IsEnabled).ToArray());
         Task<RuntimeEnvironment?> IRuntimeEnvironmentRepository.GetById(Guid id, CancellationToken cancellationToken) => Task.FromResult(Environments.FirstOrDefault(x => x.Id == id));
-        Task IRuntimeEnvironmentRepository.Create(RuntimeEnvironment environment, CancellationToken cancellationToken) => Task.CompletedTask;
+        Task IRuntimeEnvironmentRepository.Create(RuntimeEnvironment environment, CancellationToken cancellationToken)
+        {
+            Environments.Add(environment);
+            return Task.CompletedTask;
+        }
         Task IRuntimeEnvironmentRepository.Update(RuntimeEnvironment environment, CancellationToken cancellationToken) => Task.CompletedTask;
 
         Task<IReadOnlyList<RuntimeNode>> IRuntimeNodeRepository.GetAll(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<RuntimeNode>>(RuntimeNodes);
@@ -799,17 +1236,28 @@ public sealed class WebUiRouteRenderingCoverageTests
         public DocumentationPage Page { get; } = new() { Key = "overview", Title = "Overview", Description = "Contract overview." };
         public DocumentationPageVersion Version { get; } = new() { VersionNumber = "1.0.0", EntryPath = "index.md", ContentHash = "hash", Status = DocPageVersionStatus.Published, PublishedAtUtc = DateTime.UtcNow };
         public DocumentationAsset Source { get; } = new() { LogicalPath = "index.md", FileName = "index.md", ContentType = "text/markdown", ContentHash = "hash", Kind = DocAssetKind.SourceMarkdown, StorageKey = "source" };
+        public List<(string Key, string Name, string? Description)> SavedSpaces { get; } = [];
+        public List<(Guid PageId, string Version, string File, string? EntryPath, string Content)> ImportedVersions { get; } = [];
 
         Task<IReadOnlyList<DocumentationSpace>> IDocumentationInteractionService.GetSpaces(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<DocumentationSpace>>([Space]);
         Task<DocumentationSpace?> IDocumentationInteractionService.GetSpace(Guid id, CancellationToken cancellationToken) => Task.FromResult(id == Space.Id ? Space : null);
-        Task<DocumentationSpace> IDocumentationInteractionService.UpsertSpace(string key, string name, string? description, bool isActive, CancellationToken cancellationToken) => Task.FromResult(Space);
+        Task<DocumentationSpace> IDocumentationInteractionService.UpsertSpace(string key, string name, string? description, bool isActive, CancellationToken cancellationToken)
+        {
+            SavedSpaces.Add((key, name, description));
+            return Task.FromResult(Space);
+        }
         Task<IReadOnlyList<DocumentationTopic>> IDocumentationInteractionService.GetTopics(string spaceKey, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<DocumentationTopic>>(spaceKey == Space.Key ? [Topic] : []);
         Task<DocumentationTopic?> IDocumentationInteractionService.GetTopic(Guid id, CancellationToken cancellationToken) => Task.FromResult(id == Topic.Id ? Topic : null);
         Task<DocumentationTopic> IDocumentationInteractionService.UpsertTopic(string spaceKey, string key, string name, string? description, bool isActive, CancellationToken cancellationToken) => Task.FromResult(Topic);
         Task<IReadOnlyList<DocumentationPage>> IDocumentationInteractionService.GetPages(string spaceKey, string topicKey, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<DocumentationPage>>(spaceKey == Space.Key && topicKey == Topic.Key ? [Page] : []);
         Task<DocumentationPage?> IDocumentationInteractionService.GetPage(Guid id, bool includeVersions, CancellationToken cancellationToken) => Task.FromResult(id == Page.Id ? Page : null);
         Task<DocumentationPage> IDocumentationInteractionService.UpsertPage(string spaceKey, string topicKey, string key, string title, string? description, bool isActive, CancellationToken cancellationToken) => Task.FromResult(Page);
-        Task<DocumentationPageVersion> IDocumentationInteractionService.ImportVersion(DocumentationVersionInput input, CancellationToken cancellationToken) => Task.FromResult(Version);
+        async Task<DocumentationPageVersion> IDocumentationInteractionService.ImportVersion(DocumentationVersionInput input, CancellationToken cancellationToken)
+        {
+            using var reader = new StreamReader(input.Content, leaveOpen: true);
+            ImportedVersions.Add((input.PageId, input.VersionNumber, input.FileName, input.EntryPath, await reader.ReadToEndAsync(cancellationToken)));
+            return Version;
+        }
         Task IDocumentationInteractionService.PublishVersion(Guid versionId, CancellationToken cancellationToken) => Task.CompletedTask;
         Task IDocumentationInteractionService.ArchiveVersion(Guid versionId, CancellationToken cancellationToken) => Task.CompletedTask;
         Task<RenderedDocumentation?> IDocumentationInteractionService.Render(string spaceKey, string topicKey, string pageKey, string? versionNumber, CancellationToken cancellationToken)

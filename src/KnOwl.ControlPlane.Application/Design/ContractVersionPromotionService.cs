@@ -16,6 +16,7 @@ internal sealed class ContractVersionPromotionService(
             ?? throw new KeyNotFoundException($"Event version '{versionId}' was not found.");
 
         transitionPolicy.EnsureCanTransition(version.Status, targetStatus);
+        if (version.ActiveReviewId is not null) throw new InvalidOperationException("This version is reserved by an active review.");
         await events.UpdateVersionStatus(versionId, targetStatus, DateTime.UtcNow, cancellationToken);
     }
 
@@ -26,6 +27,7 @@ internal sealed class ContractVersionPromotionService(
             ?? throw new KeyNotFoundException($"Command version '{versionId}' was not found.");
 
         transitionPolicy.EnsureCanTransition(version.Status, targetStatus);
+        if (version.ActiveReviewId is not null) throw new InvalidOperationException("This version is reserved by an active review.");
         await commands.UpdateVersionStatus(versionId, targetStatus, DateTime.UtcNow, cancellationToken);
     }
 

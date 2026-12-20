@@ -1,0 +1,8 @@
+@page "{code:int}"
+@model KnOwl.ControlPlane.WebUI.Pages.StatusModel
+@{ ViewData["Title"] = Model.HttpStatus == 404 ? "Page not found" : "Request could not be completed"; }
+<section aria-labelledby="knowl-status-title">
+    <h1 id="knowl-status-title">@ViewData["Title"]</h1>
+    <p>@(Model.HttpStatus == 404 ? "The requested page or item is unavailable. Check the link or return to the catalog." : "The request could not be completed. Return to the catalog and try again.")</p>
+    <a class="z-button z-button-secondary" asp-page="/Contracts/Reviews/Index">Open Reviews</a>
+</section>

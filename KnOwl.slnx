@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/KnOwl.WebUI.Shell/KnOwl.WebUI.Shell.csproj" />
     <Project Path="src/KnOwl.Contracts/KnOwl.Contracts.csproj" />
     <Project Path="src/KnOwl.ControlPlane/KnOwl.ControlPlane.csproj" />
     <Project Path="src/KnOwl.ControlPlane.Api/KnOwl.ControlPlane.Api.csproj" />
@@ -21,6 +22,7 @@
     <Project Path="src/KnOwl.WolfAuth/KnOwl.WolfAuth.csproj" />
   </Folder>
   <Folder Name="/samples/">
+    <Project Path="samples/KnOwl.TestHosting/KnOwl.TestHosting.csproj" />
     <Project Path="samples/KnOwl.ButterMorph.SampleTypes/KnOwl.ButterMorph.SampleTypes.csproj" />
     <Project Path="samples/KnOwl.ControlPlaneHost.Sample/KnOwl.ControlPlaneHost.Sample.csproj" />
     <Project Path="samples/KnOwl.ControlPlaneHost.Mongo.Sample/KnOwl.ControlPlaneHost.Mongo.Sample.csproj" />
@@ -28,6 +30,7 @@
     <Project Path="samples/KnOwl.RuntimeHost.Sample/KnOwl.RuntimeHost.Sample.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/KnOwl.ReviewProviderChecks/KnOwl.ReviewProviderChecks.csproj" />
     <Project Path="tests/KnOwl.Tests/KnOwl.Tests.csproj" />
   </Folder>
 </Solution>

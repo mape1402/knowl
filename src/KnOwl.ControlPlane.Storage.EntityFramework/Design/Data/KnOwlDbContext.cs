@@ -16,7 +16,7 @@ public class KnOwlDbContext : DbContext
     public KnOwlDbContext(DbContextOptions<KnOwlDbContext> options)
         : base(options)
     {
-        DisableAutoTransactionsForMongo();
+        EnableRequiredTransactionsForMongo();
     }
 
     /// <summary>
@@ -92,16 +92,22 @@ public class KnOwlDbContext : DbContext
     /// </summary>
     public DbSet<RuntimeContractArtifact> RuntimeContractArtifacts => Set<RuntimeContractArtifact>();
 
-    private void DisableAutoTransactionsForMongo()
+    /// <summary>Stores submitted reviews and their retained history.</summary>
+    public DbSet<ContractReview> ContractReviews => Set<ContractReview>();
+
+    private void EnableRequiredTransactionsForMongo()
     {
         if (Database.ProviderName?.Contains("MongoDB", StringComparison.OrdinalIgnoreCase) == true)
         {
-            Database.AutoTransactionBehavior = AutoTransactionBehavior.Never;
+            Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
         }
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ApplyConfiguration(new ContractReviewEntityConfiguration());
+        modelBuilder.Entity<EventVersion>().Property(x => x.Revision).IsConcurrencyToken();
+        modelBuilder.Entity<CommandVersion>().Property(x => x.Revision).IsConcurrencyToken();
         modelBuilder.Entity<EventDefinition>(entity =>
         {
             entity.ToTable("Events");
@@ -117,7 +123,7 @@ public class KnOwlDbContext : DbContext
         {
             entity.ToTable("EventVersions");
             entity.HasKey(x => x.Id);
-            entity.HasIndex(x => new { x.EventDefinitionId, x.VersionNumber }).IsUnique();
+            entity.HasIndex(x => new { x.EventDefinitionId, x.VersionNumber }).IsUnique().HasFilter("[VersionNumber] <> ''");
             entity.HasIndex(x => x.Status);
             entity.HasIndex(x => x.CreatedAtUtc);
             entity.Property(x => x.Status)
@@ -146,7 +152,7 @@ public class KnOwlDbContext : DbContext
         {
             entity.ToTable("CommandVersions");
             entity.HasKey(x => x.Id);
-            entity.HasIndex(x => new { x.CommandDefinitionId, x.VersionNumber }).IsUnique();
+            entity.HasIndex(x => new { x.CommandDefinitionId, x.VersionNumber }).IsUnique().HasFilter("[VersionNumber] <> ''");
             entity.HasIndex(x => x.Status);
             entity.HasIndex(x => x.CreatedAtUtc);
             entity.Property(x => x.Status)
@@ -468,6 +474,29 @@ public class KnOwlDbContext : DbContext
                 UpdatedAtUtc = created
             });
         }
+    }
+
+    /// <summary>Advances authoring concurrency tokens for every persisted version mutation.</summary>
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        AdvanceVersionRevisions();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    /// <summary>Advances authoring concurrency tokens for every persisted version mutation.</summary>
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        AdvanceVersionRevisions();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void AdvanceVersionRevisions()
+    {
+        ChangeTracker.DetectChanges();
+        foreach (var entry in ChangeTracker.Entries<EventVersion>().Where(x => x.State == EntityState.Modified))
+            entry.Entity.Revision = checked(entry.Property(x => x.Revision).OriginalValue + 1);
+        foreach (var entry in ChangeTracker.Entries<CommandVersion>().Where(x => x.State == EntityState.Modified))
+            entry.Entity.Revision = checked(entry.Property(x => x.Revision).OriginalValue + 1);
     }
 
     private static string CreateSchemaTypeDefinitionJson(string key, string description, string version, string baseType, string schema)

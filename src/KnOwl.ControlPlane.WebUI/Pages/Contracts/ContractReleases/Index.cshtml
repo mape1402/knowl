@@ -1,19 +1,11 @@
 @page
+@using KnOwl.ControlPlane.Distribution.Core
 @model KnOwl.ControlPlane.WebUI.Pages.Contracts.ContractReleases.IndexModel
 @{
     ViewData["Title"] = "Releases";
     var jsonOptions = new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
     var releaseOptionsJson = System.Text.Json.JsonSerializer.Serialize(Model.ReleaseOptions, jsonOptions);
     var selectedArtifactIdsJson = System.Text.Json.JsonSerializer.Serialize(Model.Input.ArtifactIds, jsonOptions);
-
-    string ReleaseStatusClass(string status) => status switch
-    {
-        "Completed" => "knowl-status knowl-status-deployed",
-        "Failed" or "Canceled" => "knowl-status knowl-status-archived",
-        "InProgress" => "knowl-status knowl-status-review",
-        "Draft" => "knowl-status knowl-status-draft",
-        _ => "knowl-status"
-    };
 
     string DistributionLabel(string mode) => mode switch
     {
@@ -30,61 +22,51 @@
             <h1>Contract Releases</h1>
             <p>Bundle released Event and Command artifacts and distribute them to runtime nodes.</p>
         </div>
-        <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#releaseModal">
-            <i class="bi bi-plus-lg"></i> New release
-        </button>
+        <knowl-create-action id="create-knowl-controlplane-webui-pages-contracts-contractreleases-index-cshtml" label="New release" data-z-dialog-open="#releaseModal"></knowl-create-action>
     </div>
 
     @await Html.PartialAsync("_StatusMessageBox", Model.StatusMessage)
 
-    <form method="get" class="od-search-bar">
-        <label class="od-search-field" for="releases-search">
-            <span>Search releases</span>
-            <input id="releases-search" name="search" value="@Model.Search" class="form-control" placeholder="Name, status, contract, runtime node, target status" />
-        </label>
-        <button type="submit" class="btn btn-secondary"><i class="bi bi-search"></i> Search</button>
-        @if (!string.IsNullOrWhiteSpace(Model.Search))
-        {
-            <a class="btn btn-secondary" asp-page="/Contracts/ContractReleases/Index">Clear</a>
-            <span class="od-search-count">@Model.ReleaseCards.Count of @Model.TotalReleaseCards</span>
-        }
-    </form>
+    @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("releases-search", "Search releases", Model.Search, "Name, status, contract, runtime node, target status", Url.Page("/Contracts/ContractReleases/Index")!, Model.ReleaseCards.Count, Model.TotalReleaseCards))
 
     @if (Model.ReleaseCards.Count == 0)
     {
-        <div class="events-empty-state">
-            <i class="bi bi-box-seam"></i>
-            <h3>@(string.IsNullOrWhiteSpace(Model.Search) ? "No releases yet" : "No matching releases")</h3>
-            <p>@(string.IsNullOrWhiteSpace(Model.Search) ? "Deploy an Event or Command version, then create a release." : "Try another name, status, contract, runtime node, or target status.")</p>
-            @if (string.IsNullOrWhiteSpace(Model.Search))
+        <knowl-catalog id="releases-index-1" label="releases" icon="rocket-takeoff" columns="Name,Status,Artifacts,Targets,Created" class="release-board">
+            @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions
             {
-                <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#releaseModal">Create release</button>
-            }
-        </div>
+                Id = "releases-empty", Title = string.IsNullOrWhiteSpace(Model.Search) ? "No releases yet" : "No matching releases",
+                Description = string.IsNullOrWhiteSpace(Model.Search) ? "Deploy an Event or Command version, then create a release." : "Try another name, status, contract, runtime node, or target status."
+            })
+        </knowl-catalog>
     }
     else
     {
-        <div class="release-board">
+        <knowl-catalog id="releases-index-1" label="releases" icon="rocket-takeoff" columns="Name,Status,Artifacts,Targets,Created" class="release-board">
             @foreach (var release in Model.ReleaseCards)
             {
-                <article class="release-card" data-open-url="@Url.Page("/Contracts/ContractReleases/View", new { id = release.Id })">
+                <knowl-card data-catalog-name="@release.Name" data-catalog-status="@release.Status" data-catalog-artifacts="@release.ArtifactCount" data-catalog-targets="@release.TargetCount" data-catalog-created="@release.CreatedAtUtc.ToString("u")" class="release-card" data-open-url="@Url.Page("/Contracts/ContractReleases/View", new { id = release.Id })">
                     <div class="release-card-main">
                         <div class="release-card-head">
                             <div>
                                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                                    <span class="@ReleaseStatusClass(release.Status)">@release.Status</span>
+                                    @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = release.Status, Tone = release.Status.ToSharedReleaseBadgeTone() })
                                     <h2>@release.Name</h2>
                                 </div>
                                 <p class="release-card-sub">@release.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
                             </div>
-                            <div class="dropdown">
-                                <button class="od-kebab" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Release actions">...</button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li>
-                                        <a class="dropdown-item" asp-page="/Contracts/ContractReleases/View" asp-route-id="@release.Id">Open details</a>
-                                    </li>
-                                </ul>
-                            </div>
+                            <knowl-menu text="Release actions">
+                                <a role="menuitem" class="z-menu-item" asp-page="/Contracts/ContractReleases/View" asp-route-id="@release.Id">Open</a>
+                                @if (Model.Releases.First(item => item.Id == release.Id).Targets.Any(target =>
+                                    target.RuntimeNode?.IsEnabled == true && target.Status is ContractReleaseTargetStatus.Pending
+                                        or ContractReleaseTargetStatus.PushScheduled or ContractReleaseTargetStatus.AvailableForPull
+                                        or ContractReleaseTargetStatus.Failed))
+                                {
+                                    <form method="post" asp-page="/Contracts/ContractReleases/View" asp-page-handler="PushAll" asp-route-id="@release.Id" data-status-transition-form data-confirm-title="Distribute release" data-confirm-message="Distribute all executable targets in @release.Name?" data-confirm-label="Distribute all">
+                                        <input type="hidden" name="id" value="@release.Id" />
+                                        <button type="submit" role="menuitem" class="z-menu-item">Distribute all</button>
+                                    </form>
+                                }
+                            </knowl-menu>
                         </div>
 
                         <div class="release-metrics">
@@ -95,37 +77,33 @@
                             <span>@release.FailedCount failed</span>
                         </div>
                     </div>
-                </article>
+                </knowl-card>
             }
-        </div>
+        </knowl-catalog>
     }
 </section>
 
-<div class="modal fade" id="releaseModal" tabindex="-1" aria-hidden="true" data-show="@Model.ShowReleaseModal.ToString().ToLowerInvariant()" data-initial-step="@Model.InitialReleaseStep">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
+<knowl-dialog id="releaseModal" title="New release" size="wide">
             <form method="post" id="releaseWizardForm">
-                <div class="modal-header">
+                <div class="knowl-dialog-header">
                     <div>
-                        <h5 class="modal-title">New release</h5>
+                        <h5 class="knowl-dialog-title">New release</h5>
                         <div class="release-step-indicator">
                             <span class="active" data-step-label="1">1. Artifacts</span>
                             <span data-step-label="2">2. Runtime nodes</span>
                         </div>
                     </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>
                 </div>
-                <div class="modal-body">
+                <div class="knowl-dialog-body">
                     <div asp-validation-summary="All" class="knowl-message-box knowl-message-danger"></div>
                     <div class="release-step" data-step="1">
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
-                                <label class="form-label" asp-for="Input.Name">Release name</label>
-                                <input class="form-control" asp-for="Input.Name" placeholder="Release 2026-09-19" />
+                                <knowl-field asp-for="Input.Name" label="Release name" placeholder="Release 2026-09-19" />
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label" asp-for="Input.Description">Description</label>
-                                <input class="form-control" asp-for="Input.Description" placeholder="Optional notes" />
+                                <knowl-field asp-for="Input.Description" label="Description" placeholder="Optional notes" />
                             </div>
                         </div>
 
@@ -140,9 +118,9 @@
                         {
                             <div class="release-builder">
                                 <div class="release-builder-picker">
-                                    <label class="form-label" for="releaseArtifactPicker">Add artifact</label>
+                                    <label class="z-form-label" for="releaseArtifactPicker">Add artifact</label>
                                     <div class="input-group">
-                                        <select class="form-select" id="releaseArtifactPicker">
+                                        <select class="z-form-input" id="releaseArtifactPicker">
                                             <option value="">Select Event or Command version</option>
                                             @foreach (var option in Model.ReleaseOptions)
                                             {
@@ -151,7 +129,7 @@
                                                 </option>
                                             }
                                         </select>
-                                        <button type="button" class="btn btn-primary" id="releaseAddArtifactButton">
+                                        <button type="button" class="z-button z-button-primary" id="releaseAddArtifactButton">
                                             <i class="bi bi-plus-lg"></i> Add
                                         </button>
                                     </div>
@@ -206,16 +184,15 @@
                         }
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-secondary d-none" id="releaseBackStep">Back</button>
-                    <button type="button" class="btn btn-primary" id="releaseNextStep">Next</button>
-                    <button type="submit" class="btn btn-primary d-none" id="releaseSubmit">Create and distribute</button>
+                <div class="knowl-dialog-actions">
+                    <button type="button" class="z-button z-button-secondary" data-z-dialog-close>Cancel</button>
+                    <button type="button" class="z-button z-button-secondary d-none" id="releaseBackStep">Back</button>
+                    <button type="button" class="z-button z-button-primary" id="releaseNextStep">Next</button>
+                    <button type="submit" class="z-button z-button-primary d-none" id="releaseSubmit">Create and distribute</button>
                 </div>
             </form>
-        </div>
-    </div>
-</div>
+
+</knowl-dialog>
 
 @section Scripts {
 <script>
@@ -270,7 +247,7 @@
                             <span>${escapeHtml(option.contractType)} - ${escapeHtml(option.ContractKey)} - ${escapeHtml(option.versionNumber)}</span>
                             <div class="release-contract-tags">${tags}</div>
                         </div>
-                        <button type="button" class="btn btn-secondary btn-sm" data-remove-release-artifact="${escapeHtml(key)}">Remove</button>
+                        <button type="button" class="z-button z-button-secondary z-button-sm" data-remove-release-artifact="${escapeHtml(key)}">Remove</button>
                     </article>`;
             }).join('');
         }
@@ -325,11 +302,11 @@
     nodeChecks().forEach(x => x.addEventListener('change', updateActions));
     renderSelectedArtifacts();
 
-    if (modal?.dataset.show === 'true') {
-        bootstrap.Modal.getOrCreateInstance(modal).show();
-        setStep(Number(modal.dataset.initialStep || '1'));
+    if (@Model.ShowReleaseModal.ToString().ToLowerInvariant()) {
+        modal?.open();
+        setStep(@Model.InitialReleaseStep);
     }
-    modal?.addEventListener('hidden.bs.modal', () => setStep(1));
+    modal?.addEventListener('zoorce:dialog:close', () => setStep(1));
     updateActions();
 })();
 </script>

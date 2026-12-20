@@ -1,0 +1,130 @@
+html[data-knowl-shell="zoorce"], html[data-knowl-shell="zoorce"] body { height:100%; overflow:hidden; }
+html[data-knowl-shell="zoorce"] .z-app-shell { height:100dvh; min-height:0; overflow:hidden; }
+html[data-knowl-shell="zoorce"] .z-page-shell { min-height:0; overflow:hidden; }
+html[data-knowl-shell="zoorce"] .z-main { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+.z-main > .knowl-workspace { flex:1; min-width:0; min-height:0; padding:0; overflow:auto; }
+.knowl-workspace > .dashboard-section:last-child { margin-bottom:0; }
+.z-sidebar a { text-decoration: none; }
+.z-sidebar .z-brand-mark:has(> img) { background:transparent; border-color:transparent; box-shadow:none; }
+.z-sidebar .z-nav { --z-nav-item-height:30px; --z-nav-nested-item-height:28px; --z-nav-item-gap:2px; --z-nav-group-gap:2px; --z-nav-panel-padding:12px; }
+.z-topbar-context > .z-eyebrow { display: none; }
+.knowl-page-heading { margin-bottom: 1.5rem; }
+.knowl-page-heading h1 { margin: 0 0 .5rem; color: var(--z-text); font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 750; }
+.knowl-page-heading p { color: var(--z-muted); }
+.knowl-home-section { margin-block: 1.5rem; }
+.knowl-home-section > h2 { margin-bottom: 1rem; color: var(--z-text); font-size: 1.1rem; }
+.knowl-home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+.knowl-home-card-link { color: inherit; text-decoration: none; border-radius: 1rem; }
+.knowl-home-card-link .z-component-card { height: 100%; border-top-color: var(--knowl-home-accent, var(--z-primary)); }
+.knowl-home-card-link:focus-visible { outline: 3px solid var(--z-primary); outline-offset: 3px; }
+.knowl-home-card-icon { color: var(--knowl-home-accent, var(--z-primary)); margin-right: .75rem; }
+.knowl-content-list { padding-left: 1.5rem; list-style: disc; color: var(--z-text); }
+ol.knowl-content-list { list-style: decimal; }
+.knowl-content-list li + li { margin-top: .75rem; }
+.knowl-page-actions { margin-top: 1.25rem; }
+.knowl-catalog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.knowl-catalog-header .z-button { flex-shrink: 0; }
+.knowl-catalog-search { margin-block: 1rem; }
+.knowl-catalog-search-form { display: flex; align-items: flex-end; gap: .75rem; flex-wrap: wrap; }
+.knowl-catalog-search-form .z-form-field { flex: 1 1 20rem; min-width: 0; }
+.knowl-catalog-count { align-self: center; color: var(--z-muted); }
+.knowl-catalog-item { min-width: 0; position: relative; }
+.knowl-catalog-item .z-component-card { height: 100%; overflow: visible; }
+.knowl-catalog-item .z-component-card-body { display: flex; flex-direction: column; gap: .75rem; }
+.knowl-catalog-item .od-item-top { flex-wrap: wrap; gap: .75rem; }
+.knowl-catalog-item .od-item-title a { color: var(--z-text); text-decoration: none; }
+.knowl-catalog-open { background: none; border: 0; padding: 0; color: var(--z-text); font: inherit; text-align: left; }
+.knowl-catalog-item a:focus-visible, .knowl-catalog-open:focus-visible { outline: 2px solid var(--z-primary); outline-offset: 3px; }
+.knowl-menu-divider { margin: .3rem 0; border: 0; border-top: 1px solid var(--z-border); opacity: 1; }
+.knowl-catalog-item .z-menu-item { text-decoration: none; }
+.knowl-shared-surface { min-width: 0; margin-block: 1rem; }
+.knowl-shared-surface .z-component-card-body { min-width: 0; }
+.knowl-surface-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--z-border); }
+.knowl-surface-header h1, .knowl-surface-header h2 { margin: 0; color: var(--z-text); font-size: 1.2rem; }
+.knowl-shared-surface .validation-summary-valid { display: none; }
+.knowl-shared-surface .validation-summary-errors { margin-bottom: 1rem; }
+.knowl-workspace .validation-summary-errors.z-message { display: block; min-width: 0; }
+.knowl-workspace .validation-summary-errors.z-message ul { margin: 0; padding-left: 1.25rem; }
+.knowl-catalog-header.knowl-page-heading .documentation-reader-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; min-width: 0; max-width: 100%; margin-left: auto; }
+.knowl-shared-surface .event-editor-actions { margin: 1.25rem 0 0; padding: 1rem 0 0; background: transparent; }
+.knowl-shared-surface .od-item-title a { color: var(--z-text); text-decoration: none; }
+.knowl-shared-surface[data-open-url] { cursor: pointer; }
+.knowl-shared-surface .od-item-title a:focus-visible { outline: 2px solid var(--z-primary); outline-offset: 3px; }
+.od-grid > .knowl-shared-surface, .release-board > .knowl-shared-surface { margin: 0; }
+.knowl-linked-card { display: block; min-width: 0; color: var(--z-text); text-decoration: none; }
+.knowl-linked-card > .knowl-shared-surface { height: 100%; margin: 0; }
+.knowl-linked-card .z-component-card, .od-grid > .knowl-shared-surface > .z-component-card { height: 100%; }
+.knowl-linked-card:focus-visible { outline: 2px solid var(--z-primary); outline-offset: 3px; border-radius: 1rem; }
+.knowl-shared-surface.release-card, .knowl-shared-surface.release-artifact-card,
+.knowl-shared-surface.release-target-card { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.knowl-shared-surface .z-menu-item { text-decoration: none; }
+.knowl-shared-surface.od-panel, .knowl-shared-surface.od-item-card { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.runtime-metric-grid > .knowl-shared-surface, .runtime-dashboard-grid > .knowl-shared-surface { margin: 0; }
+.runtime-metric-grid .z-component-card, .runtime-dashboard-grid .z-component-card { height: 100%; }
+.runtime-metric-grid .z-component-card-body { display: flex; flex-direction: column; gap: .5rem; }
+.runtime-filter-panel .z-form-field { flex: 1; min-width: 10rem; margin: 0; }
+.runtime-artifact-grid .od-item-title a { color: var(--z-text); text-decoration: none; }
+.runtime-artifact-grid .od-item-title a:focus-visible { outline: 2px solid var(--z-primary); outline-offset: 3px; }
+.runtime-connection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+.runtime-connection-title { padding: 0; border: 0; background: transparent; color: var(--z-text); font: inherit; text-align: left; cursor: pointer; }
+.runtime-connection-title:focus-visible { outline: 2px solid var(--z-primary); outline-offset: 3px; }
+#runtime-connection-wizard { min-width: 0; }
+#runtime-connection-wizard .z-wizard-content { min-width: 0; }
+#runtime-connection-wizard .runtime-section-head h2 { color: var(--z-text); }
+.knowl-dialog-header, .knowl-dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.25rem; }
+.knowl-dialog-header { border-bottom: 1px solid var(--z-border); }
+.knowl-dialog-title { margin: 0; color: var(--z-text); font-size: 1.1rem; }
+.knowl-dialog-body { padding: 1.25rem; min-width: 0; }
+.knowl-dialog-body .validation-summary-valid { display: none; }
+.knowl-dialog-actions { border-top: 1px solid var(--z-border); justify-content: flex-end; flex-wrap: wrap; }
+.knowl-dialog-confirm-actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.25rem; }
+/* Keep asynchronous workflow feedback visible above shared dialog backdrops. */
+html[data-knowl-shell="zoorce"] .z-toast-stack { z-index: 100; }
+.documentation-card-grid > .knowl-shared-surface { margin: 0; }
+.knowl-shared-surface.documentation-card { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.knowl-shared-surface.documentation-card > .z-component-card { height: 100%; }
+.knowl-shared-surface.documentation-card .z-component-card-body { display: flex; flex-direction: column; gap: .75rem; }
+.documentation-card-title a { color: var(--z-text); text-decoration: none; }
+.documentation-card-title a:focus-visible { outline: 2px solid var(--z-primary); outline-offset: 3px; }
+.knowl-shared-surface.documentation-render-panel { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.knowl-shared-surface.documentation-render-panel > .z-component-card { height: 100%; min-height: 0; overflow: hidden; }
+.knowl-shared-surface.documentation-render-panel .z-component-card-body { height: 100%; min-height: 0; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.documentation-search-input-wrap { padding: 0; border: 0; background: transparent; }
+.documentation-search-input-wrap > [data-documentation-search-input] { width: 100%; }
+.documentation-search-input-wrap .z-form-field { margin: 0; }
+.documentation-reader p { font-size: inherit; color: inherit; }
+.z-app-shell.documentation-focus-mode .knowl-page-heading { display: none; }
+.z-app-shell.documentation-focus-mode .documentation-focus-controls { position: static; display: flex; justify-content: flex-end; flex: 0 0 auto; padding: .75rem 1rem; border-bottom: 1px solid var(--z-border); }
+.z-app-shell.documentation-focus-mode .documentation-render-panel > .z-component-card { border: 0; border-radius: 0; }
+@media (min-width: 981px) {
+    .z-app-shell:has(.documentation-render-panel) { height: 100dvh; min-height: 0; overflow: hidden; }
+    .z-app-shell:has(.documentation-render-panel) .z-page-shell { height: 100%; min-height: 0; overflow: hidden; }
+    .z-app-shell:has(.documentation-render-panel) .z-main { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .z-main > .knowl-workspace:has(.documentation-render-panel) { min-height: 0; overflow: hidden; }
+    body:has(.documentation-render-panel) > .mermaidTooltip { position: fixed !important; }
+    .z-app-shell.documentation-focus-mode .documentation-reader-layout.has-toc { grid-template-columns: 260px minmax(0, 1fr); }
+    .z-app-shell.documentation-focus-mode .documentation-reader-layout.has-toc .documentation-reader { grid-column: 2; grid-row: 1; }
+    .z-app-shell.documentation-focus-mode .documentation-reader-layout.has-toc .documentation-toc { grid-column: 1; grid-row: 1; }
+}
+@media (max-width: 600px) {
+    .knowl-catalog-header { flex-direction: column; }
+    .knowl-catalog-search-form .z-form-field { flex-basis: 100%; }
+}
+.z-app-shell.documentation-focus-mode .z-sidebar,
+.z-app-shell.documentation-focus-mode .z-topbar,
+.z-app-shell.documentation-focus-mode .od-page-head { display: none; }
+.z-app-shell.documentation-focus-mode { display: block; }
+.z-app-shell.documentation-focus-mode .z-main { padding: 0; }
+.z-app-shell.documentation-focus-mode .documentation-render-panel { border: 0; border-radius: 0; min-height: 100dvh; }
+
+/* Embedded workspaces use the viewport at their native scale, without a second theme toolbar. */
+@media (max-width: 600px) { #knowl-designer-dialog .z-component-dialog { width: calc(100vw - 16px); height: calc(100dvh - 16px); max-height: calc(100dvh - 16px); } }
+
+/* Authoring cards keep their intrinsic height inside the shared shell. */
+.knowl-workspace .collapse { visibility: visible; }
+.knowl-workspace.content-body:has(.event-editor) { display:block; overflow:auto; }
+.knowl-workspace.content-body:has(.event-editor) > .dashboard-section { display:block; flex:none; min-height:auto; }
+.knowl-workspace.content-body .knowl-shared-surface.event-editor { display:block; flex:none; min-height:auto; overflow:visible; }
+.event-editor .knowl-draft-hint { flex:0 0 100%; width:100%; margin:0; color:var(--z-muted); font-size:.75rem; line-height:1.5; white-space:normal; overflow:visible; }
+
+.z-search-field > .knowl-search-hint { flex:0 0 auto; padding:.1rem .3rem; border:1px solid var(--z-border); border-radius:.25rem; background:transparent; color:var(--z-muted); font-size:.65rem; }

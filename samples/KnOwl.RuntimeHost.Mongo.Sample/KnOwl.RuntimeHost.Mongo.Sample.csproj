@@ -15,4 +15,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\KnOwl.TestHosting\KnOwl.TestHosting.csproj" />
+  </ItemGroup>
 </Project>

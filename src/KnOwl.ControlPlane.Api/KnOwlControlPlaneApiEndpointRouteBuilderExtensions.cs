@@ -56,6 +56,7 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
         MapMetadataFields(api, authorization);
         MapEvents(api, authorization);
         MapCommands(api, authorization);
+        api.MapKnOwlContractReviews(authorization);
         if (contractCatalog.Enabled)
         {
             MapArtifacts(api, authorization);
@@ -279,7 +280,7 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
                 {
                     new EventVersion
                     {
-                        VersionNumber = request.VersionNumber.Trim(),
+                        VersionNumber = string.Empty,
                         PayloadSchemaJson = request.PayloadSchemaJson,
                         Comment = request.Comment
                     }
@@ -309,15 +310,10 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
                 return Results.NotFound();
             }
 
-            if (await service.VersionExists(id, request.VersionNumber, cancellationToken))
-            {
-                return Conflict($"Event version '{request.VersionNumber}' already exists.");
-            }
-
             var version = new EventVersion
             {
                 EventDefinitionId = id,
-                VersionNumber = request.VersionNumber.Trim(),
+                VersionNumber = string.Empty,
                 PayloadSchemaJson = request.PayloadSchemaJson,
                 Comment = request.Comment
             };
@@ -332,8 +328,8 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
                 return Results.NotFound();
             }
 
-            await promotion.TransitionEventVersion(versionId, request.TargetStatus, cancellationToken);
-            return Results.NoContent();
+            try { await promotion.TransitionEventVersion(versionId, request.TargetStatus, cancellationToken); return Results.NoContent(); }
+            catch (InvalidOperationException ex) { return Conflict(ex.Message); }
         }).RequireKnOwlPolicy(authorization.EventsWritePolicy);
 
         group.MapDelete("/{id:guid}", async (Guid id, [FromServices] IEventInteractionService service, CancellationToken cancellationToken) =>
@@ -373,7 +369,7 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
                 {
                     new CommandVersion
                     {
-                        VersionNumber = request.VersionNumber.Trim(),
+                        VersionNumber = string.Empty,
                         PayloadSchemaJson = request.RequestDefinitionJson,
                         ReplyPayloadSchemaJson = NormalizeOptionalJson(request.ReplyDefinitionJson),
                         Comment = request.Comment
@@ -404,15 +400,10 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
                 return Results.NotFound();
             }
 
-            if (await service.VersionExists(id, request.VersionNumber, cancellationToken))
-            {
-                return Conflict($"Command version '{request.VersionNumber}' already exists.");
-            }
-
             var version = new CommandVersion
             {
                 CommandDefinitionId = id,
-                VersionNumber = request.VersionNumber.Trim(),
+                VersionNumber = string.Empty,
                 PayloadSchemaJson = request.RequestDefinitionJson,
                 ReplyPayloadSchemaJson = NormalizeOptionalJson(request.ReplyDefinitionJson),
                 Comment = request.Comment
@@ -428,8 +419,8 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
                 return Results.NotFound();
             }
 
-            await promotion.TransitionCommandVersion(versionId, request.TargetStatus, cancellationToken);
-            return Results.NoContent();
+            try { await promotion.TransitionCommandVersion(versionId, request.TargetStatus, cancellationToken); return Results.NoContent(); }
+            catch (InvalidOperationException ex) { return Conflict(ex.Message); }
         }).RequireKnOwlPolicy(authorization.CommandsWritePolicy);
 
         group.MapDelete("/{id:guid}", async (Guid id, [FromServices] ICommandInteractionService service, CancellationToken cancellationToken) =>
@@ -458,14 +449,14 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
 
         group.MapPost("/events/{versionId:guid}/build", async (Guid versionId, [FromServices] IContractArtifactBuilder builder, CancellationToken cancellationToken) =>
         {
-            var artifact = await builder.BuildEventArtifact(versionId, cancellationToken);
-            return Results.Ok(new BuildArtifactResponse([artifact.ToResponse()]));
+            try { var artifact = await builder.BuildEventArtifact(versionId, cancellationToken); return Results.Ok(new BuildArtifactResponse([artifact.ToResponse()])); }
+            catch (InvalidOperationException ex) { return Conflict(ex.Message); }
         }).RequireKnOwlPolicy(authorization.ArtifactsBuildPolicy);
 
         group.MapPost("/commands/{versionId:guid}/build", async (Guid versionId, [FromServices] IContractArtifactBuilder builder, CancellationToken cancellationToken) =>
         {
-            var artifact = await builder.BuildCommandArtifact(versionId, cancellationToken);
-            return Results.Ok(new BuildArtifactResponse([artifact.ToResponse()]));
+            try { var artifact = await builder.BuildCommandArtifact(versionId, cancellationToken); return Results.Ok(new BuildArtifactResponse([artifact.ToResponse()])); }
+            catch (InvalidOperationException ex) { return Conflict(ex.Message); }
         }).RequireKnOwlPolicy(authorization.ArtifactsBuildPolicy);
     }
 
@@ -696,3 +687,4 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
     private static RouteHandlerBuilder RequireKnOwlPolicy(this RouteHandlerBuilder builder, string? policy)
         => string.IsNullOrWhiteSpace(policy) ? builder : builder.RequireAuthorization(policy);
 }
+

@@ -5,102 +5,24 @@
     var designerUrl = "/buttermorph/schema-types/designer?context=type:new&mode=create&popup=true";
 }
 
-<div class="od-page-head">
-    <div>
-        <h1 class="od-page-title">Data Types</h1>
-        <p class="od-page-subtitle">Basic and custom types available for JSON payloads.</p>
-    </div>
-            <button type="button"
-            class="btn btn-primary"
-                    data-buttermorph-url="@designerUrl"
-                    data-buttermorph-title="New data type"
-                    data-buttermorph-redirect-url="@Url.Page("/Contracts/Types/Index")">
-                <i class="bi bi-plus-lg"></i> New data type
-            </button>
-</div>
+@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Data Types", "Basic and custom types available for JSON payloads.", "New data type", designerUrl, OpensDesigner: true, DesignerTitle: "New data type", DesignerRedirectUrl: Url.Page("/Contracts/Types/Index")))
 
-<form method="get" class="od-search-bar">
-    <label class="od-search-field" for="types-search">
-        <span>Search data types</span>
-        <input id="types-search" name="search" value="@Model.Search" class="form-control" placeholder="Name, key, description, base type, version, status" />
-    </label>
-    <button type="submit" class="btn btn-secondary"><i class="bi bi-search"></i> Search</button>
-    @if (!string.IsNullOrWhiteSpace(Model.Search))
-    {
-        <a class="btn btn-secondary" asp-page="/Contracts/Types/Index">Clear</a>
-        <span class="od-search-count">@Model.Types.Count of @Model.TotalTypes</span>
-    }
-</form>
+@await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("types-search", "Search data types", Model.Search, "Name, key, description, base type, version, status", Url.Page("/Contracts/Types/Index")!, Model.Types.Count, Model.TotalTypes))
 
-        <section class="od-list-shell">
-        @if (Model.Types.Count == 0)
-        {
-            <p class="od-empty">@(string.IsNullOrWhiteSpace(Model.Search) ? "No data types found." : "No data types match the current search.")</p>
-        }
-        else
-        {
-        <div class="od-grid">
+<knowl-catalog empty-message="No data types match the current search." id="types-index-1" label="data types" icon="braces" columns="Name,Key,Status,Created" class="od-grid">
+
             @foreach (var item in Model.Types)
             {
-                <article class="od-item-card"
+                <div class="knowl-catalog-item"
                          data-open-url="@Url.Page("/Contracts/Types/View", new { id = item.Id })">
-                    <div class="od-item-top">
-                        <div>
-                            <h2 class="od-item-title">@item.Name</h2>
-                        </div>
-                        <div class="d-flex align-items-start gap-2">
-                            @if (item.IsSystem)
-                            {
-                                <span class="od-status od-status-inreview">System</span>
-                            }
-                            else if (!item.IsActive)
-                            {
-                                <span class="od-status od-status-inactive">Inactive</span>
-                            }
-                            else
-                            {
-                                <span class="od-status od-status-active">Active</span>
-                            }
-                            <div class="dropdown">
-                                <button class="od-kebab" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Data type actions">&#8942;</button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li>
-                                        <a class="dropdown-item" asp-page="/Contracts/Types/View" asp-route-id="@item.Id">Open</a>
-                                    </li>
-                                    @if (!item.IsSystem)
-                                    {
-                                        <li>
-                                            <a class="dropdown-item" asp-page="/Contracts/Types/NewVersion" asp-route-id="@item.Id">New version</a>
-                                        </li>
-                                        <li>
-                                            <a class="dropdown-item" asp-page="/Contracts/Types/Edit" asp-route-id="@item.Id">Edit</a>
-                                        </li>
-                                        @if (item.IsActive)
-                                        {
-                                            <li><hr class="dropdown-divider" /></li>
-                                            <li>
-                                                <form method="post" asp-page-handler="Deactivate" asp-route-id="@item.Id" class="od-inline-form" onsubmit="return confirm('Deactivate this type?');">
-                                                    <button type="submit" class="dropdown-item text-danger">Deactivate</button>
-                                                </form>
-                                            </li>
-                                        }
-                                    }
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                    <p class="od-item-description">@(string.IsNullOrWhiteSpace(item.Description) ? "No description." : item.Description)</p>
-                    <div class="od-card-footer">
-                        <span class="od-card-date">Created @item.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</span>
-                    </div>
-                </article>
+@await Component.InvokeAsync("ZoorceCard", new ZoorceCardOptions { Id = "types-" + item.Id, Body = await Html.PartialAsync("_CatalogItem", item) })
+</div>
             }
-        </div>
-        }
-        </section>
+
+</knowl-catalog>
 
 @section Scripts {
-    <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
     <script src="~/_content/KnOwl.ControlPlane.WebUI/js/buttermorph-knowl-host.js" asp-append-version="true"></script>
+    <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
 }
 

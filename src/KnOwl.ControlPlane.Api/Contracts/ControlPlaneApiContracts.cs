@@ -102,6 +102,7 @@ public sealed record EventVersionResponse(
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc);
 
+/// <summary>Creates an Event with an unnumbered draft; VersionNumber is retained for request compatibility and is not assigned.</summary>
 public sealed record CreateEventRequest(
     string Key,
     string Name,
@@ -114,6 +115,7 @@ public sealed record UpdateEventRequest(
     string Name,
     string? Description);
 
+/// <summary>Creates an unnumbered Event draft; the semantic version is assigned by explicit approved deployment.</summary>
 public sealed record CreateEventVersionRequest(
     string VersionNumber,
     string PayloadSchemaJson,
@@ -137,6 +139,7 @@ public sealed record CommandVersionResponse(
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc);
 
+/// <summary>Creates a Command with an unnumbered draft; VersionNumber is retained for request compatibility and is not assigned.</summary>
 public sealed record CreateCommandRequest(
     string Key,
     string Name,
@@ -150,6 +153,7 @@ public sealed record UpdateCommandRequest(
     string Name,
     string? Description);
 
+/// <summary>Creates an unnumbered Command draft; the semantic version is assigned by explicit approved deployment.</summary>
 public sealed record CreateCommandVersionRequest(
     string VersionNumber,
     string RequestDefinitionJson,

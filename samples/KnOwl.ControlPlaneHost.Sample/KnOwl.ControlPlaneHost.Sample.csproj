@@ -28,4 +28,7 @@
     <ProjectReference Include="..\..\src\KnOwl.ControlPlane.Bootstrap\KnOwl.ControlPlane.Bootstrap.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\KnOwl.TestHosting\KnOwl.TestHosting.csproj" />
+  </ItemGroup>
 </Project>

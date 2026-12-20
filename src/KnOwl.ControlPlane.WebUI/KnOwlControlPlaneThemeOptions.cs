@@ -7,37 +7,37 @@ namespace KnOwl.ControlPlane.WebUI;
 /// </summary>
 public sealed partial class KnOwlControlPlaneThemeOptions
 {
-    private const string LightPrimaryColor = "#7c3aed";
-    private const string LightPrimaryHoverColor = "#6d28d9";
-    private const string LightSidebarBackgroundColor = "#4c1d95";
-    private const string LightSidebarBrandBackgroundColor = "#3b0764";
-    private const string LightSidebarTextColor = "#ffffff";
-    private const string LightSidebarMutedTextColor = "#ddd6fe";
-    private const string LightContentBackgroundColor = "#f8f7ff";
+    private const string LightPrimaryColor = "#087a57";
+    private const string LightPrimaryHoverColor = "#056446";
+    private const string LightSidebarBackgroundColor = "#eef5f1";
+    private const string LightSidebarBrandBackgroundColor = "#087a57";
+    private const string LightSidebarTextColor = "#17362a";
+    private const string LightSidebarMutedTextColor = "#587267";
+    private const string LightContentBackgroundColor = "#f6f8f7";
     private const string LightSurfaceColor = "#ffffff";
-    private const string LightTextColor = "#1f1433";
-    private const string LightMutedTextColor = "#6b6e8c";
-    private const string LightBorderColor = "#e2e3ef";
-    private const string LightSubtleBackgroundColor = "#f4f4fb";
-    private const string LightCodeBackgroundColor = "#141428";
-    private const string LightCodeTextColor = "#e9ebff";
-    private const string LightShadowColor = "rgba(26, 26, 46, 0.12)";
+    private const string LightTextColor = "#15251f";
+    private const string LightMutedTextColor = "#52675e";
+    private const string LightBorderColor = "#d6e2dc";
+    private const string LightSubtleBackgroundColor = "#edf3f0";
+    private const string LightCodeBackgroundColor = "#06100d";
+    private const string LightCodeTextColor = "#baf7d9";
+    private const string LightShadowColor = "rgba(19, 54, 40, 0.14)";
 
-    private const string DarkPrimaryColor = "#8b5cf6";
-    private const string DarkPrimaryHoverColor = "#a78bfa";
-    private const string DarkSidebarBackgroundColor = "#111827";
-    private const string DarkSidebarBrandBackgroundColor = "#0b1120";
-    private const string DarkSidebarTextColor = "#f8fafc";
-    private const string DarkSidebarMutedTextColor = "#c4b5fd";
-    private const string DarkContentBackgroundColor = "#0f172a";
-    private const string DarkSurfaceColor = "#1e293b";
-    private const string DarkTextColor = "#e5e7eb";
-    private const string DarkMutedTextColor = "#94a3b8";
-    private const string DarkBorderColor = "#334155";
-    private const string DarkSubtleBackgroundColor = "#172033";
-    private const string DarkCodeBackgroundColor = "#020617";
-    private const string DarkCodeTextColor = "#dbeafe";
-    private const string DarkShadowColor = "rgba(2, 6, 23, 0.48)";
+    private const string DarkPrimaryColor = "#20e7a0";
+    private const string DarkPrimaryHoverColor = "#53f3be";
+    private const string DarkSidebarBackgroundColor = "#07120f";
+    private const string DarkSidebarBrandBackgroundColor = "#123f31";
+    private const string DarkSidebarTextColor = "#eefff8";
+    private const string DarkSidebarMutedTextColor = "#83a89a";
+    private const string DarkContentBackgroundColor = "#050b0a";
+    private const string DarkSurfaceColor = "#0b1613";
+    private const string DarkTextColor = "#edfff7";
+    private const string DarkMutedTextColor = "#93aa9f";
+    private const string DarkBorderColor = "#1d3930";
+    private const string DarkSubtleBackgroundColor = "#132720";
+    private const string DarkCodeBackgroundColor = "#06100d";
+    private const string DarkCodeTextColor = "#baf7d9";
+    private const string DarkShadowColor = "rgba(0, 0, 0, 0.44)";
 
     /// <summary>
     /// Initializes a new instance of the <see cref="KnOwlControlPlaneThemeOptions"/> class.
@@ -383,55 +383,4 @@ public sealed partial class KnOwlControlPlaneThemeOptions
             CodeTextColor = DarkCodeTextColor,
             ShadowColor = DarkShadowColor
         };
-}
-
-/// <summary>
-/// Configures one KnOwl Control Plane color palette.
-/// </summary>
-public sealed class KnOwlControlPlaneThemePaletteOptions
-{
-    /// <summary>Gets or sets the primary accent color.</summary>
-    public string PrimaryColor { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets the primary accent hover color.</summary>
-    public string PrimaryHoverColor { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets the sidebar background color.</summary>
-    public string SidebarBackgroundColor { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets the sidebar brand background color.</summary>
-    public string SidebarBrandBackgroundColor { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets the sidebar text color.</summary>
-    public string SidebarTextColor { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets the sidebar muted text color.</summary>
-    public string SidebarMutedTextColor { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets the main content background color.</summary>
-    public string ContentBackgroundColor { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets the surface color used by top bars, cards, and forms.</summary>
-    public string SurfaceColor { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets the main text color.</summary>
-    public string TextColor { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets muted text color.</summary>
-    public string MutedTextColor { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets border color.</summary>
-    public string BorderColor { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets subtle background color.</summary>
-    public string SubtleBackgroundColor { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets code background color.</summary>
-    public string CodeBackgroundColor { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets code text color.</summary>
-    public string CodeTextColor { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets shadow color.</summary>
-    public string ShadowColor { get; set; } = string.Empty;
 }

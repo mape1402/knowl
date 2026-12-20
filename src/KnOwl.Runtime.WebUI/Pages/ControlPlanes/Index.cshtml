@@ -1,14 +1,28 @@
 @page
 @using KnOwl.Contracts.Distribution
 @using KnOwl.Runtime.Distribution
+@using Zoorce.Web.UI.Navigation.Wizard
+@using Zoorce.Web.UI.Navigation.Stepper
 @model KnOwl.Runtime.WebUI.Pages.ControlPlanes.IndexModel
 @{
     ViewData["Title"] = "Control Planes";
-
-    static string StatusClass(RuntimeDesignNode node)
-        => node.IsEnabled && node.Status == RuntimeDesignNodeStatus.Enabled
-            ? "status-label ok"
-            : "status-label warn";
+    var connectionWizard = new ZoorceWizardOptions
+    {
+        Id = "runtime-connection-wizard", AriaLabel = "Control Plane setup steps",
+        PanelHeaderMode = ZoorceWizardPanelHeaderMode.Title,
+        ContentHeight = ZoorceWizardContentHeight.Auto,
+        ProgressSpacing = ZoorceWizardSpacing.Compact,
+        ContentSpacing = ZoorceWizardSpacing.Compact,
+        NextLabel = "Next", FinishLabel = "Done", CancelLabel = "Close",
+        TransitionRules = new ZoorceStepperTransitionRules { OnBackward = ZoorceStepperBackwardEffect.Preserve },
+        Steps = [
+            new("basic", "Basic data", State: ZoorceStepperState.Active, FormId: "controlPlaneBasicForm"),
+            new("policy", "Policy", FormId: "controlPlanePolicyForm"),
+            new("runtimeCredentials", "Runtime credentials"),
+            new("controlPlaneCredentials", "Control Plane credentials"),
+            new("verify", "Verify")
+        ]
+    };
 
     static string DistributionLabel(DistributionMode mode) => mode switch
     {
@@ -19,47 +33,44 @@
     };
 }
 
-<div class="od-page-head">
+<div class="od-page-head knowl-catalog-header knowl-page-heading">
     <div>
         <h1 class="od-page-title">Control Planes</h1>
         <p class="od-page-subtitle">Distribution sources connected to this Runtime.</p>
     </div>
     <div class="event-list-actions">
-        <button class="btn btn-primary btn-sm js-open-control-plane-wizard" type="button" data-mode="new">
-            <i class="bi bi-plus-lg"></i> New connection
-        </button>
+        <knowl-create-action id="create-knowl-runtime-webui-pages-controlplanes-index-cshtml" label="New connection" data-knowl-create-class="js-open-control-plane-wizard" data-mode="new"></knowl-create-action>
     </div>
 </div>
 
 @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
 {
-    <section class="od-panel runtime-message-panel">@Model.StatusMessage</section>
+    @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "runtime-connection-message", Title = "Message", Description = Model.StatusMessage, Dismissible = true })
 }
 
-<section class="od-panel runtime-filter-panel runtime-search-filter">
+<knowl-card class="od-panel runtime-filter-panel runtime-search-filter knowl-catalog-search">
     <form method="get">
-        <label class="runtime-filter-search">
-            <span>Search</span>
-            <input name="search" value="@Model.Search" placeholder="Name, key, policy, endpoint, credentials, status" />
-        </label>
-        <button class="btn btn-primary btn-sm" type="submit">Search</button>
+        <label class="z-search-field"><span aria-hidden="true">⌕</span><input id="runtime-connection-search" type="search" name="search" value="@Model.Search" aria-label="Search control planes" placeholder="Name, key, policy, endpoint or status" autocomplete="off" /></label>
+        <button class="z-visually-hidden" type="submit">Search</button>
         @if (!string.IsNullOrWhiteSpace(Model.Search))
         {
-            <a class="btn btn-secondary btn-sm" asp-page="/ControlPlanes/Index">Clear</a>
-            <span class="count-pill">@Model.DesignNodes.Count of @Model.TotalDesignNodes</span>
+            <a class="z-button z-button-secondary z-button-sm" asp-page="/ControlPlanes/Index">Clear</a>
+            @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = $"{Model.DesignNodes.Count} of {Model.TotalDesignNodes}" })
         }
     </form>
-</section>
+</knowl-card>
 
 @if (Model.DesignNodes.Count == 0)
 {
-    <section class="od-panel">
-        <div class="empty-state">@(string.IsNullOrWhiteSpace(Model.Search) ? "No control planes are registered." : "No control planes match the current search.")</div>
-    </section>
+    <knowl-card class="od-panel">
+        <knowl-catalog id="controlplanes-index-1" label="control planes" icon="hdd-network" columns="Name,Key,Status,DistributionMode,Updated" class="od-grid runtime-connection-grid">
+@await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "runtime-connections-empty", Title = string.IsNullOrWhiteSpace(Model.Search) ? "No control planes are registered." : "No control planes match the current search." })
+</knowl-catalog>
+    </knowl-card>
 }
 else
 {
-    <div class="od-grid runtime-connection-grid">
+    <knowl-catalog id="controlplanes-index-1" label="control planes" icon="hdd-network" columns="Name,Key,Status,DistributionMode,Updated" class="od-grid runtime-connection-grid">
         @foreach (var node in Model.DesignNodes)
         {
             var isConfigured = (node.DistributionMode is not (DistributionMode.Push or DistributionMode.Hybrid) || node.InboundCredentialStatus == KnOwl.Contracts.Security.ConnectionCredentialStatus.Active) &&
@@ -73,8 +84,8 @@ else
                 node.Status == RuntimeDesignNodeStatus.Enabled &&
                 node.DistributionMode is DistributionMode.Pull or DistributionMode.Hybrid;
 
-            <article class="od-item-card runtime-connection-card"
-                     data-control-plane-card
+            <knowl-card class="od-item-card runtime-connection-card"
+                     data-control-plane-card data-catalog-updated="@node.UpdatedAtUtc.ToString("u")"
                      data-id="@node.Id"
                      data-key="@node.Key"
                      data-name="@node.Name"
@@ -102,29 +113,26 @@ else
                      data-can-check-connection="@((node.IsEnabled && node.Status == RuntimeDesignNodeStatus.Enabled && node.DistributionMode is DistributionMode.Pull or DistributionMode.Hybrid).ToString().ToLowerInvariant())">
                     <div class="runtime-card-top">
                         <div>
-                            <h3>@node.Name</h3>
+                            <h3><button type="button" class="runtime-connection-title js-open-control-plane-wizard">@node.Name</button></h3>
                             <p>@node.Key</p>
                         </div>
                         <div class="runtime-card-controls">
-                            <span class="@StatusClass(node)">@(node.IsEnabled ? "Enabled" : node.Status)</span>
-                            <details class="runtime-card-menu">
-                                <summary aria-label="Connection actions">...</summary>
-                                <div class="runtime-card-menu-items">
-                                    <button class="runtime-menu-item js-open-control-plane-wizard" type="button">Configure</button>
+                            @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = node.IsEnabled ? "Enabled" : node.Status.ToString(), Tone = node.IsEnabled && node.Status == RuntimeDesignNodeStatus.Enabled ? "success" : "warning" })
+                            <knowl-menu text="Connection actions">
+                                    <button role="menuitem" class="z-menu-item js-open-control-plane-wizard" type="button">Configure</button>
                                     <form method="post" asp-page-handler="SetEnabled" class="runtime-inline-form">
                                         <input type="hidden" name="designNodeId" value="@node.Id" />
                                         <input type="hidden" name="isEnabled" value="@(!node.IsEnabled)" />
-                                        <button class="runtime-menu-item" type="submit">@(node.IsEnabled ? "Suspend connection" : "Enable connection")</button>
+                                        <button role="menuitem" class="z-menu-item" type="submit">@(node.IsEnabled ? "Suspend connection" : "Enable connection")</button>
                                     </form>
                                     @if (canCheckConnection)
                                     {
                                         <form method="post" asp-page-handler="ValidateConnection" class="runtime-inline-form">
                                             <input type="hidden" name="designNodeId" value="@node.Id" />
-                                            <button class="runtime-menu-item" type="submit">Check connection</button>
+                                            <button role="menuitem" class="z-menu-item" type="submit">Check connection</button>
                                         </form>
                                     }
-                                </div>
-                            </details>
+                                </knowl-menu>
                         </div>
                     </div>
                     <div class="od-chip-row runtime-card-chip-row">
@@ -134,37 +142,26 @@ else
                     <p class="runtime-card-description">@(string.IsNullOrWhiteSpace(node.Description) ? "No description." : node.Description)</p>
                     <div class="runtime-card-footer">
                         <span>Updated @node.UpdatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
-                        <button class="btn btn-secondary btn-sm js-open-control-plane-wizard" type="button">Configure</button>
+                        <button class="z-button z-button-secondary z-button-sm js-open-control-plane-wizard" type="button">Configure</button>
                     </div>
-                </article>
+                </knowl-card>
         }
-    </div>
+    </knowl-catalog>
 }
 
-<div class="modal" id="controlPlaneWizardModal" tabindex="-1" aria-labelledby="controlPlaneWizardModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
+<knowl-dialog id="controlPlaneWizardModal" title="Control Plane setup" size="wide">
+            <div class="knowl-dialog-header">
                 <div>
-                    <h5 class="modal-title" id="controlPlaneWizardModalLabel">Control Plane setup</h5>
+                    <h5 class="knowl-dialog-title" id="controlPlaneWizardModalLabel">Control Plane setup</h5>
                     <p class="text-muted mb-0" id="controlPlaneWizardSubtitle">Create the connection, choose policy, exchange credentials, then verify.</p>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>
             </div>
-            <div class="modal-body runtime-wizard-body">
-                <aside class="runtime-wizard-rail" aria-label="Control Plane setup steps">
-                    <button type="button" class="runtime-wizard-step active" data-control-plane-step-target="basic"><span>1</span> Basic data</button>
-                    <button type="button" class="runtime-wizard-step" data-control-plane-step-target="policy"><span>2</span> Policy</button>
-                    <button type="button" class="runtime-wizard-step" data-control-plane-step-target="runtimeCredentials"><span>3</span> Runtime credentials</button>
-                    <button type="button" class="runtime-wizard-step" data-control-plane-step-target="controlPlaneCredentials"><span>4</span> Control Plane credentials</button>
-                    <button type="button" class="runtime-wizard-step" data-control-plane-step-target="verify"><span>5</span> Verify</button>
-                </aside>
-
-                <div class="runtime-wizard-panels">
-                    <section class="runtime-wizard-panel active" data-control-plane-step="basic">
+            <div class="knowl-dialog-body">
+<zoorce-wizard options="@connectionWizard">
+<zoorce-wizard-panel step-id="basic">
                         <div class="runtime-section-head">
                             <div>
-                                <h2>Basic data</h2>
                                 <p>Runtime-local identity for the Control Plane.</p>
                             </div>
                         </div>
@@ -176,25 +173,23 @@ else
                             <input type="hidden" name="Input.IsEnabled" data-control-plane-field="isEnabled" value="false" />
                             <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label class="form-label" for="controlPlaneNameInput">Name</label>
-                                    <input class="form-control" id="controlPlaneNameInput" name="Input.Name" data-control-plane-field="name" autocomplete="off" />
+                                    <label class="z-form-label" for="controlPlaneNameInput">Name</label>
+                                    <input class="z-form-input" id="controlPlaneNameInput" name="Input.Name" data-control-plane-field="name" autocomplete="off" required maxlength="200" />
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label" for="controlPlaneKeyInput">Key</label>
-                                    <input class="form-control" id="controlPlaneKeyInput" name="Input.Key" data-control-plane-field="key" autocomplete="off" />
+                                    <label class="z-form-label" for="controlPlaneKeyInput">Key</label>
+                                    <input class="z-form-input" id="controlPlaneKeyInput" name="Input.Key" data-control-plane-field="key" autocomplete="off" required maxlength="100" />
                                 </div>
                                 <div class="col-12">
-                                    <label class="form-label" for="controlPlaneDescriptionInput">Description</label>
-                                    <textarea class="form-control" id="controlPlaneDescriptionInput" name="Input.Description" data-control-plane-field="description" rows="3"></textarea>
+                                    <label class="z-form-label" for="controlPlaneDescriptionInput">Description</label>
+                                    <textarea class="z-form-input" id="controlPlaneDescriptionInput" name="Input.Description" data-control-plane-field="description" rows="3"></textarea>
                                 </div>
                             </div>
                         </form>
-                    </section>
-
-                    <section class="runtime-wizard-panel" data-control-plane-step="policy">
+                    </zoorce-wizard-panel>
+<zoorce-wizard-panel step-id="policy">
                         <div class="runtime-section-head">
                             <div>
-                                <h2>Distribution policy</h2>
                                 <p>Choose how this Runtime and Control Plane exchange releases.</p>
                             </div>
                         </div>
@@ -221,17 +216,15 @@ else
                                 </label>
                             </div>
                         </form>
-                    </section>
-
-                    <section class="runtime-wizard-panel" data-control-plane-step="runtimeCredentials">
+                    </zoorce-wizard-panel>
+<zoorce-wizard-panel step-id="runtimeCredentials">
                         <div class="runtime-section-head">
                             <div>
-                                <h2>Runtime credentials</h2>
                                 <p>Generate these when Control Plane will push artifacts into Runtime.</p>
                             </div>
                             <div class="d-flex align-items-center gap-2">
                                 <span class="status-label warn" id="runtimeCredentialStatus">Missing</span>
-                                <button type="button" class="btn btn-primary btn-sm" id="controlPlaneGenerateCredentialsButton">Generate credentials</button>
+                                <button type="button" class="z-button z-button-primary z-button-sm" id="controlPlaneGenerateCredentialsButton">Generate credentials</button>
                             </div>
                         </div>
                         <form method="post" asp-page-handler="WizardGenerateCredentials" id="controlPlaneGenerateCredentialForm" class="d-none" data-control-plane-wizard-form>
@@ -243,17 +236,15 @@ else
                             <div><span>Scopes</span><strong id="runtimeInboundScopes">-</strong></div>
                             <div><span>Created</span><strong id="runtimeInboundCreatedAt">-</strong></div>
                         </div>
-                    </section>
-
-                    <section class="runtime-wizard-panel" data-control-plane-step="controlPlaneCredentials">
+                    </zoorce-wizard-panel>
+<zoorce-wizard-panel step-id="controlPlaneCredentials">
                         <div class="runtime-section-head">
                             <div>
-                                <h2>Control Plane credentials</h2>
                                 <p>Import the JSON generated by Control Plane when Runtime will pull releases.</p>
                             </div>
                             <div class="d-flex align-items-center gap-2">
                                 <span class="status-label warn" id="controlPlaneCredentialStatus">Missing</span>
-                                <button type="button" class="btn btn-primary btn-sm" id="controlPlaneOpenImportCredentialsButton">Import credentials</button>
+                                <button type="button" class="z-button z-button-primary z-button-sm" id="controlPlaneOpenImportCredentialsButton">Import credentials</button>
                             </div>
                         </div>
                         <div class="runtime-info-grid">
@@ -264,12 +255,10 @@ else
                             <div><span>Scopes</span><strong id="controlPlaneOutboundScopes">-</strong></div>
                             <div><span>Imported</span><strong id="controlPlaneOutboundImportedAt">-</strong></div>
                         </div>
-                    </section>
-
-                    <section class="runtime-wizard-panel" data-control-plane-step="verify">
+                    </zoorce-wizard-panel>
+<zoorce-wizard-panel step-id="verify">
                         <div class="runtime-section-head">
                             <div>
-                                <h2>Verify</h2>
                                 <p>Check Runtime outbound connectivity to Control Plane when the connection is enabled.</p>
                             </div>
                         </div>
@@ -283,74 +272,62 @@ else
                             <input type="hidden" name="designNodeId" data-control-plane-field="id" />
                         </form>
                         <div class="d-flex flex-wrap gap-2 mt-3">
-                            <button type="button" class="btn btn-secondary btn-sm" id="controlPlaneValidateButton">Check connection</button>
+                            <button type="button" class="z-button z-button-secondary z-button-sm" id="controlPlaneValidateButton">Check connection</button>
                         </div>
-                    </section>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" id="controlPlaneWizardBack">Back</button>
-                <button type="button" class="btn btn-primary" id="controlPlaneWizardNext">Next</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-            </div>
-        </div>
-    </div>
+                    </zoorce-wizard-panel>
+</zoorce-wizard>
 </div>
+</knowl-dialog>
 
-<div class="modal" id="runtimeGeneratedCredentialsModal" tabindex="-1" aria-labelledby="runtimeGeneratedCredentialsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
+<knowl-dialog id="runtimeGeneratedCredentialsModal" title="Generated Runtime credentials" size="wide">
+            <div class="knowl-dialog-header">
                 <div>
-                    <h5 class="modal-title" id="runtimeGeneratedCredentialsModalLabel">Generated Runtime credentials</h5>
+                    <h5 class="knowl-dialog-title" id="runtimeGeneratedCredentialsModalLabel">Generated Runtime credentials</h5>
                     <p class="text-muted mb-0" id="runtimeGeneratedCredentialNodeName">Control Plane</p>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>
             </div>
-            <div class="modal-body">
+            <div class="knowl-dialog-body">
                 <div class="alert alert-warning">Copy this package now. It includes a secret and will not be shown again after closing this modal.</div>
                 <div class="d-flex justify-content-between align-items-center">
-                    <label class="form-label">JSON</label>
-                    <button type="button" class="btn btn-secondary btn-sm" data-runtime-copy="#runtimeGeneratedJson">Copy JSON</button>
+                    <label class="z-form-label">JSON</label>
+                    <button type="button" class="z-button z-button-secondary z-button-sm" data-runtime-copy="#runtimeGeneratedJson">Copy JSON</button>
                 </div>
-                <textarea id="runtimeGeneratedJson" class="form-control font-monospace" rows="10" readonly></textarea>
+                <textarea id="runtimeGeneratedJson" class="z-form-input font-monospace" rows="10" readonly></textarea>
                 <div class="d-flex justify-content-between align-items-center mt-3">
-                    <label class="form-label">Base64</label>
-                    <button type="button" class="btn btn-secondary btn-sm" data-runtime-copy="#runtimeGeneratedBase64">Copy Base64</button>
+                    <label class="z-form-label">Base64</label>
+                    <button type="button" class="z-button z-button-secondary z-button-sm" data-runtime-copy="#runtimeGeneratedBase64">Copy Base64</button>
                 </div>
-                <textarea id="runtimeGeneratedBase64" class="form-control font-monospace" rows="4" readonly></textarea>
+                <textarea id="runtimeGeneratedBase64" class="z-form-input font-monospace" rows="4" readonly></textarea>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Done</button>
+            <div class="knowl-dialog-actions">
+                <button type="button" class="z-button z-button-primary" data-z-dialog-close>Done</button>
             </div>
-        </div>
-    </div>
-</div>
 
-<div class="modal" id="controlPlaneImportCredentialsModal" tabindex="-1" aria-labelledby="controlPlaneImportCredentialsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
+</knowl-dialog>
+
+<knowl-dialog id="controlPlaneImportCredentialsModal" title="Import Control Plane credentials" size="wide">
             <form method="post" asp-page-handler="WizardImportCredentials" id="controlPlaneImportCredentialForm" data-control-plane-wizard-form>
-                <div class="modal-header">
+                <div class="knowl-dialog-header">
                     <div>
-                        <h5 class="modal-title" id="controlPlaneImportCredentialsModalLabel">Import Control Plane credentials</h5>
+                        <h5 class="knowl-dialog-title" id="controlPlaneImportCredentialsModalLabel">Import Control Plane credentials</h5>
                         <p class="text-muted mb-0">Paste the JSON generated by the Control Plane.</p>
                     </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>
                 </div>
-                <div class="modal-body">
+                <div class="knowl-dialog-body">
                     <input type="hidden" name="CredentialImportInput.DesignNodeId" data-control-plane-field="id" />
-                    <label class="form-label" for="controlPlaneCredentialsJson">Control Plane credentials JSON</label>
-                    <textarea class="form-control font-monospace" id="controlPlaneCredentialsJson" name="CredentialImportInput.Package" rows="12" placeholder="Paste JSON or Base64 package"></textarea>
+                    <label class="z-form-label" for="controlPlaneCredentialsJson">Control Plane credentials JSON</label>
+                    <textarea class="z-form-input font-monospace" id="controlPlaneCredentialsJson" name="CredentialImportInput.Package" rows="12" placeholder="Paste JSON or Base64 package" required></textarea>
+                    <p id="runtime-credential-import-error" class="z-form-error" role="alert" hidden></p>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Import and continue</button>
+                <div class="knowl-dialog-actions">
+                    <button type="button" class="z-button z-button-secondary" data-z-dialog-close>Cancel</button>
+                    <button type="submit" class="z-button z-button-primary">Import and continue</button>
                 </div>
             </form>
-        </div>
-    </div>
-</div>
+
+</knowl-dialog>
 
 @functions {
     private static string RuntimeCredentialReadiness(RuntimeDesignNode node)
@@ -397,437 +374,5 @@ else
 }
 
 @section Scripts {
-<script>
-(() => {
-    const modalElement = document.getElementById('controlPlaneWizardModal');
-    if (!modalElement || !window.bootstrap?.Modal) return;
-
-    const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
-    const generatedModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('runtimeGeneratedCredentialsModal'));
-    const importModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('controlPlaneImportCredentialsModal'));
-    const baseSteps = {
-        Push: ['basic', 'policy', 'runtimeCredentials'],
-        Pull: ['basic', 'policy', 'controlPlaneCredentials'],
-        Hybrid: ['basic', 'policy', 'runtimeCredentials', 'controlPlaneCredentials']
-    };
-    let steps = [...baseSteps.Hybrid];
-    let activeStep = 'basic';
-    let current = null;
-    let createdDuringSession = false;
-
-    const stepButtons = Array.from(modalElement.querySelectorAll('[data-control-plane-step-target]'));
-    const stepPanels = Array.from(modalElement.querySelectorAll('[data-control-plane-step]'));
-    const backButton = document.getElementById('controlPlaneWizardBack');
-    const nextButton = document.getElementById('controlPlaneWizardNext');
-
-    const showToast = (message, type = 'info') => {
-        const toast = document.createElement('div');
-        toast.className = `runtime-toast runtime-toast-${type}`;
-        toast.innerHTML = `<strong>${type === 'error' ? 'Review' : 'Message'}</strong><span></span><button type="button" aria-label="Close">x</button>`;
-        toast.querySelector('span').textContent = message;
-        document.body.appendChild(toast);
-        toast.querySelector('button')?.addEventListener('click', () => toast.remove());
-        window.setTimeout(() => toast.remove(), type === 'error' ? 7200 : 4200);
-    };
-
-    const value = key => current?.[key] ?? '';
-    const isPushMode = mode => mode === 'Push' || mode === 'Hybrid';
-    const isPullMode = mode => mode === 'Pull' || mode === 'Hybrid';
-    const isActiveCredential = status => status === 'Active';
-    const canCheckConnection = () => value('isEnabled') === true && value('status') === 'Enabled' && isPullMode(value('distributionMode') || 'Hybrid');
-    const isConfigured = () => {
-        const mode = value('distributionMode') || 'Hybrid';
-        return (!isPushMode(mode) || isActiveCredential(value('inboundCredentialStatus'))) &&
-            (!isPullMode(mode) || (isActiveCredential(value('outboundCredentialStatus')) &&
-                !!String(value('endpointBaseUri') || '').trim() &&
-                !!String(value('remoteRuntimeNodeId') || '').trim()));
-    };
-    const pick = (source, ...names) => {
-        for (const name of names) {
-            const next = source?.[name];
-            if (next !== undefined && next !== null) return next;
-        }
-        return '';
-    };
-
-    const readBasicState = () => ({
-        id: value('id'),
-        name: document.getElementById('controlPlaneNameInput')?.value || '',
-        key: document.getElementById('controlPlaneKeyInput')?.value || '',
-        description: document.getElementById('controlPlaneDescriptionInput')?.value || '',
-        distributionMode: value('distributionMode') || 'Hybrid',
-        distributionModeLabel: value('distributionModeLabel') || 'Both directions',
-        endpointBaseUri: value('endpointBaseUri'),
-        remoteRuntimeNodeId: value('remoteRuntimeNodeId'),
-        status: value('status') || 'Pending',
-        statusLabel: value('statusLabel') || 'Pending',
-        isEnabled: value('isEnabled') === true,
-        inboundCredentialStatus: value('inboundCredentialStatus') || 'Missing',
-        outboundCredentialStatus: value('outboundCredentialStatus') || 'Missing'
-    });
-
-    const readNodeFromCard = element => {
-        const card = element?.closest('[data-control-plane-card]');
-        if (!card) return null;
-        return {
-            id: card.dataset.id || '',
-            key: card.dataset.key || '',
-            name: card.dataset.name || '',
-            distributionMode: card.dataset.distributionMode || 'Hybrid',
-            distributionModeLabel: card.dataset.distributionModeLabel || 'Both directions',
-            endpointBaseUri: card.dataset.endpointBaseUri || '',
-            remoteRuntimeNodeId: card.dataset.remoteRuntimeNodeId || '',
-            status: card.dataset.status || 'Pending',
-            statusLabel: card.dataset.statusLabel || 'Pending',
-            isEnabled: card.dataset.enabled === 'true',
-            description: card.dataset.description || '',
-            inboundCredentialStatus: card.dataset.inboundCredentialStatus || 'Missing',
-            outboundCredentialStatus: card.dataset.outboundCredentialStatus || 'Missing',
-            inboundClientId: card.dataset.inboundClientId || '',
-            inboundKeyId: card.dataset.inboundKeyId || '',
-            inboundAllowedScopes: card.dataset.inboundAllowedScopes || '',
-            inboundCredentialCreatedAt: card.dataset.inboundCredentialCreatedAt || '-',
-            outboundClientId: card.dataset.outboundClientId || '',
-            outboundKeyId: card.dataset.outboundKeyId || '',
-            outboundRequestedScopes: card.dataset.outboundRequestedScopes || '',
-            outboundCredentialImportedAt: card.dataset.outboundCredentialImportedAt || '-',
-            createdAt: card.dataset.createdAt || '-',
-            updatedAt: card.dataset.updatedAt || '-',
-            isConfigured: card.dataset.configured === 'true',
-            canCheckConnection: card.dataset.canCheckConnection === 'true'
-        };
-    };
-
-    const setField = (name, nextValue) => {
-        document.querySelectorAll(`[data-control-plane-field="${name}"]`).forEach(input => {
-            if (input.type === 'radio') {
-                input.checked = input.value === String(nextValue || '');
-            } else {
-                input.value = nextValue ?? '';
-            }
-        });
-    };
-
-    const setText = (id, nextValue) => {
-        const element = document.getElementById(id);
-        if (element) element.textContent = nextValue || '-';
-    };
-
-    const syncForms = () => {
-        setField('id', value('id'));
-        setField('key', value('key'));
-        setField('name', value('name'));
-        setField('distributionMode', value('distributionMode') || 'Hybrid');
-        setField('endpointBaseUri', value('endpointBaseUri'));
-        setField('remoteRuntimeNodeId', value('remoteRuntimeNodeId'));
-        setField('isEnabled', value('isEnabled') === true ? 'true' : 'false');
-        setField('description', value('description'));
-
-        modalElement.querySelectorAll('input[name="Input.DistributionMode"]').forEach(input => {
-            input.checked = input.value === (value('distributionMode') || 'Hybrid');
-        });
-
-        setText('runtimeCredentialStatus', value('inboundCredentialStatus') || 'Missing');
-        setText('controlPlaneCredentialStatus', value('outboundCredentialStatus') || 'Missing');
-        setText('runtimeInboundClientId', value('inboundClientId'));
-        setText('runtimeInboundKeyId', value('inboundKeyId'));
-        setText('runtimeInboundScopes', value('inboundAllowedScopes'));
-        setText('runtimeInboundCreatedAt', value('inboundCredentialCreatedAt'));
-        setText('controlPlaneEndpointSummary', value('endpointBaseUri'));
-        setText('remoteRuntimeNodeSummary', value('remoteRuntimeNodeId'));
-        setText('controlPlaneOutboundClientId', value('outboundClientId'));
-        setText('controlPlaneOutboundKeyId', value('outboundKeyId'));
-        setText('controlPlaneOutboundScopes', value('outboundRequestedScopes'));
-        setText('controlPlaneOutboundImportedAt', value('outboundCredentialImportedAt'));
-        setText('controlPlaneVerifyMode', value('distributionModeLabel') || value('distributionMode'));
-        setText('controlPlaneVerifyEndpoint', value('endpointBaseUri'));
-        setText('controlPlaneVerifyRemoteNode', value('remoteRuntimeNodeId'));
-        setText('controlPlaneVerifyReadiness', isConfigured() ? 'Ready' : 'Pending credentials');
-
-        const mode = value('distributionMode') || 'Hybrid';
-        steps = [...(baseSteps[mode] || baseSteps.Hybrid)];
-        if (canCheckConnection()) {
-            steps.push('verify');
-        }
-
-        stepButtons.forEach(button => {
-            const target = button.dataset.controlPlaneStepTarget;
-            const enabled = steps.includes(target) && (target === 'basic' || !!value('id'));
-            button.disabled = !enabled;
-            button.classList.toggle('is-disabled', !enabled);
-        });
-
-    };
-
-    const setStep = step => {
-        if (!steps.includes(step)) step = steps[0] || 'basic';
-        activeStep = step;
-        stepButtons.forEach(button => button.classList.toggle('active', button.dataset.controlPlaneStepTarget === step));
-        stepPanels.forEach(panel => panel.classList.toggle('active', panel.dataset.controlPlaneStep === step));
-        syncForms();
-        const index = steps.indexOf(activeStep);
-        backButton.disabled = index === 0;
-        nextButton.textContent = index === steps.length - 1 ? 'Done' : 'Next';
-    };
-
-    const applyNode = node => {
-        if (!node) {
-            syncForms();
-            return;
-        }
-
-        current = {
-            ...current,
-            id: pick(node, 'id', 'Id') || value('id'),
-            key: pick(node, 'key', 'Key'),
-            name: pick(node, 'name', 'Name'),
-            distributionModeLabel: pick(node, 'distributionModeLabel', 'DistributionModeLabel') || pick(node, 'distributionMode', 'DistributionMode'),
-            distributionMode: pick(node, 'distributionMode', 'DistributionMode') || 'Hybrid',
-            endpointBaseUri: pick(node, 'endpointBaseUri', 'EndpointBaseUri'),
-            remoteRuntimeNodeId: pick(node, 'remoteRuntimeNodeId', 'RemoteRuntimeNodeId'),
-            status: pick(node, 'status', 'Status') || 'Pending',
-            statusLabel: pick(node, 'statusLabel', 'StatusLabel') || pick(node, 'status', 'Status'),
-            isEnabled: pick(node, 'isEnabled', 'IsEnabled') === true || pick(node, 'isEnabled', 'IsEnabled') === 'true',
-            description: pick(node, 'description', 'Description'),
-            inboundCredentialStatus: pick(node, 'inboundCredentialStatus', 'InboundCredentialStatus') || 'Missing',
-            outboundCredentialStatus: pick(node, 'outboundCredentialStatus', 'OutboundCredentialStatus') || 'Missing',
-            inboundClientId: pick(node, 'inboundClientId', 'InboundClientId'),
-            inboundKeyId: pick(node, 'inboundKeyId', 'InboundKeyId'),
-            inboundAllowedScopes: pick(node, 'inboundAllowedScopes', 'InboundAllowedScopes'),
-            inboundCredentialCreatedAt: pick(node, 'inboundCredentialCreatedAt', 'InboundCredentialCreatedAt'),
-            outboundClientId: pick(node, 'outboundClientId', 'OutboundClientId'),
-            outboundKeyId: pick(node, 'outboundKeyId', 'OutboundKeyId'),
-            outboundRequestedScopes: pick(node, 'outboundRequestedScopes', 'OutboundRequestedScopes'),
-            outboundCredentialImportedAt: pick(node, 'outboundCredentialImportedAt', 'OutboundCredentialImportedAt'),
-            createdAt: pick(node, 'createdAt', 'CreatedAt'),
-            updatedAt: pick(node, 'updatedAt', 'UpdatedAt')
-        };
-        syncForms();
-    };
-
-    const readDesignNodeId = payload =>
-        payload?.designNodeId ||
-        payload?.DesignNodeId ||
-        payload?.node?.id ||
-        payload?.node?.Id ||
-        payload?.Node?.id ||
-        payload?.Node?.Id ||
-        '';
-
-    const ensureDesignNodeId = payload => {
-        const designNodeId = readDesignNodeId(payload);
-        if (designNodeId) {
-            current = { ...current, id: designNodeId };
-            syncForms();
-        }
-    };
-
-    const applyPayloadNode = payload => {
-        ensureDesignNodeId(payload);
-        applyNode(payload.node || payload.Node || current);
-        ensureDesignNodeId(payload);
-    };
-
-    const postForm = async form => {
-        const response = await fetch(form.action, {
-            method: 'POST',
-            body: new FormData(form),
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        });
-        const text = await response.text();
-        let payload = {};
-        if (text) {
-            try { payload = JSON.parse(text); } catch { payload = { message: text }; }
-        }
-        if (!response.ok) {
-            throw new Error(payload.message || 'The operation failed.');
-        }
-        return payload;
-    };
-
-    const saveBasic = async () => {
-        current = { ...current, ...readBasicState() };
-        syncForms();
-        const payload = await postForm(document.getElementById('controlPlaneBasicForm'));
-        if (!value('id')) createdDuringSession = true;
-        applyPayloadNode(payload);
-        showToast(payload.message || 'Control Plane connection saved.');
-    };
-
-    const savePolicy = async () => {
-        current = {
-            ...current,
-            distributionMode: modalElement.querySelector('input[name="Input.DistributionMode"]:checked')?.value || 'Hybrid'
-        };
-        syncForms();
-        const payload = await postForm(document.getElementById('controlPlanePolicyForm'));
-        applyPayloadNode(payload);
-        showToast(payload.message || 'Distribution policy saved.');
-    };
-
-    const moveNextOrComplete = async () => {
-        const index = steps.indexOf(activeStep);
-        const next = steps[index + 1];
-        if (next) {
-            setStep(next);
-            return;
-        }
-
-        modal.hide();
-        if (createdDuringSession) {
-            window.location.reload();
-        }
-    };
-
-    const openWizard = trigger => {
-        current = readNodeFromCard(trigger) || {
-            id: '',
-            key: '',
-            name: '',
-            distributionMode: 'Hybrid',
-            distributionModeLabel: 'Both directions',
-            endpointBaseUri: '',
-            remoteRuntimeNodeId: '',
-            status: 'Pending',
-            statusLabel: 'Pending',
-            isEnabled: false,
-            description: '',
-            inboundCredentialStatus: 'Missing',
-            outboundCredentialStatus: 'Missing'
-        };
-        document.getElementById('controlPlaneWizardModalLabel').textContent = current.id ? current.name : 'Create Control Plane connection';
-        document.getElementById('controlPlaneWizardSubtitle').textContent = current.id ? `${current.key || '-'} - ${current.distributionModeLabel || '-'}` : 'Create the connection, choose policy, exchange credentials, then verify.';
-        document.getElementById('controlPlaneCredentialsJson').value = '';
-        setStep('basic');
-        modal.show();
-    };
-
-    document.querySelectorAll('.js-open-control-plane-wizard').forEach(button => {
-        button.addEventListener('click', event => {
-            event.stopPropagation();
-            openWizard(button);
-        });
-    });
-
-    document.querySelectorAll('[data-control-plane-card]').forEach(card => {
-        card.addEventListener('click', event => {
-            if (event.target.closest('a, button, input, select, textarea, form, .runtime-card-menu')) return;
-            openWizard(card);
-        });
-    });
-
-    stepButtons.forEach(button => {
-        button.addEventListener('click', () => {
-            if (!button.disabled) setStep(button.dataset.controlPlaneStepTarget);
-        });
-    });
-
-    modalElement.querySelectorAll('input[name="Input.DistributionMode"]').forEach(input => {
-        input.addEventListener('change', event => {
-            current = { ...current, distributionMode: event.target.value };
-            syncForms();
-        });
-    });
-
-    backButton.addEventListener('click', () => {
-        const index = steps.indexOf(activeStep);
-        setStep(steps[Math.max(0, index - 1)]);
-    });
-
-    nextButton.addEventListener('click', async () => {
-        try {
-            if (activeStep === 'basic') {
-                await saveBasic();
-                setStep('policy');
-                return;
-            }
-            if (activeStep === 'policy') {
-                await savePolicy();
-                await moveNextOrComplete();
-                return;
-            }
-            if (activeStep === 'runtimeCredentials') {
-                if (isPushMode(value('distributionMode')) && !isActiveCredential(value('inboundCredentialStatus'))) {
-                    throw new Error('Generate Runtime credentials before continuing.');
-                }
-                await moveNextOrComplete();
-                return;
-            }
-            if (activeStep === 'controlPlaneCredentials') {
-                if (isPullMode(value('distributionMode')) && !isConfigured()) {
-                    throw new Error('Import Control Plane credentials before continuing.');
-                }
-                await moveNextOrComplete();
-                return;
-            }
-            if (activeStep === 'verify') {
-                await moveNextOrComplete();
-            }
-        } catch (error) {
-            showToast(error.message || 'Review the Control Plane setup.', 'error');
-        }
-    });
-
-    document.getElementById('controlPlaneGenerateCredentialsButton').addEventListener('click', async () => {
-        try {
-            if (!value('id')) {
-                throw new Error('Save basic data before generating Runtime credentials.');
-            }
-
-            const payload = await postForm(document.getElementById('controlPlaneGenerateCredentialForm'));
-            applyPayloadNode(payload);
-            document.getElementById('runtimeGeneratedJson').value = payload.credentialsJson || '';
-            document.getElementById('runtimeGeneratedBase64').value = payload.credentialsBase64 || '';
-            document.getElementById('runtimeGeneratedCredentialNodeName').textContent = value('name') || 'Control Plane';
-            generatedModal.show();
-            showToast(payload.message || 'Runtime credentials generated.');
-        } catch (error) {
-            showToast(error.message || 'Credential generation failed.', 'error');
-        }
-    });
-
-    document.getElementById('controlPlaneOpenImportCredentialsButton').addEventListener('click', () => {
-        if (!value('id')) {
-            showToast('Save basic data before importing Control Plane credentials.', 'error');
-            return;
-        }
-
-        document.getElementById('controlPlaneCredentialsJson').value = '';
-        importModal.show();
-    });
-
-    document.getElementById('controlPlaneImportCredentialForm').addEventListener('submit', async event => {
-        event.preventDefault();
-        event.stopPropagation();
-        try {
-            const payload = await postForm(event.currentTarget);
-            applyPayloadNode(payload);
-            importModal.hide();
-            showToast(payload.message || 'Control Plane credentials imported.');
-        } catch (error) {
-            showToast(error.message || 'Credential import failed.', 'error');
-        }
-    });
-
-    document.getElementById('controlPlaneValidateButton').addEventListener('click', async () => {
-        try {
-            const payload = await postForm(document.getElementById('controlPlaneValidateForm'));
-            applyPayloadNode(payload);
-            showToast(payload.message || 'Connection checked.', payload.succeeded ? 'success' : 'error');
-        } catch (error) {
-            showToast(error.message || 'Connection check failed.', 'error');
-        }
-    });
-
-    document.querySelectorAll('[data-runtime-copy]').forEach(button => {
-        button.addEventListener('click', async () => {
-            const target = document.querySelector(button.dataset.runtimeCopy || '');
-            const text = target?.value || '';
-            if (!text) return;
-            await navigator.clipboard.writeText(text).catch(() => {});
-            showToast('Copied.');
-        });
-    });
-})();
-</script>
+    <script src="~/_content/KnOwl.Runtime.WebUI/js/knowl-runtime-connections.js" asp-append-version="true"></script>
 }

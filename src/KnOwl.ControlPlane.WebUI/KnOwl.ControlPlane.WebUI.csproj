@@ -1,6 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <ItemGroup>
+    <!-- Imports are compiled into this library; copying them to a host collides with other Razor libraries. -->
+    <Content Update="Pages\_ViewImports.cshtml" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\KnOwl.WebUI.Shell\KnOwl.WebUI.Shell.csproj" />
     <ProjectReference Include="..\KnOwl.Contracts\KnOwl.Contracts.csproj" />
     <ProjectReference Include="..\KnOwl.ControlPlane\KnOwl.ControlPlane.csproj" />
     <ProjectReference Include="..\KnOwl.ControlPlane.Application\KnOwl.ControlPlane.Application.csproj" />

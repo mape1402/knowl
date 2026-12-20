@@ -1,0 +1,16 @@
+@model KnOwl.ControlPlane.WebUI.Pages.Contracts.MetadataFields.IndexModel.MetadataFieldListItem
+@{ var item = Model; }
+    <a role="menuitem" class="z-menu-item" asp-page="/Contracts/MetadataFields/View" asp-route-id="@item.Id">Open</a>
+    <button type="button"
+            role="menuitem" class="z-menu-item"
+            data-buttermorph-url="/buttermorph/metadata-fields/designer?context=@KnOwl.ControlPlane.WebUI.ButterMorph.KnOwlButterMorphContext.NewMetadataFieldVersion(item.Id)&mode=create&popup=true"
+            data-buttermorph-title="New version of @item.Name"
+            data-buttermorph-redirect-url="@Url.Page("/Contracts/MetadataFields/View", new { id = item.Id })">
+        New version
+    </button>
+@if (item.IsActive)
+{
+        <form method="post" asp-page-handler="Deactivate" asp-route-id="@item.Id" class="od-inline-form" data-status-transition-form data-confirm-title="Confirm deactivation" data-confirm-message="Deactivate this custom field?" data-confirm-label="Deactivate">
+            <button type="submit" role="menuitem" class="z-menu-item">Deactivate</button>
+        </form>
+}

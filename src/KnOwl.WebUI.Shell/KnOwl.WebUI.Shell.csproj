@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <IsPackable>true</IsPackable>
+    <PackageId>KnOwl.WebUI.Shell</PackageId>
+    <Description>Shared Zoorce presentation integration for KnOwl UI hosts.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\KnOwl.WolfAuth\KnOwl.WolfAuth.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Zoorce.Web.UI" Version="$(ZoorceWebUiVersion)" />
+  </ItemGroup>
+</Project>

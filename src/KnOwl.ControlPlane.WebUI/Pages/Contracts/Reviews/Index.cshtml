@@ -1,0 +1,19 @@
+@page
+@model KnOwl.ControlPlane.WebUI.Pages.Contracts.Reviews.IndexModel
+@using KnOwl.ControlPlane.Design.Core
+@using KnOwl.Contracts.Artifacts
+@{ ViewData["Title"] = "Reviews"; }
+<section class="dashboard-section">
+    <h1 class="z-visually-hidden">Reviews</h1>
+    <div class="knowl-catalog-search">
+        <form method="get" class="knowl-review-filters">
+            <label class="z-search-field"><span aria-hidden="true">⌕</span><input class="z-form-input" type="search" asp-for="Search" aria-label="Search reviews" title="Press Enter to search all reviews" placeholder="Name, key, version or requester" /><kbd class="knowl-search-hint" aria-hidden="true">Enter</kbd></label>
+            <input type="hidden" asp-for="VersionId" /><input type="hidden" asp-for="Sort" /><input type="hidden" asp-for="Descending" />
+            <button type="submit" class="z-visually-hidden">Search reviews</button>
+        </form>
+    </div>
+    <knowl-catalog empty-message="No matching reviews. Request a review from an Event or Command version." id="reviews-index-1" label="reviews" icon="shield-check" columns="Name,Key,Contract,Version,Operation,Decision,Application,Requested" server-paged="true" total-count="@Model.Results.Total" page-number="@Model.Results.Page" page-size="@Model.Results.PageSize" sort-field="@Model.Sort.ToString()" descending="@Model.Descending">
+        @await Html.PartialAsync("_ReviewCatalogItems", Model.Results.Items)
+    </knowl-catalog>
+
+</section>

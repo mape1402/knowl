@@ -1,18 +1,59 @@
 (function () {
     let activeRedirectUrl = "";
+    let activeFrame = null;
+    let activeWindow = null;
+    const acceptedMessages = new WeakSet();
+    const savedMessages = new Set([
+        'ButterMorphDesignerSaved', 'ButterMorphSchemaTypeDesignerSaved',
+        'ButterMorphFieldMetadataDesignerSaved', 'ButterMorphPayloadSchemaDesignerSaved',
+        'ButterMorphSchemaDesignerSaved', 'ButterMorphValidationDesignerSaved',
+        'ButterMorphLanguageTypeBundleSaved', 'ButterMorphLanguageTypeMappingsSaved'
+    ]);
 
+    function isActiveMessage(event) {
+        return acceptedMessages.has(event) && event.source === activeWindow;
+    }
+
+    function openFrame(url, settings = {}) {
+        if (!window.ButterMorphHost?.openFrame) {
+            window.location.href = url;
+            return null;
+        }
+        syncThemeMode();
+        activeFrame = window.ButterMorphHost.openFrame(url, settings);
+        activeWindow = activeFrame?.contentWindow || null;
+        return activeFrame;
+    }
+
+    // Load this adapter before the native host library to validate completion
+    // before it disposes the popup. Page callbacks consume the same event.
+    window.addEventListener('message', event => {
+        if (event.origin !== window.location.origin || !activeFrame?.isConnected || event.source !== activeWindow) return;
+        acceptedMessages.add(event);
+        if (!savedMessages.has(event.data?.type)) return;
+        const completedFrame = activeFrame;
+        window.setTimeout(() => {
+            acceptedMessages.delete(event);
+            if (activeFrame === completedFrame) {
+                activeFrame = null;
+                activeWindow = null;
+            }
+        }, 0);
+    });
+    window.KnOwlDesignerHost = Object.freeze({ openFrame, isActiveMessage });
     function openDesigner(url, title) {
         if (!window.ButterMorphHost) {
             window.location.href = url;
             return;
         }
 
-        syncThemeMode();
-        window.ButterMorphHost.openFrame(url, {
+        const redirectUrl = activeRedirectUrl;
+        openFrame(url, {
             title: title || "ButterMorph",
             width: 1280,
             height: 840
         });
+        activeRedirectUrl = redirectUrl;
     }
 
     function currentThemeMode() {
@@ -73,7 +114,7 @@
         });
 
         window.addEventListener("message", async function (event) {
-            if (event.origin !== window.location.origin || !event.data || event.data.type !== "ButterMorphPayloadSchemaDesignerSaved") {
+            if (!isActiveMessage(event) || !event.data || event.data.type !== "ButterMorphPayloadSchemaDesignerSaved") {
                 return;
             }
 
@@ -91,6 +132,12 @@
             const schema = await loadDraftSchema(contextKey);
             if (schema && hiddenSchema) {
                 hiddenSchema.value = schema;
+                const summary = button.closest('form')?.querySelector('[data-knowl-schema-validation="' + targetId + '"]');
+                if (summary) {
+                    summary.replaceChildren();
+                    summary.classList.remove('validation-summary-errors');
+                    summary.classList.add('validation-summary-valid');
+                }
                 if (status) {
                     status.textContent = "Schema captured from ButterMorph.";
                     status.classList.remove("text-danger");
@@ -129,7 +176,7 @@
         }
 
         window.addEventListener("message", async function (event) {
-            if (event.origin !== window.location.origin || !event.data) {
+            if (!isActiveMessage(event) || !event.data) {
                 return;
             }
 

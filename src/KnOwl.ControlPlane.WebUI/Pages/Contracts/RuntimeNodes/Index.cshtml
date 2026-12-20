@@ -5,11 +5,6 @@
 @{
     ViewData["Title"] = "Runtime Nodes";
 
-    string StatusClass(RuntimeNode node)
-        => node.IsEnabled && node.Status == RuntimeNodeStatus.Active
-            ? "od-status od-status-active"
-            : "od-status od-status-inactive";
-
     string DistributionLabel(DistributionMode mode) => mode switch
     {
         DistributionMode.Push => "Control Plane pushes",
@@ -19,39 +14,30 @@
     };
 }
 
-<div class="od-page-head">
+<div class="knowl-catalog-header knowl-page-heading">
     <div>
         <h1 class="od-page-title">Runtime Nodes</h1>
         <p class="od-page-subtitle">Execution engines available for releases.</p>
     </div>
-    <button class="btn btn-primary js-open-runtime-wizard" type="button" data-mode="new">Create runtime node</button>
+    <knowl-create-action id="create-knowl-controlplane-webui-pages-contracts-runtimenodes-index-cshtml" label="Create runtime node" data-knowl-create-class="js-open-runtime-wizard" data-mode="new"></knowl-create-action>
 </div>
 
 @await Html.PartialAsync("_StatusMessageBox", Model.StatusMessage)
 
-<form method="get" class="od-search-bar">
-    <label class="od-search-field" for="runtime-nodes-search">
-        <span>Search runtime nodes</span>
-        <input id="runtime-nodes-search" name="search" value="@Model.Search" class="form-control" placeholder="Name, code, environment, policy, endpoint, credentials" />
-    </label>
-    <button type="submit" class="btn btn-secondary"><i class="bi bi-search"></i> Search</button>
-    @if (!string.IsNullOrWhiteSpace(Model.Search))
-    {
-        <a class="btn btn-secondary" asp-page="/Contracts/RuntimeNodes/Index">Clear</a>
-        <span class="od-search-count">@Model.RuntimeNodes.Count of @Model.TotalRuntimeNodes</span>
-    }
-</form>
+@await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("runtime-nodes-search", "Search runtime nodes", Model.Search, "Name, code, environment, policy, endpoint, credentials", Url.Page("/Contracts/RuntimeNodes/Index")!, Model.RuntimeNodes.Count, Model.TotalRuntimeNodes, null, ShowCount: true))
 
 @if (!Model.RuntimeNodes.Any())
 {
-    <section class="od-panel">
-        <p class="od-empty">@(string.IsNullOrWhiteSpace(Model.Search) ? "No runtime nodes found." : "No runtime nodes match the current search.")</p>
-    </section>
+    <knowl-card class="">
+        <knowl-catalog id="runtimenodes-index-1" label="runtime nodes" icon="hdd-network" columns="Name,Key,Environment,Status,DistributionMode,Updated" class="od-grid od-runtime-node-grid">
+@await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "empty-runtimenodes-index-" + Guid.NewGuid().ToString("N"), Title = string.IsNullOrWhiteSpace(Model.Search) ? "No runtime nodes found." : "No runtime nodes match the current search." })
+</knowl-catalog>
+    </knowl-card>
 }
 else
 {
     <section class="od-list-shell">
-        <div class="od-grid od-runtime-node-grid">
+        <knowl-catalog id="runtimenodes-index-1" label="runtime nodes" icon="hdd-network" columns="Name,Key,Environment,Status,DistributionMode,Updated" class="od-grid od-runtime-node-grid">
             @foreach (var node in Model.RuntimeNodes)
             {
                 var environmentName = node.Environment?.Name ?? node.EnvironmentName;
@@ -60,13 +46,13 @@ else
                 var canCheckConnection = node.IsEnabled &&
                     node.Status == RuntimeNodeStatus.Active &&
                     node.DistributionMode is DistributionMode.Push or DistributionMode.Hybrid;
-                <article class="od-item-card od-runtime-node-card"
+                <knowl-card data-catalog-id="@node.Id" data-catalog-name="@node.Name" data-catalog-key="@node.Code" data-catalog-updated="@((node.LastUpdatedAtUtc ?? node.RegisteredAtUtc).ToString("u"))" class="od-runtime-node-card"
                          data-runtime-node-card
                          data-id="@node.Id"
                          data-name="@node.Name"
                          data-code="@node.Code"
                          data-environment-id="@node.EnvironmentId"
-                         data-environment-name="@environmentName"
+                         data-catalog-environment="@environmentName" data-environment-name="@environmentName"
                          data-distribution-mode="@node.DistributionMode"
                          data-distribution-mode-label="@DistributionLabel(node.DistributionMode)"
                          data-endpoint-base-uri="@node.EndpointBaseUri"
@@ -84,6 +70,7 @@ else
                          data-outbound-key-id="@node.OutboundKeyId"
                          data-outbound-requested-scopes="@node.OutboundRequestedScopes"
                          data-registered-at="@node.RegisteredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")"
+                         data-catalog-updated="@(node.LastUpdatedAtUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? node.RegisteredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))"
                          data-updated-at="@(node.LastUpdatedAtUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? node.RegisteredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))">
                     <div class="od-item-top">
                         <div>
@@ -91,11 +78,11 @@ else
                             <p class="od-item-meta">@node.Code | @(string.IsNullOrWhiteSpace(environmentName) ? "-" : environmentName)</p>
                         </div>
                         <div class="d-flex align-items-start gap-2">
-                            <span class="@StatusClass(node)">@(node.IsEnabled ? "Enabled" : "Disabled")</span>
-                            <div class="dropdown">
-                                <button class="od-kebab" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions">&#8942;</button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li>
+                            @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = node.IsEnabled ? "Enabled" : "Disabled", Tone = node.IsEnabled && node.Status == RuntimeNodeStatus.Active ? "success" : "neutral" })
+                            <knowl-menu text="Node actions">
+                                <button role="menuitem" class="z-menu-item js-open-runtime-wizard" type="button">Configure</button>
+                                <button role="menuitem" class="z-menu-item js-open-runtime-details" type="button">Details</button>
+
                                         <form method="post"
                                               asp-page-handler="SetEnabled"
                                               class="od-inline-form"
@@ -105,20 +92,19 @@ else
                                               data-confirm-label="@(node.IsEnabled ? "Disable" : "Enable")">
                                             <input type="hidden" name="runtimeNodeId" value="@node.Id" />
                                             <input type="hidden" name="isEnabled" value="@(!node.IsEnabled)" />
-                                            <button class="dropdown-item" type="submit">@(node.IsEnabled ? "Disable node" : "Enable node")</button>
+                                            <button role="menuitem" class="z-menu-item" type="submit">@(node.IsEnabled ? "Disable node" : "Enable node")</button>
                                         </form>
-                                    </li>
+
                                     @if (canCheckConnection)
                                     {
-                                        <li>
+
                                             <form method="post" asp-page-handler="ValidateConnection" class="od-inline-form">
                                                 <input type="hidden" name="runtimeNodeId" value="@node.Id" />
-                                                <button class="dropdown-item" type="submit">Check connection</button>
+                                                <button role="menuitem" class="z-menu-item" type="submit">Check connection</button>
                                             </form>
-                                        </li>
+
                                     }
-                                    <li><hr class="dropdown-divider" /></li>
-                                    <li>
+
                                         <form method="post"
                                               asp-page-handler="Delete"
                                               class="od-inline-form"
@@ -127,11 +113,10 @@ else
                                               data-confirm-message="Delete this runtime node from active configuration? Existing release references will be preserved."
                                               data-confirm-label="Delete">
                                             <input type="hidden" name="runtimeNodeId" value="@node.Id" />
-                                            <button class="dropdown-item text-danger" type="submit">Delete node</button>
+                                            <button role="menuitem" class="z-menu-item" type="submit">Delete node</button>
                                         </form>
-                                    </li>
-                                </ul>
-                            </div>
+
+                                </knowl-menu>
                         </div>
                     </div>
                     <div class="od-runtime-card-summary">
@@ -154,27 +139,21 @@ else
                     </div>
                     <p class="od-item-description">@(string.IsNullOrWhiteSpace(node.Description) ? "No description." : node.Description)</p>
                     <p class="od-item-meta">Updated @(node.LastUpdatedAtUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? node.RegisteredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))</p>
-                    <div class="od-card-actions">
-                        <button class="btn btn-outline-secondary btn-sm js-open-runtime-wizard" type="button">Configure</button>
-                        <button class="btn btn-outline-primary btn-sm js-open-runtime-details" type="button">Details</button>
-                    </div>
-                </article>
+                </knowl-card>
             }
-        </div>
+        </knowl-catalog>
     </section>
 }
 
-<div class="modal fade" id="runtimeDetailsModal" tabindex="-1" aria-labelledby="runtimeDetailsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
+<knowl-dialog id="runtimeDetailsModal" title="Runtime node details" size="wide">
+            <div class="knowl-dialog-header">
                 <div>
-                    <h5 class="modal-title" id="runtimeDetailsModalLabel">Runtime node details</h5>
+                    <h5 class="knowl-dialog-title" id="runtimeDetailsModalLabel">Runtime node details</h5>
                     <p class="od-item-meta mb-0" id="runtimeDetailsSubtitle">Runtime node</p>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>
             </div>
-            <div class="modal-body od-runtime-node-view-body">
+            <div class="knowl-dialog-body od-runtime-node-view-body">
                 <div class="od-section-head">
                     <div>
                         <h2 class="od-section-title" id="runtimeDetailsName">Runtime node</h2>
@@ -195,25 +174,22 @@ else
                     <p id="runtimeDetailsDescription">-</p>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" id="runtimeDetailsConfigureButton">Configure</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            <div class="knowl-dialog-actions">
+                <button type="button" class="z-button z-button-secondary" id="runtimeDetailsConfigureButton">Configure</button>
+                <button type="button" class="z-button z-button-secondary" data-z-dialog-close>Close</button>
             </div>
-        </div>
-    </div>
-</div>
 
-<div class="modal fade" id="runtimeWizardModal" tabindex="-1" aria-labelledby="runtimeWizardModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
+</knowl-dialog>
+
+<knowl-dialog id="runtimeWizardModal" title="Runtime node setup" size="wide">
+            <div class="knowl-dialog-header">
                 <div>
-                    <h5 class="modal-title" id="runtimeWizardModalLabel">Runtime node setup</h5>
+                    <h5 class="knowl-dialog-title" id="runtimeWizardModalLabel">Runtime node setup</h5>
                     <p class="od-item-meta mb-0" id="runtimeWizardSubtitle">Create the node, choose policy, exchange credentials, then verify.</p>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>
             </div>
-            <div class="modal-body od-runtime-setup-body">
+            <div class="knowl-dialog-body od-runtime-setup-body">
                 <aside class="od-setup-rail" aria-label="Runtime setup steps">
                     <button type="button" class="od-setup-step active" data-runtime-step-target="basic"><span>1</span> Basic data</button>
                     <button type="button" class="od-setup-step" data-runtime-step-target="policy"><span>2</span> Policy</button>
@@ -237,16 +213,16 @@ else
                             <input type="hidden" name="Input.IsEnabled" data-runtime-field="isEnabled" value="false" />
                             <div class="row g-3">
                                 <div class="col-md-6">
-                                    <label class="form-label" for="runtimeNameInput">Name</label>
-                                    <input class="form-control" id="runtimeNameInput" name="Input.Name" data-runtime-field="name" autocomplete="off" />
+                                    <label class="z-form-label" for="runtimeNameInput">Name</label>
+                                    <input class="z-form-input" id="runtimeNameInput" name="Input.Name" data-runtime-field="name" autocomplete="off" />
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label" for="runtimeCodeInput">Code</label>
-                                    <input class="form-control" id="runtimeCodeInput" name="Input.Code" data-runtime-field="code" autocomplete="off" />
+                                    <label class="z-form-label" for="runtimeCodeInput">Code</label>
+                                    <input class="z-form-input" id="runtimeCodeInput" name="Input.Code" data-runtime-field="code" autocomplete="off" />
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label" for="runtimeEnvironmentInput">Environment</label>
-                                    <select class="form-select" id="runtimeEnvironmentInput" name="Input.EnvironmentId" data-runtime-field="environmentId">
+                                    <label class="z-form-label" for="runtimeEnvironmentInput">Environment</label>
+                                    <select class="z-form-input" id="runtimeEnvironmentInput" name="Input.EnvironmentId" data-runtime-field="environmentId">
                                         <option value="">Select environment</option>
                                         @foreach (var environment in Model.Environments)
                                         {
@@ -255,8 +231,8 @@ else
                                     </select>
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label" for="runtimeDescriptionInput">Description</label>
-                                    <input class="form-control" id="runtimeDescriptionInput" name="Input.Description" data-runtime-field="description" autocomplete="off" />
+                                    <label class="z-form-label" for="runtimeDescriptionInput">Description</label>
+                                    <input class="z-form-input" id="runtimeDescriptionInput" name="Input.Description" data-runtime-field="description" autocomplete="off" />
                                 </div>
                             </div>
                         </form>
@@ -302,8 +278,8 @@ else
                                 <p class="od-item-meta">Required when Control Plane pushes artifacts to Runtime.</p>
                             </div>
                             <div class="d-flex align-items-center gap-2">
-                                <span class="od-status od-status-queued" id="runtimeCredentialStatus">Missing</span>
-                                <button type="button" class="btn btn-primary btn-sm" id="runtimeOpenImportCredentialsButton">Import credentials</button>
+                                <span id="runtimeCredentialStatus">@await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = "Missing", Tone = "info" })</span>
+                                <button type="button" class="z-button z-button-primary z-button-sm" id="runtimeOpenImportCredentialsButton">Import credentials</button>
                             </div>
                         </div>
                         <div class="od-info-grid od-info-grid-compact mt-3">
@@ -321,8 +297,8 @@ else
                                 <p class="od-item-meta">Required when Runtime pulls artifacts from Control Plane.</p>
                             </div>
                             <div class="d-flex align-items-center gap-2">
-                                <span class="od-status od-status-queued" id="runtimeInboundCredentialStatus">Missing</span>
-                                <button type="button" class="btn btn-primary btn-sm" id="runtimeGenerateCredentialsButton">Generate credentials</button>
+                                <span id="runtimeInboundCredentialStatus">@await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = "Missing", Tone = "info" })</span>
+                                <button type="button" class="z-button z-button-primary z-button-sm" id="runtimeGenerateCredentialsButton">Generate credentials</button>
                             </div>
                         </div>
                         <form method="post" asp-page-handler="WizardGenerateCredentials" id="runtimeGenerateCredentialForm" class="d-none" data-runtime-wizard-form>
@@ -351,77 +327,70 @@ else
                             <input type="hidden" name="runtimeNodeId" data-runtime-field="id" />
                         </form>
                         <div class="d-flex flex-wrap gap-2 mt-3">
-                            <button type="button" class="btn btn-secondary btn-sm" id="runtimeValidateButton">Check connection</button>
+                            <button type="button" class="z-button z-button-secondary z-button-sm" id="runtimeValidateButton">Check connection</button>
                         </div>
                     </section>
                 </div>
             </div>
-            <div class="modal-footer od-runtime-wizard-footer">
-                <button type="button" class="btn btn-secondary" id="runtimeWizardBack">Back</button>
-                <button type="button" class="btn btn-primary" id="runtimeWizardNext">Next</button>
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            <div class="knowl-dialog-actions od-runtime-wizard-footer">
+                <button type="button" class="z-button z-button-secondary" id="runtimeWizardBack">Back</button>
+                <button type="button" class="z-button z-button-primary" id="runtimeWizardNext">Next</button>
+                <button type="button" class="z-button z-button-secondary" data-z-dialog-close>Close</button>
             </div>
-        </div>
-    </div>
-</div>
 
-<div class="modal fade" id="runtimeImportCredentialsModal" tabindex="-1" aria-labelledby="runtimeImportCredentialsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
+</knowl-dialog>
+
+<knowl-dialog id="runtimeImportCredentialsModal" title="Import Runtime credentials" size="wide">
             <form method="post" asp-page-handler="WizardImportCredentials" id="runtimeImportCredentialForm" data-runtime-wizard-form>
-                <div class="modal-header">
+                <div class="knowl-dialog-header">
                     <div>
-                        <h5 class="modal-title" id="runtimeImportCredentialsModalLabel">Import Runtime credentials</h5>
+                        <h5 class="knowl-dialog-title" id="runtimeImportCredentialsModalLabel">Import Runtime credentials</h5>
                         <p class="od-item-meta mb-0">Paste the JSON generated by the Runtime host.</p>
                     </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>
                 </div>
-                <div class="modal-body">
+                <div class="knowl-dialog-body">
                     <input type="hidden" name="CredentialImportInput.RuntimeNodeId" data-runtime-field="id" />
-                    <label class="form-label" for="runtimeCredentialsJson">Runtime credentials JSON</label>
-                    <textarea class="form-control font-monospace" id="runtimeCredentialsJson" name="CredentialImportInput.Package" rows="12" placeholder="Paste JSON or Base64 package"></textarea>
+                    <label class="z-form-label" for="runtimeCredentialsJson">Runtime credentials JSON</label>
+                    <textarea class="z-form-input font-monospace" id="runtimeCredentialsJson" name="CredentialImportInput.Package" rows="12" placeholder="Paste JSON or Base64 package"></textarea>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Import and continue</button>
+                <div class="knowl-dialog-actions">
+                    <button type="button" class="z-button z-button-secondary" data-z-dialog-close>Cancel</button>
+                    <button type="submit" class="z-button z-button-primary">Import and continue</button>
                 </div>
             </form>
-        </div>
-    </div>
-</div>
 
-<div class="modal fade" id="runtimeGeneratedCredentialsModal" tabindex="-1" aria-labelledby="runtimeGeneratedCredentialsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
+</knowl-dialog>
+
+<knowl-dialog id="runtimeGeneratedCredentialsModal" title="Generated Control Plane credentials" size="wide">
+            <div class="knowl-dialog-header">
                 <div>
-                    <h5 class="modal-title" id="runtimeGeneratedCredentialsModalLabel">Generated Control Plane credentials</h5>
+                    <h5 class="knowl-dialog-title" id="runtimeGeneratedCredentialsModalLabel">Generated Control Plane credentials</h5>
                     <p class="od-item-meta mb-0" id="runtimeGeneratedCredentialNodeName">Runtime node</p>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>
             </div>
-            <div class="modal-body">
+            <div class="knowl-dialog-body">
                 <div class="knowl-message-box knowl-message-warning mb-3">
                     <i class="bi bi-exclamation-triangle"></i>
                     <span>Copy these credentials now. The secret is only shown once.</span>
                 </div>
                 <div class="d-flex justify-content-between align-items-center">
-                    <label class="form-label">JSON</label>
-                    <button type="button" class="btn btn-secondary btn-sm" data-runtime-copy="#runtimeGeneratedJson">Copy JSON</button>
+                    <label class="z-form-label">JSON</label>
+                    <button type="button" class="z-button z-button-secondary z-button-sm" data-runtime-copy="#runtimeGeneratedJson">Copy JSON</button>
                 </div>
-                <textarea id="runtimeGeneratedJson" class="form-control font-monospace" rows="10" readonly></textarea>
+                <textarea id="runtimeGeneratedJson" class="z-form-input font-monospace" rows="10" readonly></textarea>
                 <div class="d-flex justify-content-between align-items-center mt-3">
-                    <label class="form-label">Base64</label>
-                    <button type="button" class="btn btn-secondary btn-sm" data-runtime-copy="#runtimeGeneratedBase64">Copy Base64</button>
+                    <label class="z-form-label">Base64</label>
+                    <button type="button" class="z-button z-button-secondary z-button-sm" data-runtime-copy="#runtimeGeneratedBase64">Copy Base64</button>
                 </div>
-                <textarea id="runtimeGeneratedBase64" class="form-control font-monospace" rows="4" readonly></textarea>
+                <textarea id="runtimeGeneratedBase64" class="z-form-input font-monospace" rows="4" readonly></textarea>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Done</button>
+            <div class="knowl-dialog-actions">
+                <button type="button" class="z-button z-button-primary" data-z-dialog-close>Done</button>
             </div>
-        </div>
-    </div>
-</div>
+
+</knowl-dialog>
 
 @functions {
     private static string CredentialReadiness(RuntimeNode node)
@@ -478,13 +447,13 @@ else
 <script>
 (() => {
     const modalElement = document.getElementById('runtimeWizardModal');
-    if (!modalElement || !window.bootstrap?.Modal) return;
+    if (!modalElement || typeof modalElement.open !== 'function') return;
 
-    const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
-    const importModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('runtimeImportCredentialsModal'));
-    const generatedModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('runtimeGeneratedCredentialsModal'));
+    const modal = modalElement;
+    const importModal = document.getElementById('runtimeImportCredentialsModal');
+    const generatedModal = document.getElementById('runtimeGeneratedCredentialsModal');
     const detailsModalElement = document.getElementById('runtimeDetailsModal');
-    const detailsModal = detailsModalElement ? bootstrap.Modal.getOrCreateInstance(detailsModalElement) : null;
+    const detailsModal = detailsModalElement;
     const baseSteps = {
         Push: ['basic', 'policy', 'runtimeCredentials'],
         Pull: ['basic', 'policy', 'controlPlaneCredentials'],
@@ -502,18 +471,8 @@ else
     const nextButton = document.getElementById('runtimeWizardNext');
 
     const showToast = (message, type = 'info') => {
-        const toast = document.createElement('div');
-        toast.className = `knowl-toast knowl-toast-${type}`;
-        toast.setAttribute('role', 'status');
-        toast.setAttribute('data-message-toast', '');
-        toast.innerHTML = `
-            <span class="knowl-toast-icon" aria-hidden="true"><i class="bi bi-info-circle"></i></span>
-            <div><div class="knowl-toast-title">${type === 'error' ? 'Review' : 'Message'}</div><div class="knowl-toast-body"></div></div>
-            <button class="knowl-toast-close" type="button" aria-label="Close message"><i class="bi bi-x-lg"></i></button>`;
-        toast.querySelector('.knowl-toast-body').textContent = message;
-        document.body.appendChild(toast);
-        toast.querySelector('button')?.addEventListener('click', () => toast.remove());
-        window.setTimeout(() => toast.remove(), type === 'error' ? 7200 : 4200);
+        const notify = type === 'error' ? window.Zoorce?.danger : type === 'success' ? window.Zoorce?.success : window.Zoorce?.info;
+        notify?.('Runtime node', message);
     };
 
     const value = key => current?.[key] ?? '';
@@ -637,8 +596,8 @@ else
             input.checked = input.value === (value('distributionMode') || 'Pull');
         });
 
-        document.getElementById('runtimeCredentialStatus').textContent = value('outboundCredentialStatus') || 'Missing';
-        document.getElementById('runtimeInboundCredentialStatus').textContent = value('inboundCredentialStatus') || 'Missing';
+        document.querySelector('#runtimeCredentialStatus .z-badge').textContent = value('outboundCredentialStatus') || 'Missing';
+        document.querySelector('#runtimeInboundCredentialStatus .z-badge').textContent = value('inboundCredentialStatus') || 'Missing';
         document.getElementById('runtimeEndpointSummary').textContent = value('endpointBaseUri') || '-';
         document.getElementById('runtimeOutboundClientId').textContent = value('outboundClientId') || '-';
         document.getElementById('runtimeOutboundKeyId').textContent = value('outboundKeyId') || '-';
@@ -780,8 +739,8 @@ else
         document.getElementById('runtimeWizardSubtitle').textContent = current.id ? `${current.code || '-'} - ${current.environmentName || 'No environment'}` : 'Create the node, choose policy, exchange credentials, then verify.';
         document.getElementById('runtimeCredentialsJson').value = '';
         setStep('basic');
-        detailsModal?.hide();
-        modal.show();
+        detailsModal?.close();
+        modal.open();
     };
 
     const openWizard = trigger => openWizardFromNode(readNodeFromCard(trigger));
@@ -813,7 +772,7 @@ else
         setDetailsText('runtimeDetailsCreated', node.registeredAt || '-');
         setDetailsText('runtimeDetailsUpdated', node.updatedAt || '-');
         setDetailsText('runtimeDetailsDescription', node.description || 'No description.');
-        detailsModal.show();
+        detailsModal.open();
     };
 
     document.querySelectorAll('.js-open-runtime-wizard').forEach(button => {
@@ -852,7 +811,7 @@ else
             return;
         }
 
-        modal.hide();
+        modal.close();
         if (createdDuringSession) {
             window.location.reload();
         }
@@ -901,7 +860,7 @@ else
         }
 
         document.getElementById('runtimeCredentialsJson').value = '';
-        importModal.show();
+        importModal.open();
     });
 
     document.getElementById('runtimeImportCredentialForm').addEventListener('submit', async event => {
@@ -910,7 +869,7 @@ else
         try {
             const payload = await postForm(event.currentTarget);
             applyPayloadNode(payload);
-            importModal.hide();
+            importModal.close();
             showToast(payload.message || 'Runtime credentials imported.');
         } catch (error) {
             showToast(error.message || 'Credential import failed.', 'error');
@@ -924,7 +883,7 @@ else
             document.getElementById('runtimeGeneratedJson').value = payload.credentialsJson || '';
             document.getElementById('runtimeGeneratedBase64').value = payload.credentialsBase64 || '';
             document.getElementById('runtimeGeneratedCredentialNodeName').textContent = value('name') || 'Runtime node';
-            generatedModal.show();
+            generatedModal.open();
             showToast(payload.message || 'Control Plane credentials generated.');
         } catch (error) {
             showToast(error.message || 'Credential generation failed.', 'error');
@@ -950,7 +909,7 @@ else
             showToast('Copied.');
         });
     });
-    modalElement.addEventListener('hidden.bs.modal', () => {
+    modalElement.addEventListener('zoorce:dialog:close', () => {
         if (createdDuringSession) {
             window.location.reload();
         }

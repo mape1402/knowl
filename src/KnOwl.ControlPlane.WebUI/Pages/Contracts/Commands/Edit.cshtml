@@ -5,38 +5,31 @@
 }
 
 <section class="dashboard-section">
-    <div class="platform-card event-editor">
-        <div class="platform-card-header">
-            <span>Edit command</span>
-            <a class="btn btn-secondary btn-sm" asp-page="/Contracts/Commands/Index">
-                <i class="bi bi-arrow-left"></i> Back to list
-            </a>
-        </div>
+    <knowl-card class="event-editor">
+        <h1 class="z-visually-hidden">Edit command</h1>
 
         <form method="post">
-            <div asp-validation-summary="ModelOnly" class="knowl-message-box knowl-message-danger"></div>
-            <input asp-for="Id" type="hidden" />
+            <div asp-validation-summary="All" class="z-message z-message-danger"></div>
+            <knowl-field asp-for="Id" kind="Hidden" />
 
             <div class="row g-3 mb-3">
                 <div class="col-12">
-                    <label asp-for="Input.Name" class="form-label"></label>
-                    <input asp-for="Input.Name" type="text" class="form-control" />
-                    <span asp-validation-for="Input.Name" class="text-danger"></span>
+                    <knowl-field asp-for="Input.Name" />
+
                 </div>
                 <div class="col-12">
-                    <label asp-for="Input.Description" class="form-label"></label>
-                    <textarea asp-for="Input.Description" class="form-control" rows="2"></textarea>
-                    <span asp-validation-for="Input.Description" class="text-danger"></span>
+                    <knowl-field asp-for="Input.Description" kind="TextArea" rows="2" />
+
                 </div>
             </div>
 
             <div class="event-editor-actions mt-3">
-                <button type="submit" class="btn btn-primary">
+                <button type="submit" class="z-button z-button-primary">
                     <i class="bi bi-save"></i> Save changes
                 </button>
             </div>
         </form>
-    </div>
+    </knowl-card>
 </section>
 
 @section Scripts {

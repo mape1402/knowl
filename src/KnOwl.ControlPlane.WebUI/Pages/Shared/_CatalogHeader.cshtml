@@ -1,0 +1,12 @@
+@model KnOwl.ControlPlane.WebUI.Presentation.KnOwlCatalogHeaderOptions
+<h1 class="z-visually-hidden">@Model.Title</h1>
+@if (Model.OpensDesigner)
+{
+    <knowl-create-action id="knowl-catalog-create" label="@Model.ActionText"
+        data-buttermorph-url="@Url.Content("~" + Model.ActionUrl)" data-buttermorph-title="@Model.DesignerTitle"
+        data-buttermorph-redirect-url="@Model.DesignerRedirectUrl" data-buttermorph-event-create="@(Model.CreatesEvent ? "true" : null)"></knowl-create-action>
+}
+else
+{
+    <knowl-create-action id="knowl-catalog-create" label="@Model.ActionText" url="@Model.ActionUrl"></knowl-create-action>
+}

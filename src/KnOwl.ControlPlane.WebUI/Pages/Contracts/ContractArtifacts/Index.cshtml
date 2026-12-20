@@ -5,25 +5,11 @@
     var jsonOptions = new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase };
     var artifactDetails = System.Text.Json.JsonSerializer.Serialize(Model.SelectedArtifactDetails, jsonOptions);
 
-    string StatusClass(string kind) => kind switch
-    {
-        "Event" => "od-status od-status-active",
-        "Command" => "od-status od-status-queued",
-        _ => "od-status"
-    };
-
-    string SourceStatusClass(string status) => status switch
-    {
-        "Deployed" => "od-status od-status-completed",
-        "Approved" => "od-status od-status-active",
-        _ => "od-status od-status-queued"
-    };
-
     string ShortHash(string value)
         => string.IsNullOrWhiteSpace(value) ? "-" : value[..Math.Min(12, value.Length)];
 }
 
-<div class="od-page-head">
+<div class="knowl-catalog-header knowl-page-heading">
     <div>
         @if (Model.SelectedGroup is null)
         {
@@ -38,52 +24,32 @@
     </div>
     @if (Model.SelectedGroup is not null)
     {
-        <a class="btn btn-secondary btn-sm" asp-page="/Contracts/ContractArtifacts/Index">Back</a>
+
     }
 </div>
 
-<form method="get" class="od-search-bar">
-    @if (Model.SelectedGroup is not null)
-    {
-        <input type="hidden" name="groupKey" value="@Model.GroupKey" />
-    }
-    <label class="od-search-field" for="artifacts-search">
-        <span>@(Model.SelectedGroup is null ? "Search artifact groups" : "Search artifacts")</span>
-        <input id="artifacts-search" name="search" value="@Model.Search" class="form-control" placeholder="Contract, contractKey, version, status, hash" />
-    </label>
-    <button type="submit" class="btn btn-secondary"><i class="bi bi-search"></i> Search</button>
-    @if (!string.IsNullOrWhiteSpace(Model.Search))
-    {
-        if (Model.SelectedGroup is null)
-        {
-            <a class="btn btn-secondary" asp-page="/Contracts/ContractArtifacts/Index">Clear</a>
-            <span class="od-search-count">@Model.Groups.Count of @Model.TotalGroups</span>
-        }
-        else
-        {
-            <a class="btn btn-secondary" asp-page="/Contracts/ContractArtifacts/Index" asp-route-groupKey="@Model.GroupKey">Clear</a>
-        }
-    }
-</form>
+@await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("artifacts-search", Model.SelectedGroup is null ? "Search artifact groups" : "Search artifacts", Model.Search, "Contract, contractKey, version, status, hash", Url.Page("/Contracts/ContractArtifacts/Index", new { groupKey = Model.SelectedGroup is null ? null : Model.GroupKey })!, Model.Groups.Count, Model.TotalGroups, Model.SelectedGroup is null ? null : new Dictionary<string, string> { ["groupKey"] = Model.GroupKey ?? string.Empty }, ShowCount: Model.SelectedGroup is null))
 
 @if (Model.SelectedGroup is null)
 {
     <section class="od-list-shell">
         @if (!Model.Groups.Any())
         {
-            <p class="od-empty">@(string.IsNullOrWhiteSpace(Model.Search) ? "No released artifacts found." : "No artifact groups match the current search.")</p>
+            <knowl-catalog id="contractartifacts-index-1" label="artifact groups" icon="box-seam" columns="Name,Key,Contract,Versions,Latest" class="od-grid od-artifact-group-grid">
+@await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "empty-contractartifacts-index-" + Guid.NewGuid().ToString("N"), Title = string.IsNullOrWhiteSpace(Model.Search) ? "No released artifacts found." : "No artifact groups match the current search." })
+</knowl-catalog>
         }
         else
         {
-            <div class="od-grid od-artifact-group-grid">
+            <knowl-catalog id="contractartifacts-index-1" label="artifact groups" icon="box-seam" columns="Name,Key,Contract,Versions,Latest" class="od-grid od-artifact-group-grid">
                 @foreach (var group in Model.Groups)
                 {
-                    <a class="od-item-card od-orch-card od-artifact-summary-card text-decoration-none"
+                    <a data-catalog-id="@group.Key" data-catalog-name="@group.Name" data-catalog-key="@group.Key" data-catalog-contract="@group.ContractKind" data-catalog-versions="@group.VersionCount" data-catalog-latest="@group.LatestVersion" class="od-orch-card od-artifact-summary-card text-decoration-none knowl-linked-card"
                        asp-page="/Contracts/ContractArtifacts/Index"
-                       asp-route-groupKey="@group.Key">
+                       asp-route-groupKey="@group.Key"><knowl-card>
                         <div class="od-item-top">
                             <h2 class="od-item-title">@group.Name</h2>
-                            <span class="@StatusClass(group.ContractKind)">@group.ContractKind</span>
+                            @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = group.ContractKind.ToString(), Tone = group.ContractKind == "Event" ? "success" : "info" })
                         </div>
                         <p class="od-item-description">@(string.IsNullOrWhiteSpace(group.Description) ? "No description." : group.Description)</p>
                         <div class="od-card-footer">
@@ -93,9 +59,9 @@
                                 <span>Latest @group.LatestVersion</span>
                             }
                         </div>
-                    </a>
+                    </knowl-card></a>
                 }
-            </div>
+            </knowl-catalog>
         }
     </section>
 }
@@ -104,19 +70,21 @@ else
     <section class="od-list-shell">
         @if (!Model.SelectedArtifacts.Any())
         {
-            <p class="od-empty">@(string.IsNullOrWhiteSpace(Model.Search) ? $"No artifacts found for {Model.SelectedGroup.Name}." : "No artifacts match the current search.")</p>
+            <knowl-catalog id="contractartifacts-index-2" label="artifacts" icon="box-seam" columns="Version,Status,Created,Hash" class="od-grid od-artifact-grid">
+@await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "empty-contractartifacts-index-" + Guid.NewGuid().ToString("N"), Title = string.IsNullOrWhiteSpace(Model.Search) ? $"No artifacts found for {Model.SelectedGroup.Name}." : "No artifacts match the current search." })
+</knowl-catalog>
         }
         else
         {
-            <div class="od-grid od-artifact-grid">
+            <knowl-catalog id="contractartifacts-index-2" label="artifacts" icon="box-seam" columns="Version,Status,Created,Hash" class="od-grid od-artifact-grid">
                 @foreach (var artifact in Model.SelectedArtifacts)
                 {
-                    <button type="button"
-                            class="od-item-card od-artifact-card-button od-artifact-summary-card js-open-artifact-detail"
-                            data-artifact-key="@artifact.Key">
+                    <knowl-card
+                            data-catalog-id="@artifact.Key" data-catalog-version="@artifact.VersionNumber" data-catalog-status="@artifact.SourceStatus" data-catalog-created="@artifact.CreatedAtUtc.ToString("u")" data-catalog-hash="@(artifact.Artifacts.FirstOrDefault()?.ContentHash ?? string.Empty)" class="od-artifact-card-button od-artifact-summary-card js-open-artifact-detail"
+                            data-artifact-key="@artifact.Key" interactive="true">
                         <div class="od-item-top">
                             <h2 class="od-item-title">@artifact.VersionNumber</h2>
-                            <span class="@SourceStatusClass(artifact.SourceStatus)">@artifact.SourceStatus</span>
+                            @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = artifact.SourceStatus.ToString(), Tone = artifact.SourceStatus is "Deployed" or "Approved" ? "success" : "info" })
                         </div>
                         <p class="od-item-description">@artifact.SchemaSummary</p>
                         <div class="od-card-footer">
@@ -127,32 +95,29 @@ else
                                 <span>Hash @ShortHash(hash)</span>
                             }
                         </div>
-                    </button>
+                    </knowl-card>
                 }
-            </div>
+            </knowl-catalog>
         }
     </section>
 }
 
-<div class="modal fade" id="artifactDetailModal" tabindex="-1" aria-labelledby="artifactDetailModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
+<knowl-dialog id="artifactDetailModal" title="Artifact details" size="wide">
+            <div class="knowl-dialog-header">
                 <div>
-                    <h5 class="modal-title" id="artifactDetailModalLabel">Artifact details</h5>
+                    <h5 class="knowl-dialog-title" id="artifactDetailModalLabel">Artifact details</h5>
                     <p class="od-item-meta mb-0" id="artifactDetailSubtitle"></p>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>
             </div>
-            <div class="modal-body">
+            <div class="knowl-dialog-body">
                 <div id="artifactDetailContent"></div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            <div class="knowl-dialog-actions">
+                <button type="button" class="z-button z-button-secondary" data-z-dialog-close>Close</button>
             </div>
-        </div>
-    </div>
-</div>
+
+</knowl-dialog>
 
 @section Scripts {
 <script>
@@ -161,11 +126,11 @@ else
     const content = document.getElementById('artifactDetailContent');
     const title = document.getElementById('artifactDetailModalLabel');
     const subtitle = document.getElementById('artifactDetailSubtitle');
-    if (!modalElement || !content || !window.bootstrap?.Modal) return;
+    if (!modalElement || !content || typeof modalElement.open !== 'function') return;
 
     const artifacts = @Html.Raw(artifactDetails);
     const artifactByKey = new Map(artifacts.map(item => [item.key.toLowerCase(), item]));
-    const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+    const modal = modalElement;
 
     const escapeHtml = value => (value ?? '').toString()
         .replace(/&/g, '&amp;')
@@ -175,7 +140,7 @@ else
         .replace(/'/g, '&#39;');
 
     document.querySelectorAll('.js-open-artifact-detail').forEach(card => {
-        card.addEventListener('click', () => {
+        card.addEventListener('zoorce:card:activate', () => {
             const artifact = artifactByKey.get((card.dataset.artifactKey || '').toLowerCase());
             if (!artifact) return;
 
@@ -188,7 +153,7 @@ else
                         </div>
                         <div class="od-artifact-schema-action">
                             <span class="od-item-meta">Hash ${escapeHtml((part.contentHash || '').slice(0, 12) || '-')}</span>
-                            <button type="button" class="btn btn-outline-secondary btn-sm js-view-artifact-schema" data-viewer-url="${escapeHtml(part.viewerUrl || '')}" data-viewer-title="${escapeHtml(part.label || 'Schema')} schema">View</button>
+                            <button type="button" class="z-button z-button-secondary z-button-sm js-view-artifact-schema" data-viewer-url="${escapeHtml(part.viewerUrl || '')}" data-viewer-title="${escapeHtml(part.label || 'Schema')} schema">View</button>
                         </div>
                     </div>
                 </section>`).join('');
@@ -211,14 +176,14 @@ else
                 button.addEventListener('click', () => {
                     const url = button.getAttribute('data-viewer-url');
                     if (!url) return;
-                    window.ButterMorphHost?.openFrame(url, {
+                    window.KnOwlDesignerHost?.openFrame(url, {
                         title: button.getAttribute('data-viewer-title') || 'Schema',
                         width: 1280,
                         height: 840
                     });
                 });
             });
-            modal.show();
+            modal.open();
         });
     });
 })();

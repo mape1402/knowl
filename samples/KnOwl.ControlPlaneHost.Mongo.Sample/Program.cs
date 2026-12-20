@@ -1,9 +1,11 @@
+using KnOwl.TestHosting;
 using KnOwl.ControlPlane.Bootstrap;
 using KnOwl.ControlPlaneHost.Mongo.Sample.Design;
 using KnOwl.ControlPlaneHost.Mongo.Sample.Documentation;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.AddKnOwlTestHosting("KnOwlDb", true);
 var connectionString = builder.Configuration.GetConnectionString("KnOwlDb");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
@@ -18,25 +20,14 @@ if (string.IsNullOrWhiteSpace(databaseName))
 
 builder.Services.AddKnOwlControlPlane(builder.Configuration, options =>
 {
-    options.Theme.Title = "Sample KnOwl";
+    options.Theme.Title = "KnOwl";
     options.Theme.Mode = KnOwl.ControlPlane.WebUI.KnOwlThemeMode.Dark;
     options.Theme.IconImageUrl = "/_content/KnOwl.ControlPlane.WebUI/img/knowl-icon.png";
-    options.Theme.Light.PrimaryColor = "#2563eb";
-    options.Theme.Light.PrimaryHoverColor = "#1d4ed8";
-    options.Theme.Light.SidebarBackgroundColor = "#0f2f5f";
-    options.Theme.Light.SidebarBrandBackgroundColor = "#0b2347";
-    options.Theme.Light.SidebarTextColor = "#ffffff";
-    options.Theme.Light.SidebarMutedTextColor = "#bfdbfe";
-    options.Theme.Dark.PrimaryColor = "#60a5fa";
-    options.Theme.Dark.PrimaryHoverColor = "#93c5fd";
-    options.Theme.Dark.SidebarBackgroundColor = "#0f172a";
-    options.Theme.Dark.SidebarBrandBackgroundColor = "#0b1220";
-    options.Theme.Dark.SidebarTextColor = "#f8fafc";
-    options.Theme.Dark.SidebarMutedTextColor = "#bfdbfe";
     options.ConfigureStorage = db => db.UseMongoDB(connectionString, databaseName);
 });
 
 var app = builder.Build();
+app.UseKnOwlTestHosting();
 
 await SampleDesignSeeder.Initialize(app);
 await SampleDocumentationSeeder.Initialize(app);

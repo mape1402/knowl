@@ -13,25 +13,56 @@ using global::ButterMorph.Web.Razor;
 public sealed class KnOwlPayloadSchemaViewerHost(
     IEventInteractionService events,
     ICommandInteractionService commands,
-    IContractArtifactRepository artifacts) : IButterMorphPayloadSchemaViewerHost
+    IContractArtifactRepository artifacts,
+    IContractReviewService? reviews = null,
+    ISchemaTypeInteractionService? schemaTypes = null,
+    IContractFieldMetadataInteractionService? metadataFields = null) : IButterMorphPayloadSchemaViewerHost
 {
     /// <inheritdoc />
     public async Task<ButterMorphPayloadSchemaViewerLoadResult> Load(ButterMorphPayloadSchemaViewerLoadRequest request)
     {
         var contextKey = request.ContextKey ?? string.Empty;
+        if (TryReadCatalogContext(contextKey, "type-version:view:", out var typeId, out var typeVersionId) && schemaTypes is not null)
+        {
+            var type = await schemaTypes.GetById(typeId, includeVersions: true);
+            var version = type?.Versions.FirstOrDefault(x => x.Id == typeVersionId);
+            if (type is null || version is null) return CreateResult(null, "Data type version was not found.");
+            return KnOwlCatalogSchemaViewer.ForType(KnOwlButterMorphDefinitionMapper.ToDefinition(type, version));
+        }
+        if (TryReadCatalogContext(contextKey, "field-version:view:", out var fieldId, out var fieldVersionId) && metadataFields is not null)
+        {
+            var field = await metadataFields.GetById(fieldId, includeVersions: true);
+            var version = field?.Versions.FirstOrDefault(x => x.Id == fieldVersionId);
+            if (field is null || version is null) return CreateResult(null, "Custom field version was not found.");
+            return KnOwlCatalogSchemaViewer.ForField(KnOwlButterMorphDefinitionMapper.ToDefinition(field, version));
+        }
+        if (contextKey.StartsWith("review:view:", StringComparison.OrdinalIgnoreCase))
+        {
+            var parts = contextKey["review:view:".Length..].Split(':', 2);
+            if (parts.Length != 2 || !Guid.TryParse(parts[1], out var reviewId) || reviews is null)
+                return CreateResult(null, "Review context was not recognized.");
+            var review = await reviews.Get(reviewId);
+            if (review is null) return CreateResult(null, "Review snapshot was not found.");
+            if (review.Kind == ContractArtifactType.Event) return CreateResult(review.PayloadSchemaJson, "Review payload was not found.", review.VersionNumber);
+            var payload = CommandArtifactPayloadDocument.Read(review.PayloadSchemaJson);
+            return CreateResult(parts[0] == "reply" ? payload.ReplyPayloadSchemaJson : payload.RequestPayloadSchemaJson, "This Command has no reply schema.", review.VersionNumber);
+        }
         if (KnOwlButterMorphContext.TryReadGuid(contextKey, "event-version:view:", out var eventVersionId))
         {
-            return CreateResult((await events.GetVersionById(eventVersionId))?.PayloadSchemaJson, "Event schema was not found.");
+            var version = await events.GetVersionById(eventVersionId);
+            return CreateResult(version?.PayloadSchemaJson, "Event schema was not found.", version?.VersionNumber);
         }
 
         if (KnOwlButterMorphContext.TryReadGuid(contextKey, "command-version-request:view:", out var commandRequestVersionId))
         {
-            return CreateResult((await commands.GetVersionById(commandRequestVersionId))?.PayloadSchemaJson, "Command request schema was not found.");
+            var version = await commands.GetVersionById(commandRequestVersionId);
+            return CreateResult(version?.PayloadSchemaJson, "Command request schema was not found.", version?.VersionNumber);
         }
 
         if (KnOwlButterMorphContext.TryReadGuid(contextKey, "command-version-reply:view:", out var commandReplyVersionId))
         {
-            return CreateResult((await commands.GetVersionById(commandReplyVersionId))?.ReplyPayloadSchemaJson, "Command reply schema was not found.");
+            var version = await commands.GetVersionById(commandReplyVersionId);
+            return CreateResult(version?.ReplyPayloadSchemaJson, "Command reply schema was not found.", version?.VersionNumber);
         }
 
         if (TryReadArtifactContext(contextKey, out var artifactPart, out var artifactId))
@@ -59,16 +90,16 @@ public sealed class KnOwlPayloadSchemaViewerHost(
             var payload = CommandArtifactPayloadDocument.Read(artifact.PayloadSchemaJson);
             if (string.Equals(artifactPart, "reply", StringComparison.OrdinalIgnoreCase))
             {
-                return CreateResult(payload.ReplyPayloadSchemaJson, "Command reply schema was not found.");
+                return CreateResult(payload.ReplyPayloadSchemaJson, "Command reply schema was not found.", artifact.VersionNumber);
             }
 
-            return CreateResult(payload.RequestPayloadSchemaJson, "Command request schema was not found.");
+            return CreateResult(payload.RequestPayloadSchemaJson, "Command request schema was not found.", artifact.VersionNumber);
         }
 
-        return CreateResult(artifact.PayloadSchemaJson, "Artifact schema was not found.");
+        return CreateResult(artifact.PayloadSchemaJson, "Artifact schema was not found.", artifact.VersionNumber);
     }
 
-    private static ButterMorphPayloadSchemaViewerLoadResult CreateResult(string? payloadSchemaJson, string missingMessage)
+    private static ButterMorphPayloadSchemaViewerLoadResult CreateResult(string? payloadSchemaJson, string missingMessage, string? versionNumber = null)
     {
         if (string.IsNullOrWhiteSpace(payloadSchemaJson))
         {
@@ -79,9 +110,11 @@ public sealed class KnOwlPayloadSchemaViewerHost(
             };
         }
 
+        var definition = ReadDefinition(payloadSchemaJson);
+        if (definition is not null) definition.Version = string.IsNullOrWhiteSpace(versionNumber) ? "Draft" : versionNumber;
         return new ButterMorphPayloadSchemaViewerLoadResult
         {
-            Definition = ReadDefinition(payloadSchemaJson),
+            Definition = definition,
             JsonSchema = payloadSchemaJson,
             Message = string.Empty
         };
@@ -110,5 +143,13 @@ public sealed class KnOwlPayloadSchemaViewerHost(
 
         part = parts[0];
         return true;
+    }
+
+    private static bool TryReadCatalogContext(string contextKey, string prefix, out Guid definitionId, out Guid versionId)
+    {
+        definitionId = versionId = Guid.Empty;
+        if (!contextKey.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return false;
+        var parts = contextKey[prefix.Length..].Split(':');
+        return parts.Length == 2 && Guid.TryParse(parts[0], out definitionId) && Guid.TryParse(parts[1], out versionId);
     }
 }

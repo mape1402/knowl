@@ -6,50 +6,38 @@
     var showToc = toc.Count >= 2;
 }
 
-<div class="od-page-head">
+<div class="knowl-catalog-header knowl-page-heading">
     <div>
         <h1 class="od-page-title">@Model.PageTitle</h1>
         <p class="od-page-subtitle">@Model.SpaceKey / @Model.TopicKey / @Model.PageKey</p>
     </div>
-    <div class="event-list-actions">
+    <div class="event-list-actions documentation-reader-actions">
         @if (Model.Rendered is not null)
         {
-            <button class="btn btn-secondary btn-sm" type="button" data-documentation-focus-toggle aria-pressed="false" title="Use the full page reading view">
+            <button class="z-button z-button-secondary z-button-sm" type="button" data-documentation-focus-toggle aria-pressed="false" title="Use the full page reading view">
                 <i class="bi bi-arrows-fullscreen"></i>
                 <span>Focus</span>
             </button>
-            <a class="btn btn-secondary btn-sm" href="@Url.Page("/Documentation/Source", new { spaceId = Model.SpaceId, topicId = Model.TopicId, pageId = Model.PageId, versionId = Model.VersionId })">MD</a>
-            <a class="btn btn-secondary btn-sm" href="@Url.Page("/Documentation/Package", new { spaceId = Model.SpaceId, topicId = Model.TopicId, pageId = Model.PageId, versionId = Model.VersionId })">ZIP</a>
-            <button class="btn btn-secondary btn-sm" type="button" data-history-back data-fallback-url="@Url.Page("/Documentation/Page", new { spaceId = Model.SpaceId, topicId = Model.TopicId, pageId = Model.PageId })">
-                <i class="bi bi-arrow-left"></i> Back
-            </button>
-        }
-        else
-        {
-            <button class="btn btn-secondary btn-sm" type="button" data-history-back data-fallback-url="@Url.Page("/Documentation/Index")">
-                <i class="bi bi-arrow-left"></i> Back
-            </button>
+            <a class="z-button z-button-secondary z-button-sm" href="@Url.Page("/Documentation/Source", new { spaceId = Model.SpaceId, topicId = Model.TopicId, pageId = Model.PageId, versionId = Model.VersionId })">MD</a>
+            <a class="z-button z-button-secondary z-button-sm" href="@Url.Page("/Documentation/Package", new { spaceId = Model.SpaceId, topicId = Model.TopicId, pageId = Model.PageId, versionId = Model.VersionId })">ZIP</a>
         }
     </div>
 </div>
 
-<section class="od-panel documentation-render-panel">
+<knowl-card class="od-panel documentation-render-panel">
     @if (Model.Rendered is null)
     {
-        <div class="events-empty-state">
-            <i class="bi bi-file-earmark-x"></i>
-            <h3>Documentation not found</h3>
-            <p>No published version is available for this page.</p>
-        </div>
+        @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions
+        { Id = "documentation-reader-empty", Title = "Documentation not found", Description = "No published version is available for this page." })
     }
     else
     {
         <div class="documentation-focus-controls" aria-label="Reading controls">
-            <button class="theme-toggle-btn documentation-focus-theme" type="button" data-theme-toggle aria-label="Switch color mode" title="Switch color mode">
+            <button class="z-button z-button-secondary z-button-sm documentation-focus-theme" type="button" data-theme-toggle aria-label="Switch color mode" title="Switch color mode">
                 <i class="bi bi-moon-stars"></i>
                 <span>Dark</span>
             </button>
-            <button class="documentation-focus-exit" type="button" data-documentation-focus-exit title="Exit full page reading view">
+            <button class="z-button z-button-secondary z-button-sm documentation-focus-exit" type="button" data-documentation-focus-exit title="Exit full page reading view">
                 <i class="bi bi-fullscreen-exit"></i>
                 <span>Exit</span>
             </button>
@@ -58,19 +46,24 @@
             <label class="documentation-search-label" for="documentation-render-search">Search</label>
             <div class="documentation-search-controls">
                 <div class="documentation-search-input-wrap">
-                    <i class="bi bi-search" aria-hidden="true"></i>
-                    <input id="documentation-render-search" class="documentation-search-input" type="search" autocomplete="off" placeholder="Search this page" data-documentation-search-input />
+                    <div data-documentation-search-input>
+                        @await Component.InvokeAsync("ZoorceTextInput", new Zoorce.Web.UI.Forms.ZoorceTextInputOptions
+                        {
+                            Id = "documentation-render-search", Placeholder = "Search this page", Autocomplete = "off",
+                            Metadata = new Dictionary<string, string?> { ["inputType"] = "search" }
+                        })
+                    </div>
                 </div>
                 <span class="documentation-search-count" data-documentation-search-count aria-live="polite"></span>
-                <button class="documentation-search-button" type="button" data-documentation-search-prev disabled aria-label="Previous match">
+                <button class="z-button z-button-secondary z-button-sm documentation-search-button" type="button" data-documentation-search-prev disabled aria-label="Previous match">
                     <i class="bi bi-chevron-up"></i>
                     <span>Prev</span>
                 </button>
-                <button class="documentation-search-button" type="button" data-documentation-search-next disabled aria-label="Next match">
+                <button class="z-button z-button-secondary z-button-sm documentation-search-button" type="button" data-documentation-search-next disabled aria-label="Next match">
                     <i class="bi bi-chevron-down"></i>
                     <span>Next</span>
                 </button>
-                <button class="documentation-search-button" type="button" data-documentation-search-clear disabled aria-label="Clear search">
+                <button class="z-button z-button-secondary z-button-sm documentation-search-button" type="button" data-documentation-search-clear disabled aria-label="Clear search">
                     <i class="bi bi-x-lg"></i>
                     <span>Clear</span>
                 </button>
@@ -94,4 +87,4 @@
             }
         </div>
     }
-</section>
+</knowl-card>

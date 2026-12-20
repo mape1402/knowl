@@ -1,0 +1,104 @@
+@page "{id:guid}"
+@model KnOwl.ControlPlane.WebUI.Pages.Contracts.Reviews.DetailsModel
+@using KnOwl.ControlPlane.Design.Core
+@using KnOwl.Contracts.Artifacts
+@using Zoorce.Web.UI.Foundation.Components
+@using Microsoft.AspNetCore.Html
+@{
+    var review = Model.Review;
+    ViewData["Title"] = $"Review · {review.Name} {Model.VersionLabel}";
+
+    var parts = review.Kind == ContractArtifactType.Command ? CommandArtifactPayloadDocument.Read(review.PayloadSchemaJson) : null;
+    var schemas = new List<(string Part, string Label)> { ("request", review.Kind == ContractArtifactType.Event ? "Event payload" : "Request") };
+    if (parts?.ReplyPayloadSchemaJson is not null) { schemas.Add(("reply", "Reply")); }
+    var decisionTone = review.Decision switch { ContractReviewDecision.Approved => "success", ContractReviewDecision.Rejected => "danger", _ => "warning" };
+    var applicationTone = review.Application switch { ContractReviewApplication.Applied => "success", ContractReviewApplication.Aborted => "danger", _ => "warning" };
+    var canAct = review.Application == ContractReviewApplication.Pending && Model.SourceAvailable;
+}
+<section class="knowl-review-workspace" aria-label="Review details">
+    <h1 class="z-visually-hidden">@ViewData["Title"]</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage)) { <div class="knowl-review-notice">@await Html.PartialAsync("_StatusMessageBox", Model.StatusMessage)</div> }
+    <div class="knowl-review-layout">
+        <section class="knowl-review-schema" aria-label="Submitted schemas">
+            <div class="knowl-review-schema-tabs" role="tablist" aria-label="Submitted payload">
+                @foreach (var schema in schemas)
+                { <button type="button" class="z-button z-button-ghost" role="tab" id="review-tab-@schema.Part" aria-controls="review-schema-@schema.Part" aria-selected="@(schema.Part == "request" ? "true" : "false")" tabindex="@(schema.Part == "request" ? "0" : "-1")" data-review-schema-tab="@schema.Part">@schema.Label</button> }
+                <span><i class="bi bi-lock" aria-hidden="true"></i>Submitted snapshot · read only</span>
+            </div>
+            @foreach (var schema in schemas)
+            {
+                var viewerUrl = Url.Content($"~/buttermorph/payload-schema/viewer?context=review:view:{schema.Part}:{review.Id}&popup=true&embedded=true");
+                <div class="knowl-review-schema-panel" id="review-schema-@schema.Part" role="tabpanel" aria-labelledby="review-tab-@schema.Part" hidden="@(schema.Part != "request")" data-review-schema-panel="@schema.Part">
+                    <p class="knowl-review-schema-loading" role="status">Loading submitted schema…</p>
+                    <iframe title="Submitted @schema.Label schema, read only" data-review-schema-frame data-review-schema-url="@viewerUrl"></iframe>
+                </div>
+            }
+        </section>
+        <aside class="knowl-review-decision" aria-label="Review decision and application">
+            <header class="knowl-review-decision-head"><div><span class="knowl-review-section-label">Current decision</span><h2>Review status</h2></div><span class="z-status z-status-@decisionTone">@review.Decision</span></header>
+            <div class="knowl-review-flow" aria-label="Review progress">
+                <div class="knowl-review-flow-step knowl-review-flow-step-@decisionTone"><span class="knowl-review-flow-icon"><i class="bi bi-person-check" aria-hidden="true"></i></span><div><span>Decision</span><strong>@review.Decision</strong></div></div>
+                <span class="knowl-review-flow-connector" aria-hidden="true"></span>
+                <div class="knowl-review-flow-step knowl-review-flow-step-@applicationTone"><span class="knowl-review-flow-icon"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></span><div><span>Application</span><strong>@review.Application</strong></div></div>
+            </div>
+            <div class="knowl-review-snapshot"><i class="bi bi-lock" aria-hidden="true"></i><div><strong>Submitted snapshot</strong><span>Exact content retained · read only. Submitted version: @(string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft (unnumbered)" : review.VersionNumber).</span></div></div>
+            <dl class="knowl-review-metadata">
+                <div><dt>Version state</dt><dd>@review.SourceStatus → @review.TargetStatus</dd></div>
+                <div><dt>Requested by</dt><dd>@review.RequestedBy</dd></div>
+                <div class="knowl-review-metadata-wide"><dt>Requested (UTC)</dt><dd>@review.RequestedAtUtc.ToString("yyyy-MM-dd HH:mm")</dd></div>
+                @if (review.DecidedAtUtc is { } decided) { <div class="knowl-review-metadata-wide"><dt>Decision by @review.DecidedBy · @decided.ToString("u")</dt><dd>@review.DecisionReason</dd></div> }
+                @if (review.ClosedAtUtc is { } closed) { <div class="knowl-review-metadata-wide"><dt>@review.Application by @review.ClosedBy · @closed.ToString("u")</dt><dd>@review.AbortReason @review.ApplicationNote</dd></div> }
+                @if (review.ResultArtifactId is { } artifactId) { <div class="knowl-review-metadata-wide"><dt>Published artifact</dt><dd><a asp-page="/Contracts/ContractArtifacts/Index" asp-route-groupKey="@($"{review.Kind}:{review.DefinitionId:N}")">Open artifact @artifactId</a></dd></div> }
+            </dl>
+            <details class="knowl-review-context"><summary>Submission details</summary><p>@review.Description</p><p>@review.Comment</p><dl><dt>Review</dt><dd>@review.Id</dd><dt>Provenance</dt><dd>@review.Provenance</dd><dt>Content hash</dt><dd>@review.ContentHash</dd><dt>Fingerprint</dt><dd>@review.Fingerprint</dd></dl></details>
+            @if (canAct)
+            {
+                <div class="knowl-review-actions">
+                    <span class="knowl-review-section-label">Available actions</span>
+                    @if (review.Decision == ContractReviewDecision.Pending)
+                    {
+                        <form method="post" asp-page-handler="Action" data-status-transition-form data-confirm-title="Approve review" data-confirm-message="Record approval for @review.ContractKey @(string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft" : review.VersionNumber)? Application remains a separate action." data-confirm-label="Approve review">
+                            <input type="hidden" name="revision" value="@review.Revision" /><input type="hidden" name="action" value="approve" />
+                            <button class="z-button z-button-primary knowl-review-primary-action" type="submit"><i class="bi bi-check2" aria-hidden="true"></i>Approve review</button>
+                        </form>
+                        <div class="knowl-review-secondary-actions"><button type="button" class="z-button z-button-danger" data-review-dialog="review-reject">Reject</button><button type="button" class="z-button z-button-secondary" data-review-dialog="review-abort">Abort</button></div>
+                    }
+                    else
+                    {
+                        @if (review.Decision == ContractReviewDecision.Approved)
+                        {
+                            <p class="knowl-review-action-note">Approved. Apply the decision to perform @review.Operation.ToString().ToLowerInvariant() and create its lifecycle artifact.</p>
+                            <form method="post" asp-page-handler="Action" data-status-transition-form data-confirm-title="Apply approved review" data-confirm-message="Perform @review.Operation for @review.ContractKey @(string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft" : review.VersionNumber)?" data-confirm-label="Apply @review.Operation">
+                                <input type="hidden" name="revision" value="@review.Revision" /><input type="hidden" name="action" value="apply" />
+                                @if (review.Operation == ContractReviewOperation.Publish && string.IsNullOrWhiteSpace(review.VersionNumber))
+                                {
+                                    <knowl-field asp-for="DeploymentVersion" label="Deployment version" placeholder="1.0.0" maxlength="13" />
+                                }
+                                <button class="z-button z-button-primary knowl-review-primary-action" type="submit">Apply @review.Operation</button>
+                            </form>
+                        }
+                        <button type="button" class="z-button z-button-secondary" data-review-dialog="review-abort">Abort review</button>
+                    }
+                </div>
+            }
+            else { <div class="knowl-review-closed"><i class="bi bi-info-circle" aria-hidden="true"></i><span>@(review.Application == ContractReviewApplication.Pending ? "The source version is unavailable. The retained submission remains readable." : "This attempt is closed. Request the next lifecycle review from its version.")</span></div> }
+        </aside>
+    </div>
+</section>
+@if (canAct)
+{
+    @foreach (var action in (review.Decision == ContractReviewDecision.Pending ? new[] { "reject", "abort" } : new[] { "abort" }))
+    {
+        var label = action == "reject" ? "Reject review" : "Abort review";
+        @await Component.InvokeAsync("ZoorceDialog", new ZoorceDialogOptions
+        {
+            Id = "review-" + action, Title = label, Eyebrow = null, CloseOnBackdrop = false,
+            Body = await Html.PartialAsync("_ReviewReason", (Review: review, Action: action)),
+            Footer = new HtmlString($"<button type=\"button\" class=\"z-button z-button-ghost\" data-z-dialog-close>Cancel</button><button type=\"submit\" form=\"review-{action}-form\" class=\"z-button z-button-danger\">{label}</button>")
+        })
+    }
+}
+@section Scripts {
+    <script src="~/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
+    <script src="~/_content/KnOwl.ControlPlane.WebUI/js/knowl-reviews.js" asp-append-version="true"></script>
+}

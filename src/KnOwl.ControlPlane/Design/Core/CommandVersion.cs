@@ -13,7 +13,7 @@ public class CommandVersion
     public Guid CommandDefinitionId { get; set; }
     public CommandDefinition CommandDefinition { get; set; } = null!;
 
-    [Required]
+    [Required(AllowEmptyStrings = true)]
     [MaxLength(13)]
     public string VersionNumber { get; set; } = string.Empty;
 
@@ -29,6 +29,10 @@ public class CommandVersion
     public string? Comment { get; set; }
 
     public ContractVersionStatus Status { get; set; } = ContractVersionStatus.Draft;
+
+    public long Revision { get; set; }
+
+    public Guid? ActiveReviewId { get; set; }
 
     public DateTime? InReviewAtUtc { get; set; }
 

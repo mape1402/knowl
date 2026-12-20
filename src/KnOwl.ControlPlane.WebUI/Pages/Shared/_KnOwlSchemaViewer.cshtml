@@ -1,0 +1,18 @@
+@model KnOwl.ControlPlane.WebUI.KnOwlSchemaViewerOptions
+<section class="knowl-review-schema" aria-label="Version content">
+    <div class="knowl-review-schema-tabs" role="tablist" aria-label="Schema">
+        @foreach (var schema in Model.Schemas)
+        {
+            var first = schema.Key == Model.Schemas[0].Key;
+            <button type="button" class="z-button z-button-ghost" role="tab" id="version-tab-@schema.Key" aria-controls="version-schema-@schema.Key" aria-selected="@(first ? "true" : "false")" tabindex="@(first ? "0" : "-1")" data-review-schema-tab="@schema.Key">@schema.Label</button>
+        }
+        <span><i class="bi bi-lock" aria-hidden="true"></i>Read only</span>
+    </div>
+    @foreach (var schema in Model.Schemas)
+    {
+        <div class="knowl-review-schema-panel" id="version-schema-@schema.Key" role="tabpanel" aria-labelledby="version-tab-@schema.Key" hidden="@(schema.Key != Model.Schemas[0].Key)" data-review-schema-panel="@schema.Key">
+            <p class="knowl-review-schema-loading" role="status">Loading schema…</p>
+            <iframe title="@schema.Label, read only" data-review-schema-frame data-review-schema-url="@Url.Content(schema.Url)"></iframe>
+        </div>
+    }
+</section>

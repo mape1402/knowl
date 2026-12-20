@@ -4,8 +4,9 @@
 // ── Sidebar toggle ────────────────────────────────────────
 (function () {
     const STORAGE_KEY = 'sidebarCollapsed';
-    const shell = document.querySelector('.app-shell');
+    const shell = document.querySelector('.z-app-shell, .app-shell');
     const toggle = document.getElementById('sidebar-toggle');
+    if (!shell || !toggle) return;
 
     // Restore persisted state immediately to avoid flash
     if (localStorage.getItem(STORAGE_KEY) === '1') {
@@ -15,7 +16,7 @@
     toggle?.addEventListener('click', () => {
         shell?.classList.toggle('sidebar-collapsed');
         const isCollapsed = shell?.classList.contains('sidebar-collapsed');
-        localStorage.setItem(STORAGE_KEY, isCollapsed ? '1' : '0');
+        try { localStorage.setItem(STORAGE_KEY, isCollapsed ? '1' : '0'); } catch { /* Browser storage is optional. */ }
     });
 }());
 
@@ -23,7 +24,7 @@
 (function () {
     document.querySelectorAll('[data-open-url]').forEach(card => {
         card.addEventListener('click', event => {
-            if (event.target.closest('a, button, input, textarea, select, label, form, .dropdown, .dropdown-menu')) {
+            if (event.target.closest('a, button, input, textarea, select, label, form, .dropdown, .dropdown-menu, .z-dropdown-menu')) {
                 return;
             }
 
@@ -126,7 +127,7 @@
 
 // ── Documentation focus mode ────────────────────────────
 (function () {
-    const shell = document.querySelector('.app-shell');
+    const shell = document.querySelector('.z-app-shell, .app-shell');
     const panel = document.querySelector('.documentation-render-panel');
     const toggles = Array.from(document.querySelectorAll('[data-documentation-focus-toggle]'));
     const exits = Array.from(document.querySelectorAll('[data-documentation-focus-exit]'));
@@ -264,114 +265,11 @@
         });
     });
 
-    const closeDialog = (overlay, previousFocus, onKeyDown) => {
-        overlay.remove();
-        previousFocus?.focus?.();
-        document.removeEventListener('keydown', onKeyDown);
-    };
-
-    const appendButton = (container, text, className) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = className;
-        button.textContent = text;
-        container.appendChild(button);
-        return button;
-    };
-
-    const showStatusConfirmation = form => {
-        document.querySelectorAll('[data-status-confirmation]').forEach(node => node.remove());
-
-        const previousFocus = document.activeElement;
-        const overlay = document.createElement('div');
-        overlay.className = 'knowl-message-overlay';
-        overlay.setAttribute('data-status-confirmation', '');
-
-        const dialog = document.createElement('div');
-        dialog.className = 'knowl-message-dialog';
-        dialog.setAttribute('role', 'alertdialog');
-        dialog.setAttribute('aria-modal', 'true');
-        dialog.setAttribute('aria-label', form.getAttribute('data-confirm-title') || 'Confirm status change');
-        dialog.tabIndex = -1;
-
-        const closeButton = document.createElement('button');
-        closeButton.type = 'button';
-        closeButton.className = 'knowl-message-close';
-        closeButton.setAttribute('aria-label', 'Cancel status change');
-        closeButton.innerHTML = '<i class="bi bi-x-lg"></i>';
-
-        const body = document.createElement('div');
-        body.className = 'knowl-message-dialog-body';
-
-        const icon = document.createElement('span');
-        icon.className = 'knowl-message-dialog-icon';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.innerHTML = '<i class="bi bi-question-circle"></i>';
-
-        const copy = document.createElement('div');
-        const title = document.createElement('h2');
-        title.textContent = form.getAttribute('data-confirm-title') || 'Confirm status change';
-        const message = document.createElement('p');
-        message.textContent = form.getAttribute('data-confirm-message') || 'Apply this status change?';
-        copy.appendChild(title);
-        copy.appendChild(message);
-
-        body.appendChild(icon);
-        body.appendChild(copy);
-
-        const actions = document.createElement('div');
-        actions.className = 'knowl-message-dialog-actions';
-        const cancel = appendButton(actions, 'Cancel', 'btn btn-outline-secondary btn-sm');
-        const confirmLabel = form.getAttribute('data-confirm-label') || 'Confirm';
-        const isDestructive = /abandon|archive|deprecat/i.test(confirmLabel);
-        const confirm = appendButton(actions, confirmLabel, isDestructive ? 'btn btn-danger btn-sm' : 'btn btn-primary btn-sm');
-
-        dialog.appendChild(closeButton);
-        dialog.appendChild(body);
-        dialog.appendChild(actions);
-        overlay.appendChild(dialog);
-        document.body.appendChild(overlay);
-
-        const dismiss = () => closeDialog(overlay, previousFocus, onKeyDown);
-        const submit = () => {
-            form.dataset.statusConfirmed = 'true';
-            closeDialog(overlay, previousFocus, onKeyDown);
-            form.requestSubmit ? form.requestSubmit() : form.submit();
-        };
-
-        function onKeyDown(event) {
-            if (event.key === 'Escape') {
-                dismiss();
-            }
-        }
-
-        closeButton.addEventListener('click', dismiss);
-        cancel.addEventListener('click', dismiss);
-        confirm.addEventListener('click', submit);
-        overlay.addEventListener('click', event => {
-            if (event.target === overlay) {
-                dismiss();
-            }
-        });
-        document.addEventListener('keydown', onKeyDown);
-        dialog.focus();
-    };
-
-    document.querySelectorAll('[data-status-transition-form]').forEach(form => {
-        form.addEventListener('submit', event => {
-            if (form.dataset.statusConfirmed === 'true') {
-                delete form.dataset.statusConfirmed;
-                return;
-            }
-
-            event.preventDefault();
-            showStatusConfirmation(form);
-        });
-    });
 }());
 
 // ── Theme toggle ──────────────────────────────────────────
 (function () {
+    if (document.documentElement.dataset.knowlShell === 'zoorce') return;
     const STORAGE_KEY = 'knowlThemeMode';
     const root = document.documentElement;
     const toggles = Array.from(new Set([
@@ -948,7 +846,8 @@
         return;
     }
 
-    const input = search.querySelector('[data-documentation-search-input]');
+    const searchField = search.querySelector('[data-documentation-search-input]');
+    const input = searchField?.matches('input') ? searchField : searchField?.querySelector('input');
     const count = search.querySelector('[data-documentation-search-count]');
     const previous = search.querySelector('[data-documentation-search-prev]');
     const next = search.querySelector('[data-documentation-search-next]');

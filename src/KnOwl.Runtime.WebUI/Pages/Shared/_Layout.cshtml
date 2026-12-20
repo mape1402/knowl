@@ -1,163 +1,19 @@
-@inject Microsoft.Extensions.Options.IOptions<KnOwl.Runtime.WebUI.KnOwlRuntimeThemeOptions> ThemeOptions
-@inject Microsoft.Extensions.Options.IOptions<KnOwl.Runtime.WebUI.KnOwlRuntimeHomeOptions> HomeOptions
-@{
-    var theme = ThemeOptions.Value;
-    var appTitle = string.IsNullOrWhiteSpace(theme.Title) ? "KnOwl Runtime" : theme.Title;
-    var pageTitle = ViewData["Title"]?.ToString() ?? "Runtime";
-    var iconCssClass = string.IsNullOrWhiteSpace(theme.IconCssClass) ? "bi bi-hexagon-fill" : theme.IconCssClass;
-    var path = Context.Request.Path;
-    var artifactsActive = path.StartsWithSegments("/Artifacts");
-    var controlPlanesActive = path.StartsWithSegments("/ControlPlanes");
-    var overviewActive = !artifactsActive && !controlPlanesActive;
-    var homePath = string.IsNullOrWhiteSpace(HomeOptions.Value.Path) || !HomeOptions.Value.Path.StartsWith("/")
-        ? "/"
-        : HomeOptions.Value.Path;
-    var principal = User;
-    var isAuthenticated = principal?.Identity?.IsAuthenticated == true;
-    var isWolfAuthEnabled = Context.RequestServices.GetService(typeof(KnOwl.WolfAuth.IKnOwlWolfAuthRegistration)) is not null;
-    var showUserMenu = isWolfAuthEnabled && isAuthenticated;
-    var userDisplayName = string.Empty;
-    var userEmail = string.Empty;
-    var userInitials = string.Empty;
-
-    if (showUserMenu && principal is not null)
-    {
-        userDisplayName = principal.FindFirst("name")?.Value
-            ?? principal.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value
-            ?? principal.Identity?.Name
-            ?? "Signed in";
-        userEmail = principal.FindFirst("preferred_username")?.Value
-            ?? principal.FindFirst("upn")?.Value
-            ?? principal.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value
-            ?? principal.FindFirst("email")?.Value
-            ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(userDisplayName))
-        {
-            userDisplayName = string.IsNullOrWhiteSpace(userEmail) ? "Signed in" : userEmail;
-        }
-
-        var initialsSource = string.IsNullOrWhiteSpace(userDisplayName) || userDisplayName.Contains('@', StringComparison.Ordinal)
-            ? userEmail
-            : userDisplayName;
-        var initials = new List<char>();
-        foreach (var part in initialsSource.Split(new[] { ' ', '.', '_', '-', '@' }, StringSplitOptions.RemoveEmptyEntries))
-        {
-            initials.Add(char.ToUpperInvariant(part[0]));
-            if (initials.Count == 2)
-            {
-                break;
-            }
-        }
-
-        userInitials = initials.Count == 0 ? "U" : new string(initials.ToArray());
-    }
-}
-<!DOCTYPE html>
-<html lang="en" data-bs-theme="@theme.CssMode" data-knowl-theme="@theme.CssMode" style="color-scheme: var(--knowl-color-scheme);">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@pageTitle - @appTitle</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
-    <style>
-        @Html.Raw(theme.ToCssThemeRules())
-    </style>
-    <link rel="stylesheet" href="~/_content/KnOwl.Runtime.WebUI/css/runtime.css" asp-append-version="true" />
-</head>
-<body>
-    <div class="app-shell runtime-app-shell">
-        <nav id="sidebar" class="sidebar">
-            <div class="sidebar-brand">
-                <a class="brand-link" href="@homePath">
-                    <span class="brand-icon">
-                        @if (!string.IsNullOrWhiteSpace(theme.IconImageUrl))
-                        {
-                            <img src="@theme.IconImageUrl" alt="" />
-                        }
-                        else
-                        {
-                            <i class="@iconCssClass"></i>
-                        }
-                    </span>
-                    <span class="brand-name">@appTitle</span>
-                </a>
-            </div>
-
-            <div class="sidebar-nav" role="navigation" aria-label="Runtime navigation">
-                <a class="nav-item-link @(overviewActive ? "active" : null)" href="@homePath">
-                    <i class="bi bi-speedometer2 nav-icon"></i>
-                    <span>Overview</span>
-                </a>
-                <a class="nav-item-link @(artifactsActive ? "active" : null)" asp-page="/Artifacts/Index">
-                    <i class="bi bi-box-seam nav-icon"></i>
-                    <span>Artifacts</span>
-                </a>
-                <a class="nav-item-link @(controlPlanesActive ? "active" : null)" asp-page="/ControlPlanes/Index">
-                    <i class="bi bi-hdd-network nav-icon"></i>
-                    <span>Control Planes</span>
-                </a>
-            </div>
-
-            <div class="sidebar-note">
-                Runtime is read-only for contracts. New artifacts arrive through Distribution.
-            </div>
-        </nav>
-
-        <div class="content-shell">
-            <header class="topbar">
-                <div class="topbar-left">
-                    <button id="sidebar-toggle" class="hamburger-btn" type="button" aria-label="Toggle sidebar">
-                        <i class="bi bi-list"></i>
-                    </button>
-                    <span class="topbar-title">@pageTitle</span>
-                </div>
-                <div class="topbar-actions">
-                    <a class="btn btn-secondary btn-sm" href="/health">Health</a>
-                    <button id="theme-toggle" class="theme-toggle-btn" type="button" aria-label="Switch color mode" title="Switch color mode">
-                        <i class="bi bi-moon-stars"></i>
-                        <span>Dark</span>
-                    </button>
-                    @if (showUserMenu)
-                    {
-                        <details class="topbar-user-menu">
-                            <summary class="topbar-user-trigger" title="@userDisplayName" aria-label="User menu">
-                                <span class="topbar-user-avatar" aria-hidden="true">@userInitials</span>
-                                <span class="topbar-user-text">
-                                    <span class="topbar-user-name">@userDisplayName</span>
-                                    @if (!string.IsNullOrWhiteSpace(userEmail) && !string.Equals(userEmail, userDisplayName, StringComparison.OrdinalIgnoreCase))
-                                    {
-                                        <span class="topbar-user-email">@userEmail</span>
-                                    }
-                                </span>
-                                <i class="bi bi-chevron-down topbar-user-caret" aria-hidden="true"></i>
-                            </summary>
-                            <div class="topbar-user-dropdown">
-                                <div class="topbar-user-menu-header">
-                                    <span class="topbar-user-menu-name">@userDisplayName</span>
-                                    @if (!string.IsNullOrWhiteSpace(userEmail) && !string.Equals(userEmail, userDisplayName, StringComparison.OrdinalIgnoreCase))
-                                    {
-                                        <span class="topbar-user-menu-email">@userEmail</span>
-                                    }
-                                </div>
-                                <a class="topbar-user-menu-item" href="@($"{Context.Request.PathBase}/auth/logout?returnUrl=/")">
-                                    <i class="bi bi-box-arrow-right"></i>
-                                    <span>Sign out</span>
-                                </a>
-                            </div>
-                        </details>
-                    }
-                </div>
-            </header>
-            <main class="content-body">
-                @RenderBody()
-            </main>
-            <footer class="content-footer">
-                &copy; 2026 @appTitle
-            </footer>
-        </div>
-    </div>
-
+@inject KnOwl.WebUI.Shell.KnOwlTopBarNavigationResolver TopBarNavigation
+@{ Layout = "_ZoorceLayout"; ViewData["ZoorceTopBarBack"] ??= TopBarNavigation.Resolve(ViewContext); }
+@await Html.PartialAsync("_KnOwlThemeBootstrap")
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+<link rel="stylesheet" href="~/_content/KnOwl.WebUI.Shell/css/knowl-theme.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/_content/KnOwl.Runtime.WebUI/css/runtime.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/_content/KnOwl.WebUI.Shell/css/knowl-shell.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/_content/KnOwl.WebUI.Shell/css/knowl-catalog.css" asp-append-version="true" />
+<div class="knowl-workspace content-body">@RenderBody()</div>
+<script src="~/_content/KnOwl.WebUI.Shell/js/knowl-create-actions.js" asp-append-version="true"></script>
+@section Scripts {
+    <script src="~/_content/KnOwl.WebUI.Shell/vendor/ag-grid/ag-grid-community.min.js" asp-append-version="true"></script>
+    <script src="~/_content/KnOwl.WebUI.Shell/js/knowl-actions.js" asp-append-version="true"></script>
+    <script src="~/_content/KnOwl.WebUI.Shell/js/knowl-catalog-order.js" asp-append-version="true"></script>
+    <script src="~/_content/KnOwl.WebUI.Shell/js/knowl-catalog.js" asp-append-version="true"></script>
+    <script src="~/_content/KnOwl.WebUI.Shell/js/knowl-shell.js" asp-append-version="true"></script>
     <script src="~/_content/KnOwl.Runtime.WebUI/js/runtime.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
-</body>
-</html>
+}

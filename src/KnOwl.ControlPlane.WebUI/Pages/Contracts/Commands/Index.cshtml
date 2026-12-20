@@ -4,93 +4,24 @@
     ViewData["Title"] = "Commands";
 }
 
-<div class="od-page-head">
-    <div>
-        <h1 class="od-page-title">Commands</h1>
-        <p class="od-page-subtitle">Global commands with request and optional reply schemas.</p>
-    </div>
-    <a class="btn btn-primary" asp-page="/Contracts/Commands/New">
-        <i class="bi bi-plus-lg"></i> New command
-    </a>
-</div>
+@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Commands", "Global commands with request and optional reply schemas.", "New command", Url.Page("/Contracts/Commands/New")!, OpensDesigner: false, DesignerTitle: "New command"))
 
-<form method="get" class="od-search-bar">
-    <label class="od-search-field" for="commands-search">
-        <span>Search commands</span>
-        <input id="commands-search" name="search" value="@Model.Search" class="form-control" placeholder="Name, key, description, version, status" />
-    </label>
-    <button type="submit" class="btn btn-secondary"><i class="bi bi-search"></i> Search</button>
-    @if (!string.IsNullOrWhiteSpace(Model.Search))
-    {
-        <a class="btn btn-secondary" asp-page="/Contracts/Commands/Index">Clear</a>
-        <span class="od-search-count">@Model.Commands.Count of @Model.TotalCommands</span>
-    }
-</form>
+@await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("commands-search", "Search commands", Model.Search, "Name, key, description, version, status", Url.Page("/Contracts/Commands/Index")!, Model.Commands.Count, Model.TotalCommands))
 
-@if (Model.Commands.Count == 0)
-{
-    <section class="od-panel">
-        <div class="events-empty-state">
-            <i class="bi bi-inbox"></i>
-            <h3>@(string.IsNullOrWhiteSpace(Model.Search) ? "No saved commands" : "No matching commands")</h3>
-            <p>@(string.IsNullOrWhiteSpace(Model.Search) ? "Start by creating your first command contract." : "Try another name, key, description, version, or status.")</p>
-            @if (string.IsNullOrWhiteSpace(Model.Search))
-            {
-                <a class="btn btn-primary btn-sm" asp-page="/Contracts/Commands/New">
-                    Add command
-                </a>
-            }
-        </div>
-    </section>
-}
-else
-{
-    <section class="od-list-shell">
-        <div class="od-grid">
+<knowl-catalog empty-message="No matching commands" id="commands-index-1" label="commands" icon="terminal" columns="Name,Key,Status,Created" class="od-grid">
+
             @foreach (var item in Model.Commands)
             {
-                <article class="od-item-card"
+                <div class="knowl-catalog-item"
                          data-open-url="@Url.Page("/Contracts/Commands/View", new { id = item.Id })">
-                    <div class="od-item-top">
-                        <div>
-                            <h2 class="od-item-title">@item.Name</h2>
-                        </div>
-                        <div class="d-flex align-items-start gap-2 flex-shrink-0">
-                            <span class="od-status @(item.IsActive ? "od-status-active" : "od-status-inactive")">@(item.IsActive ? "Active" : "Inactive")</span>
-                            <div class="dropdown">
-                                <button class="od-kebab" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Command actions">&#8942;</button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li>
-                                        <a class="dropdown-item" asp-page="/Contracts/Commands/View" asp-route-id="@item.Id">Open</a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item" asp-page="/Contracts/Commands/Edit" asp-route-id="@item.Id">Edit</a>
-                                    </li>
-                                    @if (item.IsActive)
-                                    {
-                                        <li><hr class="dropdown-divider" /></li>
-                                        <li>
-                                            <form method="post" asp-page-handler="Delete" asp-route-id="@item.Id" class="od-inline-form" onsubmit="return confirm('Deactivate this command? Existing versions and artifacts will be preserved.');">
-                                                <button type="submit" class="dropdown-item text-danger">Deactivate</button>
-                                            </form>
-                                        </li>
-                                    }
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                    <p class="od-item-description">@(string.IsNullOrWhiteSpace(item.Description) ? "No description." : item.Description)</p>
-                    <div class="od-card-footer">
-                        <span class="od-card-date">Created @item.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</span>
-                    </div>
-                </article>
+@await Component.InvokeAsync("ZoorceCard", new ZoorceCardOptions { Id = "commands-" + item.Id, Body = await Html.PartialAsync("_CatalogItem", item) })
+</div>
             }
-        </div>
-    </section>
-}
+
+</knowl-catalog>
 
 @section Scripts {
-    <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
     <script src="~/_content/KnOwl.ControlPlane.WebUI/js/buttermorph-knowl-host.js" asp-append-version="true"></script>
+    <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
 }
 

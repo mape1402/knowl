@@ -2,12 +2,9 @@
 @model KnOwl.Documentation.WebUI.Pages.Documentation.TopicModel
 @{
     ViewData["Title"] = Model.Topic?.Name ?? "Documentation Topic";
-
-    string StatusClass(bool isActive)
-        => isActive ? "od-status od-status-active" : "od-status od-status-inactive";
 }
 
-<div class="od-page-head">
+<div class="knowl-catalog-header knowl-page-heading">
     <div>
         <h1 class="od-page-title">@Model.Topic?.Name</h1>
         <p class="od-page-subtitle">@Model.Topic?.Key</p>
@@ -15,41 +12,27 @@
     <div class="event-list-actions">
         @if (Model.Topic is not null)
         {
-            <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#newPageModal">
-                <i class="bi bi-plus-lg"></i> New page
-            </button>
+            <knowl-create-action id="create-knowl-documentation-webui-pages-documentation-topic-cshtml" label="New page" data-z-dialog-open="#newPageModal"></knowl-create-action>
         }
         @if (Model.Space is not null)
         {
-            <a class="btn btn-secondary btn-sm" asp-page="/Documentation/Space" asp-route-spaceId="@Model.Space.Id"><i class="bi bi-arrow-left"></i> Back</a>
+
         }
     </div>
 </div>
 
-<form method="get" class="od-search-bar">
-    <label class="od-search-field" for="page-search">
-        <span>Search pages</span>
-        <input id="page-search" name="search" value="@Model.Search" class="form-control" placeholder="Title, key, or description" />
-    </label>
-    <button type="submit" class="btn btn-secondary"><i class="bi bi-search"></i> Search</button>
-    @if (!string.IsNullOrWhiteSpace(Model.Search))
-    {
-        <a class="btn btn-secondary" asp-page="/Documentation/Topic" asp-route-spaceId="@Model.Space?.Id" asp-route-topicId="@Model.Topic?.Id">Clear</a>
-    }
-</form>
+@await Html.PartialAsync("_DocumentationSearch", new KnOwl.Documentation.WebUI.Presentation.KnOwlDocumentationSearchOptions("page-search", "Search pages", Model.Search, "Title, key, or description", Url.Page("/Documentation/Topic", new { spaceId = Model.Space?.Id, topicId = Model.Topic?.Id })!))
 
 <section class="od-list-shell">
     @if (Model.Pages.Count == 0)
     {
-        <div class="events-empty-state">
-            <i class="bi bi-file-earmark-text"></i>
-            <h3>@(string.IsNullOrWhiteSpace(Model.Search) ? "No pages" : "No matching pages")</h3>
-            <p>@(string.IsNullOrWhiteSpace(Model.Search) ? "Create a page for this documentation topic." : "Try a different title, key, or description.")</p>
-        </div>
+        <knowl-catalog id="documentation-topic-1" label="documentation" icon="journal-text" columns="Name,Key,Status,Created" class="documentation-card-grid">
+@await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions { Id = "documentation-topic-empty", Title = (string.IsNullOrWhiteSpace(Model.Search) ? "No pages" : "No matching pages"), Description = (string.IsNullOrWhiteSpace(Model.Search) ? "Create a page for this documentation topic." : "Try a different title, key, or description.") })
+</knowl-catalog>
     }
     else
     {
-        <div class="documentation-card-grid">
+        <knowl-catalog id="documentation-topic-1" label="documentation" icon="journal-text" columns="Name,Key,Status,Created" class="documentation-card-grid">
             @foreach (var card in Model.PageCards)
             {
                 var docPage = card.Page;
@@ -57,77 +40,65 @@
                     ? Url.Page("/Documentation/View", new { spaceId = Model.Space.Id, topicId = Model.Topic.Id, pageId = docPage.Id, versionId = card.LatestVersionId.Value })
                     : Url.Page("/Documentation/Page", new { spaceId = Model.Space?.Id, topicId = Model.Topic?.Id, pageId = docPage.Id });
 
-                <article class="documentation-card" data-open-url="@browseUrl">
+                <knowl-card data-catalog-id="@docPage.Id" data-catalog-name="@docPage.Title" data-catalog-key="@docPage.Key" class="documentation-card" data-open-url="@browseUrl">
                     <div class="documentation-card-top">
                         <div class="documentation-card-title-block">
-                            <h2 class="documentation-card-title">@docPage.Title</h2>
+                            <h2 class="documentation-card-title"><a href="@browseUrl">@docPage.Title</a></h2>
                             <p class="documentation-card-key">@docPage.Key</p>
                         </div>
                         <div class="d-flex align-items-start gap-2">
-                            <span class="@StatusClass(docPage.IsActive)">@(docPage.IsActive ? "Active" : "Inactive")</span>
-                            <div class="dropdown">
-                                <button class="od-kebab" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Page actions">&#8942;</button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    <li>
-                                        <a class="dropdown-item" asp-page="/Documentation/Page" asp-route-spaceId="@Model.Space?.Id" asp-route-topicId="@Model.Topic?.Id" asp-route-pageId="@docPage.Id">Versions</a>
-                                    </li>
-                                </ul>
-                            </div>
+                            @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = docPage.IsActive ? "Active" : "Inactive", Tone = docPage.IsActive ? "success" : "neutral" })
+                            <knowl-menu text="Page actions">
+                                @if (card.LatestVersionId.HasValue)
+                                { <a role="menuitem" class="z-menu-item" href="@browseUrl">Open</a> }
+                                <a role="menuitem" class="z-menu-item" asp-page="/Documentation/Page" asp-route-spaceId="@Model.Space?.Id" asp-route-topicId="@Model.Topic?.Id" asp-route-pageId="@docPage.Id">Versions</a></knowl-menu>
                         </div>
                     </div>
                     <p class="documentation-card-description">@(string.IsNullOrWhiteSpace(docPage.Description) ? "No description." : docPage.Description)</p>
                     <div class="documentation-card-footer">
                         <span>Created @docPage.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
                     </div>
-                </article>
+                </knowl-card>
             }
-        </div>
+        </knowl-catalog>
     }
 </section>
 
 @if (Model.Topic is not null)
 {
-    <div class="modal fade" id="newPageModal" tabindex="-1" aria-labelledby="newPageModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content">
+    <knowl-dialog id="newPageModal" title="New documentation page" size="wide">
                 <form method="post" asp-page-handler="CreatePage" asp-route-spaceId="@Model.Space?.Id" asp-route-topicId="@Model.Topic.Id">
-                    <div class="modal-header">
-                        <h5 class="modal-title" id="newPageModalLabel">New page for @Model.Topic.Name</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="knowl-dialog-header">
+                        <h5 class="knowl-dialog-title" id="newPageModalLabel">New page for @Model.Topic.Name</h5>
+                        <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>
                     </div>
-                    <div class="modal-body">
-                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    <div class="knowl-dialog-body">
+                        <div asp-validation-summary="ModelOnly" class="knowl-message-box knowl-message-danger"></div>
                         <div class="row g-3">
                             <div class="col-md-4">
-                                <label asp-for="NewPage.Key" class="form-label"></label>
-                                <input asp-for="NewPage.Key" class="form-control" maxlength="120" />
-                                <span asp-validation-for="NewPage.Key" class="text-danger"></span>
+                                <knowl-field asp-for="NewPage.Key" maxlength="120" />
                             </div>
                             <div class="col-md-4">
-                                <label asp-for="NewPage.Title" class="form-label"></label>
-                                <input asp-for="NewPage.Title" class="form-control" maxlength="200" />
-                                <span asp-validation-for="NewPage.Title" class="text-danger"></span>
+                                <knowl-field asp-for="NewPage.Title" maxlength="200" />
                             </div>
                             <div class="col-md-12">
-                                <label asp-for="NewPage.Description" class="form-label"></label>
-                                <textarea asp-for="NewPage.Description" class="form-control" maxlength="1000" rows="3"></textarea>
+                                <knowl-field asp-for="NewPage.Description" kind="TextArea" maxlength="1000" rows="3" />
                             </div>
                         </div>
                     </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Save page</button>
+                    <div class="knowl-dialog-actions">
+                        <button type="button" class="z-button z-button-secondary" data-z-dialog-close>Cancel</button>
+                        <button type="submit" class="z-button z-button-primary"><i class="bi bi-save"></i> Save page</button>
                     </div>
                 </form>
-            </div>
-        </div>
-    </div>
+
+</knowl-dialog>
 }
 
 @if (Model.ShowNewPageModal)
 {
     <script>
-        document.addEventListener('DOMContentLoaded', () => bootstrap.Modal.getOrCreateInstance(document.getElementById('newPageModal')).show());
+        document.addEventListener('DOMContentLoaded', () => document.getElementById('newPageModal')?.open());
     </script>
 }
 

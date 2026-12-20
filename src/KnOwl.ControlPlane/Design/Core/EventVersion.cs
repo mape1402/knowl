@@ -13,7 +13,7 @@ public class EventVersion
     public Guid EventDefinitionId { get; set; }
     public EventDefinition EventDefinition { get; set; } = null!;
 
-    [Required]
+    [Required(AllowEmptyStrings = true)]
     [MaxLength(13)]
     public string VersionNumber { get; set; } = string.Empty;
 
@@ -24,6 +24,10 @@ public class EventVersion
     public string? Comment { get; set; }
 
     public ContractVersionStatus Status { get; set; } = ContractVersionStatus.Draft;
+
+    public long Revision { get; set; }
+
+    public Guid? ActiveReviewId { get; set; }
 
     public DateTime? InReviewAtUtc { get; set; }
 

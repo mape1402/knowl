@@ -15,6 +15,8 @@ public sealed class KnOwlApiAuthorizationOptions
     public string? EventsWritePolicy { get; set; }
     public string? CommandsReadPolicy { get; set; }
     public string? CommandsWritePolicy { get; set; }
+    public string? ReviewsReadPolicy { get; set; }
+    public string? ReviewsWritePolicy { get; set; }
     public string? ArtifactsReadPolicy { get; set; }
     public string? ArtifactsBuildPolicy { get; set; }
     public string? ReleasesReadPolicy { get; set; }

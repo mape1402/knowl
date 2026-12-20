@@ -57,7 +57,7 @@ public sealed class ControlPlaneApiEndpointCoverageTests
         var eventId = state.Events.Single(x => x.Key == "customer.created").Id;
         await AssertStatus(client.PutAsJsonAsync($"/api/v1/control-plane/events/{eventId}", new UpdateEventRequest("Customer Changed", "Updated")), HttpStatusCode.OK);
         await AssertStatus(client.PostAsJsonAsync($"/api/v1/control-plane/events/{eventId}/versions", new CreateEventVersionRequest("1.1.0", "{}", "Minor")), HttpStatusCode.Created);
-        await AssertStatus(client.PostAsJsonAsync($"/api/v1/control-plane/events/{eventId}/versions", new CreateEventVersionRequest("1.1.0", "{}", "Duplicate")), HttpStatusCode.Conflict);
+        await AssertStatus(client.PostAsJsonAsync($"/api/v1/control-plane/events/{eventId}/versions", new CreateEventVersionRequest("1.1.0", "{}", "Duplicate")), HttpStatusCode.Created);
         await AssertStatus(client.PostAsJsonAsync($"/api/v1/control-plane/events/{eventId}/versions/{state.Events.Single(x => x.Id == eventId).Versions.Last().Id}/transition", new TransitionVersionRequest(ContractVersionStatus.InReview)), HttpStatusCode.NoContent);
         await AssertStatus(client.DeleteAsync($"/api/v1/control-plane/events/{eventId}"), HttpStatusCode.NoContent);
 
@@ -67,7 +67,7 @@ public sealed class ControlPlaneApiEndpointCoverageTests
         Assert.Null(state.Commands.Single(x => x.Id == commandId).Versions.Single().ReplyPayloadSchemaJson);
         await AssertStatus(client.PutAsJsonAsync($"/api/v1/control-plane/commands/{commandId}", new UpdateCommandRequest("Create Customer", "Updated")), HttpStatusCode.OK);
         await AssertStatus(client.PostAsJsonAsync($"/api/v1/control-plane/commands/{commandId}/versions", new CreateCommandVersionRequest("1.1.0", "{}", """{"type":"object"}""", "Minor")), HttpStatusCode.Created);
-        await AssertStatus(client.PostAsJsonAsync($"/api/v1/control-plane/commands/{commandId}/versions", new CreateCommandVersionRequest("1.1.0", "{}", null, "Duplicate")), HttpStatusCode.Conflict);
+        await AssertStatus(client.PostAsJsonAsync($"/api/v1/control-plane/commands/{commandId}/versions", new CreateCommandVersionRequest("1.1.0", "{}", null, "Duplicate")), HttpStatusCode.Created);
         await AssertStatus(client.PostAsJsonAsync($"/api/v1/control-plane/commands/{commandId}/versions/{state.Commands.Single(x => x.Id == commandId).Versions.Last().Id}/transition", new TransitionVersionRequest(ContractVersionStatus.InReview)), HttpStatusCode.NoContent);
         await AssertStatus(client.DeleteAsync($"/api/v1/control-plane/commands/{commandId}"), HttpStatusCode.NoContent);
 

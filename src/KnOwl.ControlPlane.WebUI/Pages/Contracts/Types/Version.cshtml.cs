@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Types;
 
+/// <summary>Loads the selected data type version for its read-only ButterMorph viewer.</summary>
 public class VersionModel(ISchemaTypeInteractionService schemaTypes) : PageModel
 {
     public SchemaTypeDefinition? TypeDefinition { get; private set; }

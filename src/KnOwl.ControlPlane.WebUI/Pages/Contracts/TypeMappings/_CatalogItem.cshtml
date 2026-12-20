@@ -1,0 +1,18 @@
+@model KnOwl.ControlPlane.WebUI.Pages.Contracts.TypeMappings.IndexModel.TypeMappingCard
+@{ var item = Model; }
+@{ var editUrl = $"/buttermorph/language-type-mappings/designer?context={Uri.EscapeDataString(item.Key)}&mode=edit&popup=true"; }
+<div class="od-item-top">
+    <div>
+        <h2 class="od-item-title"><button type="button" class="knowl-catalog-open" data-buttermorph-url="@editUrl" data-buttermorph-title="Edit @item.Name">@item.Name</button></h2>
+        <p class="od-item-meta">@item.Key</p>
+    </div>
+    <div class="d-flex align-items-start gap-2">
+        @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = item.IsActive ? "Active" : "Inactive", Tone = item.IsActive ? "success" : "neutral" })
+        <knowl-menu id="@("typemappings-actions-" + item.Id)" text="Type mapping actions">@await Html.PartialAsync("_CatalogActions", item)</knowl-menu>
+    </div>
+</div>
+<p class="od-item-description">@(string.IsNullOrWhiteSpace(item.Description) ? "No description." : item.Description)</p>
+<div class="od-card-footer">
+    <span data-catalog-field="language">@item.LanguageKey</span>
+    <span data-catalog-field="updated">@item.UpdatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</span>
+</div>
