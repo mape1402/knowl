@@ -1,5 +1,6 @@
 /* Krackend catalog anatomy and Zoorce semantics; Athena owns its blue preset. */
 .knowl-catalog { min-width: 0; }
+.knowl-workspace > .dashboard-section:has([data-catalog-grid]:not([hidden])) { margin-bottom:0; }
 .knowl-catalog:not([data-catalog-view-mode="cards"]) [data-catalog-cards],
 .knowl-catalog[data-catalog-view-mode="cards"] [data-catalog-grid] { display: none !important; }
 .knowl-catalog [hidden],.knowl-workspace [hidden],.knowl-action-popover[hidden] { display: none !important; }
