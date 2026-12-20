@@ -7,10 +7,7 @@
 
 <section class="dashboard-section">
     <knowl-card class="event-editor">
-        <div class="knowl-surface-header">
-            <h1>New version of @Model.TypeName</h1>
-
-        </div>
+        <h1 class="z-visually-hidden">New version of @Model.TypeName</h1>
 
         <p class="event-editor-intro">
             ButterMorph loads the latest available version and KnOwl saves a new version when you confirm the designer.
@@ -29,7 +26,7 @@
 </section>
 
 @section Scripts {
-    <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
     <script src="~/_content/KnOwl.ControlPlane.WebUI/js/buttermorph-knowl-host.js" asp-append-version="true"></script>
+    <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
 }
 

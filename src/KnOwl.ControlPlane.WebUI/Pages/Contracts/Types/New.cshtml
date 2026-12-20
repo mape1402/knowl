@@ -7,12 +7,7 @@
 
 <section class="dashboard-section">
     <knowl-card class="event-editor">
-        <div class="knowl-surface-header">
-            <h1>New custom type</h1>
-            <a class="z-button z-button-secondary z-button-sm" asp-page="/Contracts/Types/Index">
-                <i class="bi bi-arrow-left"></i> Back to catalog
-            </a>
-        </div>
+        <h1 class="z-visually-hidden">New custom type</h1>
 
         <p class="event-editor-intro">
             ButterMorph captures the custom type definition and KnOwl stores it in the current catalog.
@@ -31,7 +26,7 @@
 </section>
 
 @section Scripts {
-    <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
     <script src="~/_content/KnOwl.ControlPlane.WebUI/js/buttermorph-knowl-host.js" asp-append-version="true"></script>
+    <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
 }
 

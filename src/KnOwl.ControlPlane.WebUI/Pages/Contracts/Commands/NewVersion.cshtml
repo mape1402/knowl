@@ -8,15 +8,7 @@
 
 <section class="dashboard-section">
     <knowl-card class="event-editor">
-        <div class="knowl-surface-header">
-            <h1>New version of @Model.CommandName</h1>
-            <div class="event-list-actions">
-                <button class="z-button z-button-secondary z-button-sm" type="button" data-bs-toggle="collapse" data-bs-target="#contract-general-data" aria-expanded="true" aria-controls="contract-general-data">
-                    <i class="bi bi-layout-sidebar-inset"></i> Version Data
-                </button>
-
-            </div>
-        </div>
+        <h1 class="z-visually-hidden">New version of @Model.CommandName</h1>
 
         <form id="event-editor-form" method="post">
             <div asp-validation-summary="All" class="z-message z-message-danger"></div>
@@ -79,7 +71,7 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
     <script src="~/_content/KnOwl.ControlPlane.WebUI/js/buttermorph-knowl-host.js" asp-append-version="true"></script>
+    <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
 }
 

@@ -25,8 +25,8 @@
         return activeFrame;
     }
 
-    // Validate the native frame before the library disposes it on completion.
-    // Preserve validation for page callbacks later in the same event dispatch.
+    // Load this adapter before the native host library to validate completion
+    // before it disposes the popup. Page callbacks consume the same event.
     window.addEventListener('message', event => {
         if (event.origin !== window.location.origin || !activeFrame?.isConnected || event.source !== activeWindow) return;
         acceptedMessages.add(event);
@@ -39,7 +39,7 @@
                 activeWindow = null;
             }
         }, 0);
-    }, true);
+    });
     window.KnOwlDesignerHost = Object.freeze({ openFrame, isActiveMessage });
     function openDesigner(url, title) {
         if (!window.ButterMorphHost) {
