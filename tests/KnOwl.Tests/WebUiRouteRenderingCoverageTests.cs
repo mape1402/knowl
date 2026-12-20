@@ -176,6 +176,7 @@ public sealed class WebUiRouteRenderingCoverageTests
         var html = await fixture.Client.GetStringAsync("/Contracts/" + page);
         Assert.Contains($"data-buttermorph-url=\"{prefix}", html);
         Assert.Contains("/buttermorph/buttermorph-host.js", html);
+        Assert.True(html.IndexOf("/js/buttermorph-knowl-host", StringComparison.Ordinal) < html.IndexOf("/buttermorph/buttermorph-host.js", StringComparison.Ordinal), "Validate native completion before ButterMorph disposes its popup.");
         Assert.DoesNotContain("id=\"knowl-designer-dialog\"", html);
         Assert.DoesNotContain("knowl-frame-styles-source", html);
         Assert.DoesNotContain("Switch designer color mode", html);

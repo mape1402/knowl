@@ -37,7 +37,7 @@ function host() {
     api: window.KnOwlDesignerHost, library, frames,
     message(sourceWindow, origin = window.location.origin, dispose = true) {
       const event = { origin, source: sourceWindow, data: { type: 'ButterMorphPayloadSchemaDesignerSaved' } };
-      for (const handler of handlers.filter(h => h.name === 'message' && h.capture)) handler.callback(event);
+      for (const handler of handlers.filter(h => h.name === 'message')) handler.callback(event);
       if (dispose) library.closeFrame();
       return event;
     },

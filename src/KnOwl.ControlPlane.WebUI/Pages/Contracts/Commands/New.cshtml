@@ -8,12 +8,7 @@
 
 <section class="dashboard-section">
     <knowl-card class="event-editor">
-        <div class="knowl-surface-header">
-            <h1>New command</h1>
-            <div class="event-list-actions">
-
-            </div>
-        </div>
+        <h1 class="z-visually-hidden">New command</h1>
 
         <form id="event-editor-form" method="post">
             <div asp-validation-summary="All" class="z-message z-message-danger" data-knowl-schema-validation="payload-schema-json"></div>
@@ -66,6 +61,6 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
     <script src="~/_content/KnOwl.ControlPlane.WebUI/js/buttermorph-knowl-host.js" asp-append-version="true"></script>
+    <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
 }
