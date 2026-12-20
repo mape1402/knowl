@@ -30,15 +30,13 @@
 
     @if (Model.ReleaseCards.Count == 0)
     {
-        <div class="events-empty-state">
-            <knowl-catalog id="releases-index-1" label="releases" icon="rocket-takeoff" columns="Name,Status,Artifacts,Targets,Created" class="release-board">
-@await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions
+        <knowl-catalog id="releases-index-1" label="releases" icon="rocket-takeoff" columns="Name,Status,Artifacts,Targets,Created" class="release-board">
+            @await Component.InvokeAsync("ZoorceMessage", new ZoorceMessageOptions
             {
                 Id = "releases-empty", Title = string.IsNullOrWhiteSpace(Model.Search) ? "No releases yet" : "No matching releases",
                 Description = string.IsNullOrWhiteSpace(Model.Search) ? "Deploy an Event or Command version, then create a release." : "Try another name, status, contract, runtime node, or target status."
             })
-</knowl-catalog>
-        </div>
+        </knowl-catalog>
     }
     else
     {
