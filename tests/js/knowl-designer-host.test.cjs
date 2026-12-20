@@ -134,6 +134,23 @@ test('iframe tab boundaries return to shared header controls', () => {
   assert.equal(p.closeControl.focused, true);
 });
 
+test('payload capture hides KnOwl version metadata without adding a lifecycle field', () => {
+  const p = host(), versionField = { hidden: false };
+  const version = { value: 'host-loaded-value', type: 'text', parentElement: versionField };
+  const editor = {
+    getElementById(id) { return id === 'SchemaVersion' ? version : null; },
+    createElement() { assert.fail('Capture must not invent a State/Draft control'); },
+    addEventListener() {}
+  };
+  const frame = p.api.openFrame('/buttermorph/payload-schema/designer?context=event%3Anew');
+  frame.src = frame.url;
+  frame.contentDocument = editor;
+  frame.load();
+  assert.equal(versionField.hidden, true);
+  assert.equal(version.type, 'hidden');
+  assert.equal(version.value, 'host-loaded-value');
+});
+
 test('iframe Escape respects a nested editor dialog before dismissing the host', () => {
   const p = host(), keyboard = editorKeyboard(p);
   keyboard.editor.nested = true;
