@@ -9,6 +9,8 @@ namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Types;
 public class ViewModel(ISchemaTypeInteractionService schemaTypes) : PageModel
 {
     public SchemaTypeDefinition? TypeDefinition { get; private set; }
+    private SchemaTypeVersion? latestActiveVersion;
+
     public SchemaTypeVersion? SelectedVersion { get; private set; }
     public IReadOnlyList<SchemaTypeVersion> Versions { get; private set; } = [];
     public string FormattedJsonSchema { get; private set; } = "{}";
@@ -26,8 +28,9 @@ public class ViewModel(ISchemaTypeInteractionService schemaTypes) : PageModel
             return NotFound();
         }
 
+        latestActiveVersion = TypeDefinition.Versions.Where(x => x.IsActive).MaxBy(x => x.CreatedAtUtc);
         SelectedVersion = string.IsNullOrWhiteSpace(version)
-            ? TypeDefinition.Versions.OrderByDescending(x => x.CreatedAtUtc).FirstOrDefault()
+            ? latestActiveVersion
             : TypeDefinition.Versions.FirstOrDefault(x => x.VersionNumber == version);
         Search = Normalize(Search);
         Versions = (string.IsNullOrWhiteSpace(Search)
@@ -94,10 +97,16 @@ public class ViewModel(ISchemaTypeInteractionService schemaTypes) : PageModel
         return root.TryGetProperty(propertyName, out var element) ? element.ToString() : string.Empty;
     }
 
+    /// <summary>
+    /// Identifies the designer default across the full history, independent of search and selection.
+    /// </summary>
+    public string GetVersionStatus(SchemaTypeVersion version)
+        => version == latestActiveVersion ? "Latest active" : version.IsActive ? "Active" : "Inactive";
+
     private bool MatchesSearch(SchemaTypeVersion version)
         => Contains(version.VersionNumber)
             || Contains(version.Comment)
-            || Contains(version.IsActive ? "Active" : "Inactive")
+            || Contains(GetVersionStatus(version))
             || Contains(version.DefinitionJson);
 
     private bool Contains(string? value)

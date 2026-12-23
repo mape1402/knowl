@@ -10,6 +10,8 @@ namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.MetadataFields;
 public class ViewModel(IContractFieldMetadataInteractionService metadataFields) : PageModel
 {
     public ContractFieldMetadataDefinition? Field { get; private set; }
+    private ContractFieldMetadataVersion? latestActiveVersion;
+
     public ContractFieldMetadataVersion? SelectedVersion { get; private set; }
     public IReadOnlyList<ContractFieldMetadataVersion> Versions { get; private set; } = [];
     public string FormattedDefinitionJson { get; private set; } = "{}";
@@ -29,8 +31,9 @@ public class ViewModel(IContractFieldMetadataInteractionService metadataFields) 
 
         ButterMorphContext = KnOwlButterMorphContext.NewMetadataFieldVersion(Field.Id);
 
+        latestActiveVersion = Field.Versions.Where(x => x.IsActive).MaxBy(x => x.CreatedAtUtc);
         SelectedVersion = string.IsNullOrWhiteSpace(version)
-            ? Field.Versions.Where(x => x.IsActive).OrderByDescending(x => x.CreatedAtUtc).FirstOrDefault()
+            ? latestActiveVersion
             : Field.Versions.FirstOrDefault(x => x.VersionNumber == version);
         Search = Normalize(Search);
         Versions = (string.IsNullOrWhiteSpace(Search)
@@ -73,10 +76,16 @@ public class ViewModel(IContractFieldMetadataInteractionService metadataFields) 
         }
     }
 
+    /// <summary>
+    /// Identifies the designer default across the full history, independent of search and selection.
+    /// </summary>
+    public string GetVersionStatus(ContractFieldMetadataVersion version)
+        => version == latestActiveVersion ? "Latest active" : version.IsActive ? "Active" : "Inactive";
+
     private bool MatchesSearch(ContractFieldMetadataVersion version)
         => Contains(version.VersionNumber)
             || Contains(version.Comment)
-            || Contains(version.IsActive ? "Active" : "Inactive")
+            || Contains(GetVersionStatus(version))
             || Contains(version.DefinitionJson);
 
     private bool Contains(string? value)

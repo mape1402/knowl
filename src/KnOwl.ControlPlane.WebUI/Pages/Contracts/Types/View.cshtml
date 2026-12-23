@@ -45,7 +45,7 @@
                                     <p class="od-item-meta">@(string.IsNullOrWhiteSpace(version.Comment) ? "No version notes" : version.Comment)</p>
                                 </div>
                                 <div class="d-flex align-items-start gap-2">
-                                    @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = version.IsActive ? "Active" : "Inactive", Tone = version.IsActive ? "success" : "neutral" })
+                                    @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = Model.GetVersionStatus(version), Tone = version.IsActive ? "success" : "neutral" })
                                     <knowl-menu text="Version actions">
 
                                                 <a role="menuitem" class="z-menu-item" asp-page="/Contracts/Types/Version" asp-route-id="@Model.TypeDefinition.Id" asp-route-versionId="@version.Id">Open</a>

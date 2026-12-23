@@ -416,6 +416,86 @@ public sealed class ControlPlanePageModelFlowCoverageTests
             item => Assert.Equal(system.Id, item.Id));
     }
 
+    /// <summary>
+    /// Checks that the designer default skips inactive versions and keeps older versions active.
+    /// </summary>
+    [Fact]
+    public async Task TypeHistoryIdentifiesLatestActiveVersion()
+    {
+        var now = DateTime.UtcNow;
+        var older = new SchemaTypeVersion { VersionNumber = "1.0.0", CreatedAtUtc = now.AddDays(-2), IsActive = true };
+        var current = new SchemaTypeVersion { VersionNumber = "1.0.1", CreatedAtUtc = now.AddDays(-1), IsActive = true };
+        var inactive = new SchemaTypeVersion { VersionNumber = "1.0.2", CreatedAtUtc = now, IsActive = false };
+        var entity = new SchemaTypeDefinition { Versions = { older, inactive, current } };
+        var model = new TypeViewModel(new SchemaTypeServiceFake([entity]));
+
+        await model.OnGetAsync(entity.Id);
+
+        Assert.Same(current, model.SelectedVersion);
+        Assert.Equal("Latest active", model.GetVersionStatus(current));
+        Assert.Equal("Active", model.GetVersionStatus(older));
+        Assert.Equal("Inactive", model.GetVersionStatus(inactive));
+    }
+
+    /// <summary>
+    /// Checks that opening and filtering for an older version does not promote it.
+    /// </summary>
+    [Fact]
+    public async Task TypeHistoryKeepsLatestActiveIndependentOfSelectionAndSearch()
+    {
+        var now = DateTime.UtcNow;
+        var older = new SchemaTypeVersion { VersionNumber = "1.0.0", CreatedAtUtc = now.AddDays(-1), IsActive = true };
+        var current = new SchemaTypeVersion { VersionNumber = "1.0.1", CreatedAtUtc = now, IsActive = true };
+        var entity = new SchemaTypeDefinition { Versions = { older, current } };
+        var model = new TypeViewModel(new SchemaTypeServiceFake([entity])) { Search = "1.0.0" };
+
+        await model.OnGetAsync(entity.Id, older.VersionNumber);
+
+        Assert.Same(older, model.SelectedVersion);
+        Assert.Equal("Active", model.GetVersionStatus(Assert.Single(model.Versions)));
+        Assert.Equal("Latest active", model.GetVersionStatus(current));
+    }
+
+    /// <summary>
+    /// Checks that the designer default skips inactive versions and keeps older versions active.
+    /// </summary>
+    [Fact]
+    public async Task MetadataHistoryIdentifiesLatestActiveVersion()
+    {
+        var now = DateTime.UtcNow;
+        var older = new ContractFieldMetadataVersion { VersionNumber = "1.0.0", CreatedAtUtc = now.AddDays(-2), IsActive = true };
+        var current = new ContractFieldMetadataVersion { VersionNumber = "1.0.1", CreatedAtUtc = now.AddDays(-1), IsActive = true };
+        var inactive = new ContractFieldMetadataVersion { VersionNumber = "1.0.2", CreatedAtUtc = now, IsActive = false };
+        var entity = new ContractFieldMetadataDefinition { Versions = { older, inactive, current } };
+        var model = new MetadataViewModel(new MetadataFieldServiceFake([entity]));
+
+        await model.OnGetAsync(entity.Id);
+
+        Assert.Same(current, model.SelectedVersion);
+        Assert.Equal("Latest active", model.GetVersionStatus(current));
+        Assert.Equal("Active", model.GetVersionStatus(older));
+        Assert.Equal("Inactive", model.GetVersionStatus(inactive));
+    }
+
+    /// <summary>
+    /// Checks that opening and filtering for an older version does not promote it.
+    /// </summary>
+    [Fact]
+    public async Task MetadataHistoryKeepsLatestActiveIndependentOfSelectionAndSearch()
+    {
+        var now = DateTime.UtcNow;
+        var older = new ContractFieldMetadataVersion { VersionNumber = "1.0.0", CreatedAtUtc = now.AddDays(-1), IsActive = true };
+        var current = new ContractFieldMetadataVersion { VersionNumber = "1.0.1", CreatedAtUtc = now, IsActive = true };
+        var entity = new ContractFieldMetadataDefinition { Versions = { older, current } };
+        var model = new MetadataViewModel(new MetadataFieldServiceFake([entity])) { Search = "1.0.0" };
+
+        await model.OnGetAsync(entity.Id, older.VersionNumber);
+
+        Assert.Same(older, model.SelectedVersion);
+        Assert.Equal("Active", model.GetVersionStatus(Assert.Single(model.Versions)));
+        Assert.Equal("Latest active", model.GetVersionStatus(current));
+    }
+
     [Fact]
     public async Task TypeVersionViewsSelectFormatAndDeactivateVersions()
     {
