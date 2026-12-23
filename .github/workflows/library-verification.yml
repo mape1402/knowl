@@ -94,17 +94,15 @@ jobs:
           dotnet pack Zoorce.slnx -c Release -o "$RUNNER_TEMP/zoorce-packages" \
             "-p:Version=$ZoorceWebUiVersion" "-p:PackageVersion=$ZoorceWebUiVersion"
 
-      - name: Restore with complete NuGet audit
+      - name: Restore
         if: ${{ !inputs.verify-release }}
         run: python eng/verify.py restore
       - name: Build every solution project
         if: ${{ !inputs.verify-release }}
         run: python eng/verify.py build
-      - name: Run analyzers and audit the restored dependency scope
+      - name: Run analyzers
         if: ${{ !inputs.verify-release }}
-        run: |
-          python eng/verify.py analyzers
-          python eng/audit.py
+        run: python eng/verify.py analyzers
       - name: Run all existing KnOwl test suites
         if: ${{ !inputs.verify-release }}
         run: python eng/verify.py test

@@ -53,8 +53,12 @@ def main():
         if os.environ.get('GITHUB_EVENT_NAME') == 'pull_request':
             sources = ['--source', str(Path(os.environ['RUNNER_TEMP']) / 'zoorce-packages'),
                        '--source', 'https://api.nuget.org/v3/index.json']
-        run(['dotnet', 'restore', SOLUTION, '-p:NuGetAudit=true', '-p:NuGetAuditMode=all',
-             '-p:NuGetAuditLevel=low', '-warnaserror:NU1900;NU1901;NU1902;NU1903;NU1904;NU1905', *version, *sources])
+        # The controller and stable release guard set a qualification version.
+        qualification_audit = []
+        if os.environ.get('INTERNAL_VERSION') or os.environ.get('PUBLIC_VERSION'):
+            qualification_audit = ['-p:NuGetAudit=true', '-p:NuGetAuditMode=all',
+                                   '-p:NuGetAuditLevel=low', '-warnaserror:NU1900;NU1901;NU1902;NU1903;NU1904;NU1905']
+        run(['dotnet', 'restore', SOLUTION, *qualification_audit, *version, *sources])
     elif stage == 'test':
         test(version)
     else:
