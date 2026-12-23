@@ -127,20 +127,9 @@
         color: var(--knowl-text, #130b2c);
     }
 
-    .company-pulse {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        color: #047857;
-        font-weight: 800;
-    }
-
-    .company-pulse::before {
-        width: 8px;
-        height: 8px;
-        border-radius: 999px;
-        background: currentColor;
-        content: "";
+    .company-sample-note {
+        color: var(--knowl-muted-text, #5d6380);
+        font-size: .875rem;
     }
 
     .company-panel-title {
@@ -235,10 +224,6 @@
         color: var(--knowl-muted-text, #5d6380);
     }
 
-    [data-bs-theme="dark"] .company-pulse {
-        color: #86efac;
-    }
-
     @@media (max-width: 1100px) {
         .company-command-center,
         .company-lanes {
@@ -250,11 +235,12 @@
 <div class="company-home">
     <section class="company-command-center" aria-labelledby="company-home-title">
         <div>
-            <p class="company-kicker">Host-owned workspace</p>
+            <p class="company-kicker">Sample host workspace</p>
             <h1 id="company-home-title" class="company-title">Company Contract Hub</h1>
             <p class="company-copy">
                 A tailored landing page from the host application. It keeps the KnOwl shell,
                 but the content, visual language, and workflow priorities belong to this host.
+                The overview below contains illustrative sample values.
             </p>
             <div class="company-actions">
                 <a class="company-action company-action-primary" href="/contracts/events">
@@ -272,19 +258,20 @@
             </div>
         </div>
 
-        <aside class="company-status-panel" aria-label="Operational summary">
-            <h2 class="company-status-title">Today</h2>
+        <aside class="company-status-panel" aria-label="Sample overview">
+            <h2 class="company-status-title">Sample overview</h2>
+            <p class="company-sample-note">Example values for host customization. Open the catalog and distribution pages to review configured records.</p>
             <div class="company-status-row">
                 <span>Design catalog</span>
-                <strong class="company-pulse">Online</strong>
+                <strong>Sample catalog</strong>
             </div>
             <div class="company-status-row">
                 <span>Review queue</span>
-                <strong>4 items</strong>
+                <strong>4 example items</strong>
             </div>
             <div class="company-status-row">
                 <span>Runtime sync</span>
-                <strong>Ready</strong>
+                <strong>Not monitored</strong>
             </div>
         </aside>
     </section>
