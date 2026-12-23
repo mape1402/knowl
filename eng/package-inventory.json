@@ -1,0 +1,208 @@
+{
+  "packages": [
+    {
+      "id": "KnOwl.ButterMorph.SampleTypes",
+      "project": "samples/KnOwl.ButterMorph.SampleTypes/KnOwl.ButterMorph.SampleTypes.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.Contracts",
+      "project": "src/KnOwl.Contracts/KnOwl.Contracts.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.ControlPlane.Api",
+      "project": "src/KnOwl.ControlPlane.Api/KnOwl.ControlPlane.Api.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.ControlPlane.Application",
+      "project": "src/KnOwl.ControlPlane.Application/KnOwl.ControlPlane.Application.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.ControlPlane.Bootstrap",
+      "project": "src/KnOwl.ControlPlane.Bootstrap/KnOwl.ControlPlane.Bootstrap.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.ControlPlane.Storage.EntityFramework",
+      "project": "src/KnOwl.ControlPlane.Storage.EntityFramework/KnOwl.ControlPlane.Storage.EntityFramework.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.ControlPlane.WebUI",
+      "project": "src/KnOwl.ControlPlane.WebUI/KnOwl.ControlPlane.WebUI.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.ControlPlane",
+      "project": "src/KnOwl.ControlPlane/KnOwl.ControlPlane.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.Documentation.Api",
+      "project": "src/KnOwl.Documentation.Api/KnOwl.Documentation.Api.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.Documentation.Application",
+      "project": "src/KnOwl.Documentation.Application/KnOwl.Documentation.Application.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.Documentation.Storage.EntityFramework",
+      "project": "src/KnOwl.Documentation.Storage.EntityFramework/KnOwl.Documentation.Storage.EntityFramework.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.Documentation.WebUI",
+      "project": "src/KnOwl.Documentation.WebUI/KnOwl.Documentation.WebUI.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.Documentation",
+      "project": "src/KnOwl.Documentation/KnOwl.Documentation.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.Runtime.Api",
+      "project": "src/KnOwl.Runtime.Api/KnOwl.Runtime.Api.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.Runtime.Application",
+      "project": "src/KnOwl.Runtime.Application/KnOwl.Runtime.Application.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.Runtime.Bootstrap",
+      "project": "src/KnOwl.Runtime.Bootstrap/KnOwl.Runtime.Bootstrap.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.Runtime.Storage.EntityFramework",
+      "project": "src/KnOwl.Runtime.Storage.EntityFramework/KnOwl.Runtime.Storage.EntityFramework.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.Runtime.WebUI",
+      "project": "src/KnOwl.Runtime.WebUI/KnOwl.Runtime.WebUI.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.Runtime",
+      "project": "src/KnOwl.Runtime/KnOwl.Runtime.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.WebUI.Shell",
+      "project": "src/KnOwl.WebUI.Shell/KnOwl.WebUI.Shell.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    },
+    {
+      "id": "KnOwl.WolfAuth",
+      "project": "src/KnOwl.WolfAuth/KnOwl.WolfAuth.csproj",
+      "kind": "library",
+      "frameworks": [
+        "net9.0",
+        "net10.0"
+      ]
+    }
+  ],
+  "excludedProjects": [
+    "samples/KnOwl.ControlPlaneHost.Mongo.Sample/KnOwl.ControlPlaneHost.Mongo.Sample.csproj",
+    "samples/KnOwl.ControlPlaneHost.Sample/KnOwl.ControlPlaneHost.Sample.csproj",
+    "samples/KnOwl.RuntimeHost.Mongo.Sample/KnOwl.RuntimeHost.Mongo.Sample.csproj",
+    "samples/KnOwl.RuntimeHost.Sample/KnOwl.RuntimeHost.Sample.csproj",
+    "samples/KnOwl.TestHosting/KnOwl.TestHosting.csproj",
+    "tests/KnOwl.ReviewProviderChecks/KnOwl.ReviewProviderChecks.csproj",
+    "tests/KnOwl.Tests/KnOwl.Tests.csproj"
+  ],
+  "coverage": {
+    "lineMinimum": 0,
+    "branchMinimum": 0,
+    "baselineEvidence": "The original KnOwl workflow ran the full solution test suite and defined no line or branch coverage threshold. Cobertura is collected for the shared profile evidence only. EC-358.",
+    "report": "artifacts/coverage/coverage.cobertura.xml"
+  }
+}

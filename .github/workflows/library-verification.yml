@@ -1,0 +1,123 @@
+name: Verify KnOwl
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      verify-release:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: knowl-verification-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KNOWL_SQLSERVER: Server=localhost,1433;Database=KnOwlTests;User Id=sa;Password=KnOwl_12345!;TrustServerCertificate=True;Encrypt=False
+      PACKAGE_VERSION: ${{ !inputs.verify-release && format('0.0.0-verify.{0}.{1}', github.run_id, github.run_attempt) || '' }}
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: KnOwl_12345!
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "bash -c '</dev/tcp/localhost/1433' || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.405
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Record toolchain
+        run: dotnet --info
+      - name: Verify read-only release guard
+        run: python -B -m unittest discover -s eng/tests -v
+      - name: Resolve pinned public dependency source for PR validation
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_sha=$(jq -r .sourceCommit eng/zoorce-source.json)
+          [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "ZOORCE_SOURCE_SHA=$source_sha" >> "$GITHUB_ENV"
+          echo "ZoorceWebUiVersion=0.0.0-ci.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_ENV"
+
+      - name: Checkout pinned Zoorce source for PR validation
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          repository: mape1402/zoorce
+          ref: ${{ env.ZOORCE_SOURCE_SHA }}
+          path: .ci/zoorce
+          persist-credentials: false
+
+      - name: Install Node.js for shared dependency validation
+        if: github.event_name == 'pull_request'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+
+      - name: Build isolated PR dependency packages
+        if: github.event_name == 'pull_request'
+        working-directory: .ci/zoorce
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$ZOORCE_SOURCE_SHA"
+          npm ci
+          npm run css:build
+          dotnet pack Zoorce.slnx -c Release -o "$RUNNER_TEMP/zoorce-packages" \
+            "-p:Version=$ZoorceWebUiVersion" "-p:PackageVersion=$ZoorceWebUiVersion"
+
+      - name: Restore with complete NuGet audit
+        if: ${{ !inputs.verify-release }}
+        run: python eng/verify.py restore
+      - name: Build every solution project
+        if: ${{ !inputs.verify-release }}
+        run: python eng/verify.py build
+      - name: Run analyzers and audit the restored dependency scope
+        if: ${{ !inputs.verify-release }}
+        run: |
+          python eng/verify.py analyzers
+          python eng/audit.py
+      - name: Run all existing KnOwl test suites
+        if: ${{ !inputs.verify-release }}
+        run: python eng/verify.py test
+      - name: Verify release branch, marker, and source
+        if: inputs.verify-release
+        run: python eng/release_verify.py
+      - name: Retain verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/coverage/
+            artifacts/test-results/
+            artifacts/security/
+          if-no-files-found: warn
