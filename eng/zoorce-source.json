@@ -1,6 +1,8 @@
 {
   "repository": "mape1402/zoorce",
   "sourceCommit": "cee62a0cf78a432ea18a7ba04a3f42e580566da2",
+  "publicVersion": "1.5.0",
+  "publicReleaseCommit": "a8618be3e6633968c03c529a9e5508b425172982",
   "privateVersion": "0.0.0-build.50450334240.1",
   "publisherRun": "https://github.com/mape1402/elysium-delivery/actions/runs/50450334240"
 }

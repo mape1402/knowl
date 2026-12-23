@@ -554,6 +554,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-knowl-distributi
 
 Release version: `2.5.0` (minor increment from `2.4.5`).
 
+The shared UI dependency is the published `Zoorce.Web.UI` version `1.5.0`, built from the compatible source recorded in `eng/zoorce-source.json`. Pull requests and release builds restore the same public NuGet packages; they do not replace this dependency with packages built from source during PR validation. Dependency approximation warning `NU1603` is treated as an error.
+
 `.release` contains `v2.5.0`, matching the versioned section in `CHANGELOG.md`. The release branch is `releases/v2.5.0`; this metadata prepares the release and does not establish that packages have been published.
 
 The current workflow validates pull requests without publishing. A push to `main` that changes `.release`, or a manual run on a matching `releases/vX.Y.Z` branch, can build and publish packages and create the GitHub release. Before either publication trigger, verify complete functional acceptance, qualify the final package set, and resolve all dependencies to approved publicly available versions. Internal build dependencies must not be carried into the public release.
