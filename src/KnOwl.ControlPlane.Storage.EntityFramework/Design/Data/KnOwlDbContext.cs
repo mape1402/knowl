@@ -4,6 +4,7 @@ using KnOwl.ControlPlane.Distribution.Core;
 using KnOwl.Contracts.Security;
 using KnOwl.Runtime.Core;
 using KnOwl.ControlPlane.Design.Core;
+using KnOwl.ControlPlane.Storage.EntityFramework.Registry;
 using Microsoft.EntityFrameworkCore;
 
 namespace KnOwl.ControlPlane.Storage.EntityFramework.Design.Data;
@@ -105,6 +106,7 @@ public class KnOwlDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ConfigureRegistry();
         modelBuilder.ApplyConfiguration(new ContractReviewEntityConfiguration());
         modelBuilder.Entity<EventVersion>().Property(x => x.Revision).IsConcurrencyToken();
         modelBuilder.Entity<CommandVersion>().Property(x => x.Revision).IsConcurrencyToken();
