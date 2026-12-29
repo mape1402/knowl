@@ -39,6 +39,22 @@ namespace KnOwl.Tests;
 /// <summary>Verifies routed UI behavior, host customization and optional authenticated presentation.</summary>
 public sealed class WebUiRouteRenderingCoverageTests
 {
+    [Fact]
+    public async Task BackendRegistryPageExposesVersionedOwnerLookupsAndNavigation()
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        using var response = await fixture.Client.GetAsync("/registry");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Backend Registry", html);
+        Assert.Contains("data-registry-base=\"/api/v1/control-plane/registry\"", html);
+        Assert.Contains("data-registry-form=\"context\"", html);
+        Assert.Contains("data-registry-form=\"service\"", html);
+        Assert.Contains("data-registry-form=\"owner\"", html);
+        Assert.Contains("registry-lookup.js", html);
+        Assert.Contains("href=\"/registry\"", html);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
