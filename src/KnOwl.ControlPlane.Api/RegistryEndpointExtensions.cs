@@ -22,6 +22,63 @@ internal static class RegistryEndpointExtensions
     {
         var group = api.MapGroup("/registry").WithTags("KnOwl Backend Registry");
 
+        group.MapPost("/map/orchestrations", async ([FromBody] RegisterBackendMapOrchestrationRequest request,
+            [FromServices] IBackendMapOrchestrationRegistry registry, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var created = await registry.Register(request.Key, request.VersionNumber, request.OwnerTeam, cancellationToken);
+                return Results.Created($"/api/v1/control-plane/registry/map/orchestration/{Uri.EscapeDataString(created.Key)}/versions/{Uri.EscapeDataString(created.VersionNumber)}?ownerTeam={Uri.EscapeDataString(created.OwnerTeam)}", created);
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+
+        group.MapPost("/map/orchestrations/{parentId:guid}/children", async (Guid parentId,
+            [FromBody] LinkBackendMapChildRequest request, [FromServices] IBackendMapOrchestrationRegistry registry, CancellationToken cancellationToken) =>
+        {
+            try { await registry.LinkChild(parentId, request.ChildId, cancellationToken); return Results.NoContent(); }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+
+        group.MapPost("/map/reconcile", async ([FromBody] ReconcileRuntimeLineageRequest request,
+            [FromServices] IBackendMapGraph graph, CancellationToken cancellationToken) =>
+        {
+            if (request.Query is null || request.Observations is null) return Results.BadRequest();
+            try
+            {
+                var designed = await graph.Query(request.Query, cancellationToken);
+                return designed is null ? Results.NotFound() : Results.Ok(RuntimeLineageReconciler.Compare(designed, request.Observations));
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+
+        group.MapGet("/map/{kind}/{key}/versions/{versionNumber}", async (string kind, string key, string versionNumber,
+            string? ownerTeam, [FromServices] IBackendMapGraph graph, CancellationToken cancellationToken) =>
+        {
+            var nodeKind = kind switch
+            {
+                "service" => BackendMapNodeKind.Service,
+                "event" => BackendMapNodeKind.Event,
+                "command" => BackendMapNodeKind.Command,
+                "api" => BackendMapNodeKind.Api,
+                "capability" => BackendMapNodeKind.Capability,
+                "orchestration" => BackendMapNodeKind.Orchestration,
+                _ => (BackendMapNodeKind?)null
+            };
+            if (nodeKind is null || !IsExactValue(key, 100) || !IsExactValue(versionNumber, 64) || !IsExactValue(ownerTeam, 100))
+                return Results.BadRequest();
+            try
+            {
+                var result = await graph.Query(new(nodeKind.Value, key, versionNumber, ownerTeam!), cancellationToken);
+                return result is null ? Results.NotFound() : Results.Ok(result);
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+
         group.MapGet("/lineage/{kind}/{versionId:guid}", async (string kind, Guid versionId,
             [FromServices] IVersionLineageRegistry registry, CancellationToken cancellationToken) =>
         {
