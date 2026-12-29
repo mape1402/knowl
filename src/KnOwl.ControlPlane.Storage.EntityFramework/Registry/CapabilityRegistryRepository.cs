@@ -17,7 +17,9 @@ internal sealed class CapabilityRegistryRepository(KnOwlDbContext db) : ICapabil
             throw new InvalidOperationException("This capability version is already registered.");
         var capability = new CapabilityVersion { Key = key, VersionNumber = versionNumber, OwnerTeam = ownerTeam, Maturity = maturity };
         db.Add(capability);
-        await db.SaveChangesAsync(cancellationToken);
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateException error) when (BoundedContextRegistryRepository.IsUniqueViolation(error))
+        { throw new InvalidOperationException("This capability version is already registered.", error); }
         return new(capability.Id, capability.Key, capability.VersionNumber, capability.OwnerTeam, capability.Maturity, []);
     }
 
@@ -30,7 +32,9 @@ internal sealed class CapabilityRegistryRepository(KnOwlDbContext db) : ICapabil
         if (await db.Set<CapabilityProvider>().AnyAsync(x => x.CapabilityId == capabilityId && x.ServiceId == serviceId, cancellationToken))
             throw new InvalidOperationException("This service is already registered as a provider.");
         db.Add(new CapabilityProvider { CapabilityId = capabilityId, ServiceId = serviceId });
-        await db.SaveChangesAsync(cancellationToken);
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateException error) when (BoundedContextRegistryRepository.IsUniqueViolation(error))
+        { throw new InvalidOperationException("This service is already registered as a provider.", error); }
     }
 
     public async Task<CapabilityRegistration?> GetCapability(string key, string versionNumber, CancellationToken cancellationToken = default)
