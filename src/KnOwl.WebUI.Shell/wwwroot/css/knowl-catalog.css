@@ -36,6 +36,7 @@
 .knowl-card-fact { color:var(--z-muted); font-size:.6875rem; }
 .knowl-create-floating { position:fixed; right:2.5rem; bottom:2.5rem; z-index:35; }
 .knowl-workspace.knowl-catalog-constrained .knowl-create-floating { position:static; right:auto; bottom:auto; margin-left:auto; }
+.knowl-workspace:has(.knowl-catalog[data-catalog-view-mode="cards"]) .knowl-create-floating { position:static; right:auto; bottom:auto; margin-left:auto; }
 .knowl-create-floating .z-fab:focus-visible { outline:3px solid var(--z-primary); outline-offset:3px; }
 .knowl-icon-action { display:inline-flex; align-items:center; justify-content:center; flex:0 0 2rem; width:2rem; height:2rem; min-height:2rem; padding:0; border:0; border-radius:.4rem; background:transparent; color:var(--z-text); box-shadow:none; line-height:1; }
 .knowl-icon-action:hover,.knowl-action-menu.is-open > .knowl-icon-action { background:var(--z-surface-subtle); color:var(--z-text); }
@@ -76,6 +77,3 @@
 .knowl-catalog:not([data-catalog-ready]) [data-catalog-empty] { display:none !important; }
 
 .knowl-card-fact { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-
-/* Only the card scroll surface reserves room for the floating action. */
-.knowl-workspace:has([data-knowl-create-host]) [data-catalog-cards] { padding-bottom:5rem; }

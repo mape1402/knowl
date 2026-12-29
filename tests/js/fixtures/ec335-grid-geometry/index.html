@@ -11,6 +11,8 @@
         .knowl-create-floating .z-fab { height: 40px; width: 40px; }
         .knowl-catalog-grid { overflow: hidden; }
         .fixture-row-action { position: absolute; top: 40px; right: 32px; height: 40px; width: 40px; }
+        .fixture-cards { position: relative; min-height: 700px; }
+        .fixture-card-action { position: absolute; top: 40px; right: 32px; height: 40px; width: 40px; }
     </style>
     <script>
         window.KnOwlCatalogOrder = { orderRows: rows => rows };
@@ -41,6 +43,18 @@
                     (shortViewport ? constrained && position === 'static' : !constrained && position === 'fixed')
             };
         };
+        window.measureCardGeometry = () => {
+            const action = document.querySelector('.fixture-card-action').getBoundingClientRect();
+            const floating = document.querySelector('.knowl-create-floating');
+            const fab = floating.getBoundingClientRect();
+            const overlap = action.left < fab.right && action.right > fab.left &&
+                action.top < fab.bottom && action.bottom > fab.top;
+            const position = getComputedStyle(floating).position;
+            return { viewport: `${innerWidth}x${innerHeight}`, scrollY, action: { top: action.top, bottom: action.bottom },
+                fab: { top: fab.top, bottom: fab.bottom }, position, overlap,
+                pass: document.querySelector('[data-knowl-catalog]').dataset.catalogViewMode === 'cards' &&
+                    position === 'static' && !overlap };
+        };
         window.addEventListener('load', () => {
             requestAnimationFrame(() => { document.getElementById('geometry-result').textContent = JSON.stringify(window.measureGeometry()); });
         });
@@ -60,7 +74,7 @@
             <button data-catalog-view="grid" type="button">Grid</button>
             <button data-catalog-view="cards" type="button">Cards</button>
             <span data-catalog-summary></span>
-            <div data-catalog-cards><article class="knowl-catalog-item"><h2>Fixture record</h2></article></div>
+            <div class="fixture-cards" data-catalog-cards><article class="knowl-catalog-item"><h2>Fixture record</h2></article><button class="fixture-card-action" type="button">Card</button></div>
             <div class="knowl-catalog-grid" data-catalog-grid>
                 <button class="fixture-row-action" type="button">Row</button>
             </div>
