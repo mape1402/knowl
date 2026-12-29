@@ -3,6 +3,7 @@ using KnOwl.Contracts.Registry;
 using KnOwl.ControlPlane.Registry;
 using KnOwl.ControlPlane.Storage.EntityFramework.Design.Data;
 using Microsoft.EntityFrameworkCore;
+using System.Data.Common;
 
 namespace KnOwl.ControlPlane.Storage.EntityFramework.Registry;
 
@@ -21,7 +22,7 @@ internal sealed class BoundedContextRegistryRepository(KnOwlDbContext db) : IBou
             Key = key, VersionNumber = versionNumber, OwnerTeam = ownerTeam, Lifecycle = lifecycle
         };
         db.Add(context);
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveRegistration(cancellationToken);
         return context.ToRegistration();
     }
 
@@ -52,7 +53,7 @@ internal sealed class BoundedContextRegistryRepository(KnOwlDbContext db) : IBou
         };
         db.Add(service);
         db.AddRange(environments.Select(id => new ServiceEnvironment { ServiceId = service.Id, EnvironmentId = id }));
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveRegistration(cancellationToken);
         return ToRegistration(service, environments);
     }
 
@@ -82,7 +83,7 @@ internal sealed class BoundedContextRegistryRepository(KnOwlDbContext db) : IBou
             BoundedContextId = boundedContextId,
             ServiceId = serviceId
         });
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveRegistration(cancellationToken);
     }
 
     public async Task<BoundedContextRegistration?> GetBoundedContext(
@@ -190,6 +191,27 @@ internal sealed class BoundedContextRegistryRepository(KnOwlDbContext db) : IBou
     private static ServiceRegistration ToRegistration(ServiceVersion service, Guid[] environments)
         => new(service.Id, service.BoundedContextId, service.Key, service.VersionNumber,
             service.OwnerTeam, service.Lifecycle, Array.AsReadOnly(environments));
+
+    private async Task SaveRegistration(CancellationToken cancellationToken)
+    {
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateException error) when (IsUniqueViolation(error))
+        {
+            throw new InvalidOperationException("A registry identity or ownership assignment already exists.", error);
+        }
+    }
+
+    private static bool IsUniqueViolation(DbUpdateException error)
+    {
+        if (error.InnerException is not DbException provider) return false;
+        if (provider.SqlState == "23505") return true;
+        var type = provider.GetType();
+        if (type.FullName == "Microsoft.Data.SqlClient.SqlException")
+            return type.GetProperty("Number")?.GetValue(provider) is int sqlCode && sqlCode is 2601 or 2627;
+        if (type.FullName == "Microsoft.Data.Sqlite.SqliteException")
+            return type.GetProperty("SqliteExtendedErrorCode")?.GetValue(provider) is int sqliteCode && sqliteCode is 1555 or 2067;
+        return false;
+    }
 
     private static void RequireRegistration(string key, string versionNumber, string ownerTeam, RegistryLifecycle lifecycle)
     {
