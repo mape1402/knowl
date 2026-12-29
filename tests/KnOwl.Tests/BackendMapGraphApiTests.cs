@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using KnOwl.Contracts.Registry;
 using KnOwl.Contracts.Artifacts;
 using KnOwl.ControlPlane.Api;
+using KnOwl.ControlPlane.Api.Contracts;
 using KnOwl.ControlPlane.Design.Core;
 using KnOwl.ControlPlane.Distribution.Core;
 using KnOwl.ControlPlane.Registry;
@@ -63,6 +64,18 @@ public sealed class BackendMapGraphApiTests
         Assert.NotNull(map);
         Assert.Contains(map.Nodes, n => n.Id.Kind == BackendMapNodeKind.Capability && n.Key == "sell" && n.OwnerTeam == "product");
         Assert.Contains(map.Edges, e => e.Relation == BackendMapRelationKind.Provides && e.From.Id == service.Id && e.To.Id == capability.Id);
+        var observed = new BackendMapEdge(new(BackendMapNodeKind.Orchestration, Guid.NewGuid()), BackendMapRelationKind.CallsChild,
+            new(BackendMapNodeKind.Orchestration, Guid.NewGuid()));
+        var compare = await client.PostAsJsonAsync("/api/v1/control-plane/registry/map/reconcile",
+            new ReconcileRuntimeLineageRequest(new(BackendMapNodeKind.Service, "orders", "1", "team"), [observed]));
+        Assert.Equal(HttpStatusCode.OK, compare.StatusCode);
+        var comparison = await compare.Content.ReadFromJsonAsync<RuntimeLineageReconciliation>();
+        Assert.NotNull(comparison);
+        Assert.Contains(RuntimeLineageDriftKind.UnlinkedChild, Assert.Single(comparison.Drift).Reasons);
+        var after = await client.GetFromJsonAsync<BackendMapGraph>(serviceUrl);
+        Assert.NotNull(after);
+        Assert.Equal(map.Nodes.Count, after.Nodes.Count);
+        Assert.Equal(map.Edges.Count, after.Edges.Count);
         Assert.Equal(HttpStatusCode.Conflict, (await client.GetAsync("/api/v1/control-plane/registry/map/event/placed/versions/1?ownerTeam=team")).StatusCode);
         await registry.AssignContractOwner(ContractArtifactType.Event, "placed", "1", context.Id, service.Id);
         var eventMap = await client.GetFromJsonAsync<BackendMapGraph>("/api/v1/control-plane/registry/map/event/placed/versions/1?ownerTeam=team");
