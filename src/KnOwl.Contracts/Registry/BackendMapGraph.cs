@@ -1,0 +1,28 @@
+namespace KnOwl.Contracts.Registry;
+
+/// <summary>Types of versioned inventory represented in the backend map.</summary>
+public enum BackendMapNodeKind { BoundedContext, Service, Capability, Api, Consumer, Event, Command, Orchestration }
+
+/// <summary>Declared relationships between backend inventory versions.</summary>
+public enum BackendMapRelationKind { Contains, Provides, Exposes, Produces, Consumes, DependsOn }
+
+/// <summary>Immutable identity of an exact inventory version.</summary>
+public sealed record BackendMapNodeId(BackendMapNodeKind Kind, Guid Id);
+
+/// <summary>A versioned node with explicit ownership.</summary>
+public sealed record BackendMapNode(BackendMapNodeId Id, string Key, string VersionNumber, string OwnerTeam);
+
+/// <summary>A directed, explicitly typed relationship between two exact versions.</summary>
+public sealed record BackendMapEdge(BackendMapNodeId From, BackendMapRelationKind Relation, BackendMapNodeId To);
+
+/// <summary>A connected component of declared backend inventory relationships.</summary>
+public sealed record BackendMapGraph(BackendMapNode Root, IReadOnlyList<BackendMapNode> Nodes, IReadOnlyList<BackendMapEdge> Edges);
+
+/// <summary>Exact root lookup; service ownership is never inferred.</summary>
+public sealed record BackendMapQuery(BackendMapNodeKind Kind, string Key, string VersionNumber, string OwnerTeam);
+
+/// <summary>Query the backend map by exact service, event, capability or orchestration.</summary>
+public interface IBackendMapGraph
+{
+    Task<BackendMapGraph?> Query(BackendMapQuery query, CancellationToken cancellationToken = default);
+}
