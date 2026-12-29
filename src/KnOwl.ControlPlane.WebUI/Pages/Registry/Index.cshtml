@@ -40,6 +40,16 @@
         </form>
         <div data-registry-result="owner" role="status" aria-live="polite"></div>
     </section>
+
+    <section class="od-list-shell" aria-labelledby="capability-title">
+        <h2 id="capability-title">Capability providers</h2>
+        <form data-registry-form="capability">
+            <label>Capability key <input name="capabilityKey" required maxlength="100" /></label>
+            <label>Version <input name="versionNumber" required maxlength="64" /></label>
+            <button type="submit">Find capability</button>
+        </form>
+        <div data-registry-result="capability" role="status" aria-live="polite"></div>
+    </section>
 </section>
 
 @section Scripts {
