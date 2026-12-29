@@ -1,0 +1,74 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '../../src/KnOwl.ControlPlane.WebUI/wwwroot/js/backend-map.js'), 'utf8');
+
+function node(tag) {
+  return { tag, textContent: '', children: [], events: {}, append(...children) { this.children.push(...children); },
+    replaceChildren(...children) { this.children = children; }, addEventListener(name, cb) { this.events[name] = cb; } };
+}
+function setup(fetch) {
+  const form = node('form');
+  form.elements = Object.fromEntries(Object.entries({ kind: 'service', key: 'a & b', version: '1', owner: 'team' }).map(([k, value]) => [k, { value }]));
+  const status = node('p'), results = node('div'), detail = node('div'), button = node('button');
+  const elements = { '[data-map-query]': form, '[data-map-status]': status, '[data-map-results]': results, '[data-map-detail]': detail, '[data-map-export]': button };
+  const root = { dataset: { registryBase: '/prefix/api/v1/control-plane/registry' }, querySelector: selector => elements[selector] };
+  const document = { querySelector: () => root, createElement: node };
+  vm.runInNewContext(source, { document, fetch, encodeURIComponent, Blob, URL });
+  return { form, status, results, detail, button, submit: () => form.events.submit({ preventDefault() {} }) };
+}
+const item = { id: { kind: 1, id: 'id-1' }, key: '<script>', versionNumber: '1', ownerTeam: 'team' };
+
+test('loads exact version and renders untrusted values as text', async () => {
+  let requested;
+  const page = setup(async url => { requested = url; return { ok: true, json: async () => ({ nodes: [item], edges: [] }) }; });
+  await page.submit();
+  assert.equal(requested, '/prefix/api/v1/control-plane/registry/map/service/a%20%26%20b/versions/1?ownerTeam=team');
+  assert.match(page.status.textContent, /No relationships/);
+  const nodeButton = page.results.children[0].children[1].children[0].children[0];
+  assert.match(nodeButton.textContent, /<script>/);
+  nodeButton.events.click();
+  assert.match(page.detail.children[0].children[1].textContent, /<script>/);
+  assert.equal(page.button.disabled, false);
+});
+
+test('unresolved graph cannot be exported or presented as complete', async () => {
+  const page = setup(async () => ({ ok: false, status: 409 }));
+  await page.submit();
+  assert.match(page.status.textContent, /ambiguous or incomplete/);
+  assert.equal(page.button.disabled, true);
+  assert.equal(page.results.children.length, 0);
+});
+
+test('rejects whitespace rather than silently changing an identity', async () => {
+  let calls = 0;
+  const page = setup(async () => { calls++; });
+  page.form.elements.owner.value = ' team ';
+  await page.submit();
+  assert.equal(calls, 0);
+  assert.match(page.status.textContent, /without surrounding spaces/);
+});
+
+test('dangling relationships cannot be exported as a complete graph', async () => {
+  const page = setup(async () => ({ ok: true, json: async () => ({ nodes: [item], edges: [{ from: item.id, to: { kind: 2, id: 'missing' }, relation: 1 }] }) }));
+  await page.submit();
+  assert.match(page.status.textContent, /could not be loaded/);
+  assert.equal(page.button.disabled, true);
+  assert.equal(page.results.children.length, 0);
+});
+
+test('a slow earlier request cannot overwrite a later result', async () => {
+  let finish;
+  const page = setup(url => url.includes('/old/') ? new Promise(resolve => { finish = resolve; }) : Promise.resolve({ ok: false, status: 404 }));
+  page.form.elements.key.value = 'old';
+  const first = page.submit();
+  page.form.elements.key.value = 'new';
+  await page.submit();
+  finish({ ok: true, json: async () => ({ nodes: [item], edges: [] }) });
+  await first;
+  assert.match(page.status.textContent, /No exact version/);
+  assert.equal(page.button.disabled, true);
+});

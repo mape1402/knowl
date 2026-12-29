@@ -1,0 +1,26 @@
+@page "/registry/map"
+@{
+    ViewData["Title"] = "Backend Map";
+}
+
+<section class="dashboard-section" data-backend-map data-registry-base="@Url.Content("~/api/v1/control-plane/registry")">
+    <div class="knowl-page-heading">
+        <h1 class="od-page-title">Backend Map</h1>
+        <p class="od-page-subtitle">Explore recorded relationships for an exact, explicitly owned version.</p>
+    </div>
+    <form data-map-query>
+        <label>Type <select name="kind"><option value="service">Service</option><option value="event">Event</option><option value="capability">Capability</option><option value="orchestration">Orchestration</option></select></label>
+        <label>Key <input name="key" required maxlength="100" /></label>
+        <label>Version <input name="version" required maxlength="64" /></label>
+        <label>Owner team <input name="owner" required maxlength="100" /></label>
+        <button type="submit">Explore map</button>
+    </form>
+    <p data-map-status role="status" aria-live="polite"></p>
+    <div data-map-results></div>
+    <div data-map-detail aria-live="polite"></div>
+    <button type="button" data-map-export disabled>Export JSON</button>
+</section>
+
+@section Scripts {
+    <script src="~/_content/KnOwl.ControlPlane.WebUI/js/backend-map.js" asp-append-version="true"></script>
+}
