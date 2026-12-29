@@ -119,8 +119,9 @@
             if (mode !== 'grid') return;
             const workspace = root.closest('.knowl-workspace');
             if (!workspace) return;
-            // Match Krackend: the floating action overlays the full-height grid.
-            const available = workspace.getBoundingClientRect().bottom - gridHost.getBoundingClientRect().top;
+            const floating = workspace.querySelector('.knowl-create-floating');
+            const bottom = floating?.getBoundingClientRect().top || workspace.getBoundingClientRect().bottom;
+            const available = bottom - gridHost.getBoundingClientRect().top - (floating ? 12 : 1);
             gridHost.style.setProperty('--knowl-grid-height', `${Math.max(80, Math.floor(available - 1))}px`);
         };
         window.addEventListener('resize', fitGrid);
@@ -134,7 +135,7 @@
             const countTotal = server ? total : matches().length;
             const isLoading = pendingLoads > 0 || (mode === 'grid' && gridBootstrapping);
             summary.textContent = isLoading ? 'Loading records…' : failed ? 'Unable to load records. Try again.' : countTotal ? `${Math.min(count, countTotal)} loaded of ${countTotal}` : query() ? 'No matching records' : 'No records yet';
-            empty.textContent = query() ? emptyMessage : emptyMessage.replace(/^No matching ([^.]+)\./, 'No $1 yet.');
+            empty.textContent = query() ? emptyMessage : `No ${root.dataset.catalogLabel || 'records'} yet.`;
             empty.hidden = countTotal !== 0 || mode !== 'cards' || !!cardsHost.querySelector('.z-message');
             sentinel.hidden = mode !== 'cards' || cardsLimit >= countTotal;
             more.hidden = mode !== 'cards' || pendingLoads > 0 || (!failed && ('IntersectionObserver' in window || cardsLimit >= countTotal));
