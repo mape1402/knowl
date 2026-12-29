@@ -3,10 +3,12 @@ using KnOwl.Contracts.Authorization;
 using KnOwl.Contracts.Registry;
 using KnOwl.ControlPlane.Api.Contracts;
 using KnOwl.ControlPlane.Registry;
+using KnOwl.Documentation.Storage;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace KnOwl.ControlPlane.Api;
 
@@ -21,6 +23,24 @@ internal static class RegistryEndpointExtensions
     internal static void MapKnOwlRegistry(this RouteGroupBuilder api, KnOwlApiAuthorizationOptions authorization)
     {
         var group = api.MapGroup("/registry").WithTags("KnOwl Backend Registry");
+
+        group.MapPost("/map/documentation", async ([FromBody] LinkBackendMapDocumentationRequest request,
+            [FromServices] IBackendMapDocumentationRegistry registry, [FromServices] IServiceProvider services,
+            CancellationToken cancellationToken) =>
+        {
+            if (request.Query is null || request.Documentation is null) return Results.BadRequest();
+            var doc = request.Documentation;
+            if (!DocumentationSegment(doc.SpaceKey, 120) || !DocumentationSegment(doc.TopicKey, 120) ||
+                !DocumentationSegment(doc.PageKey, 120) || !DocumentationSegment(doc.VersionNumber, 50) || doc.VersionNumber == "latest")
+                return Results.BadRequest();
+            var documents = services.GetService<IDocumentationRepository>();
+            if (documents is null) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            if (await documents.GetVersionByPath(doc.SpaceKey, doc.TopicKey, doc.PageKey, doc.VersionNumber,
+                cancellationToken: cancellationToken) is null) return Results.NotFound();
+            try { await registry.Link(request.Query, doc, cancellationToken); return Results.NoContent(); }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy).RequireKnOwlPolicy(authorization.DocumentationReadPolicy);
 
         group.MapPost("/map/orchestrations", async ([FromBody] RegisterBackendMapOrchestrationRequest request,
             [FromServices] IBackendMapOrchestrationRegistry registry, CancellationToken cancellationToken) =>
@@ -359,6 +379,9 @@ internal static class RegistryEndpointExtensions
             catch (InvalidOperationException) { return Results.Conflict(); }
         }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
     }
+
+    private static bool DocumentationSegment(string? value, int maximum) => IsExactValue(value, maximum) &&
+        value is not "." and not ".." && !value!.Any(c => c is '/' or '\\' || char.IsControl(c));
 
     private static ContractArtifactType? ParseContractType(string type)
         => type.Equals("event", StringComparison.OrdinalIgnoreCase) ? ContractArtifactType.Event :
