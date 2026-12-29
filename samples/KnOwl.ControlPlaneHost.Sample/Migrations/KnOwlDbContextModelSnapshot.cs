@@ -1358,6 +1358,63 @@ namespace KnOwl.Migrations
                     b.ToTable("RuntimeNodes", (string)null);
                 });
 
+            modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.ApiOperationVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AuthenticationRequirementsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HttpMethod")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("HttpPath")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("RequestContractJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ResponseContractJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Rpc")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Transport")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("VersionNumber")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServiceId", "Key", "VersionNumber")
+                        .IsUnique();
+
+                    b.ToTable("ApiOperationVersions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ApiOperationVersions_Transport", "([Transport] = 'http' AND [HttpMethod] IS NOT NULL AND [HttpPath] IS NOT NULL AND [Rpc] IS NULL) OR ([Transport] = 'grpc' AND [HttpMethod] IS NULL AND [HttpPath] IS NULL AND [Rpc] IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.BoundedContextVersion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1796,6 +1853,15 @@ namespace KnOwl.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Environment");
+                });
+
+            modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.ApiOperationVersion", b =>
+                {
+                    b.HasOne("KnOwl.ControlPlane.Storage.EntityFramework.Registry.ServiceVersion", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.CapabilityProvider", b =>

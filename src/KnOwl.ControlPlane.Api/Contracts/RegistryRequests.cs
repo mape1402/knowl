@@ -22,3 +22,9 @@ public sealed record ContractFlowServiceRequest(Guid ServiceId);
 
 /// <summary>Explicit orchestration identity and version consuming a contract.</summary>
 public sealed record ContractFlowOrchestrationRequest(string Key, string VersionNumber);
+
+/// <summary>Explicit operation details for an existing service version.</summary>
+public sealed record RegisterApiOperationRequest(
+    string Key, string VersionNumber, string Transport, string? HttpMethod, string? HttpPath, string? Rpc,
+    ApiOperationContract? RequestContract, ApiOperationContract? ResponseContract,
+    IReadOnlyList<string> AuthenticationRequirements);

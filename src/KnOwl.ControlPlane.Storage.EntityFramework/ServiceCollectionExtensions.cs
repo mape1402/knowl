@@ -28,6 +28,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBoundedContextRegistry>(provider => provider.GetRequiredService<IBoundedContextRegistryRepository>());
         services.AddScoped<IContractFlowRegistryRepository>(provider => (IContractFlowRegistryRepository)provider.GetRequiredService<IBoundedContextRegistryRepository>());
         services.AddScoped<IContractFlowRegistry>(provider => provider.GetRequiredService<IContractFlowRegistryRepository>());
+        services.AddScoped<IApiOperationRegistryRepository, ApiOperationRegistryRepository>();
+        services.AddScoped<IApiOperationRegistry>(provider => provider.GetRequiredService<IApiOperationRegistryRepository>());
         services.AddScoped<ICapabilityRegistryRepository, CapabilityRegistryRepository>();
         services.AddScoped<ICapabilityRegistry>(provider => provider.GetRequiredService<ICapabilityRegistryRepository>());
         services.AddScoped<IEventRepository, EventRepository>();

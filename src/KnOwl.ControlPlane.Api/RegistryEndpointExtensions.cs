@@ -22,6 +22,32 @@ internal static class RegistryEndpointExtensions
     {
         var group = api.MapGroup("/registry").WithTags("KnOwl Backend Registry");
 
+        group.MapGet("/services/{serviceId:guid}/operations/{operationKey}/versions/{versionNumber}", async (
+            Guid serviceId, string operationKey, string versionNumber, [FromServices] IApiOperationRegistry registry, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var operation = await registry.GetOperation(serviceId, operationKey, versionNumber, cancellationToken);
+                return operation is null ? Results.NotFound() : Results.Ok(operation);
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+
+        group.MapPost("/services/{serviceId:guid}/operations", async (
+            Guid serviceId, [FromBody] RegisterApiOperationRequest request,
+            [FromServices] IApiOperationRegistryRepository registry, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var value = await registry.RegisterOperation(new ApiOperationRegistration(Guid.Empty, serviceId, request.Key, request.VersionNumber, request.Transport,
+                    request.HttpMethod, request.HttpPath, request.Rpc, request.RequestContract, request.ResponseContract, request.AuthenticationRequirements), cancellationToken);
+                return Results.Created($"/api/v1/control-plane/registry/services/{serviceId}/operations/{Uri.EscapeDataString(value.Key)}/versions/{Uri.EscapeDataString(value.VersionNumber)}", value);
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+
         group.MapGet("/contracts/{contractType}/{contractKey}/versions/{versionNumber}/flow", async (
             string contractType, string contractKey, string versionNumber, [FromServices] IContractFlowRegistry registry, CancellationToken cancellationToken) =>
         {

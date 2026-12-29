@@ -70,3 +70,18 @@ internal sealed class ContractFlowParticipant
     public string? OrchestrationKey { get; init; }
     public string? OrchestrationVersion { get; init; }
 }
+
+internal sealed class ApiOperationVersion
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required Guid ServiceId { get; init; }
+    public required string Key { get; init; }
+    public required string VersionNumber { get; init; }
+    public required string Transport { get; init; }
+    public string? HttpMethod { get; init; }
+    public string? HttpPath { get; init; }
+    public string? Rpc { get; init; }
+    public string? RequestContractJson { get; init; }
+    public string? ResponseContractJson { get; init; }
+    public required string AuthenticationRequirementsJson { get; init; }
+}

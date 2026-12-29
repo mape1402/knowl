@@ -97,5 +97,21 @@ internal static class RegistryModelConfiguration
             entity.HasOne<CommandVersion>().WithMany().HasForeignKey(x => x.CommandVersionId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<ServiceVersion>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Restrict);
         });
+
+        modelBuilder.Entity<ApiOperationVersion>(entity =>
+        {
+            entity.ToTable("ApiOperationVersions", table => table.HasCheckConstraint(
+                "CK_ApiOperationVersions_Transport",
+                "([Transport] = 'http' AND [HttpMethod] IS NOT NULL AND [HttpPath] IS NOT NULL AND [Rpc] IS NULL) OR ([Transport] = 'grpc' AND [HttpMethod] IS NULL AND [HttpPath] IS NULL AND [Rpc] IS NOT NULL)"));
+            entity.HasIndex(x => new { x.ServiceId, x.Key, x.VersionNumber }).IsUnique();
+            entity.Property(x => x.Key).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.VersionNumber).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.Transport).HasMaxLength(16).IsRequired();
+            entity.Property(x => x.HttpMethod).HasMaxLength(16);
+            entity.Property(x => x.HttpPath).HasMaxLength(1000);
+            entity.Property(x => x.Rpc).HasMaxLength(300);
+            entity.Property(x => x.AuthenticationRequirementsJson).IsRequired();
+            entity.HasOne<ServiceVersion>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Restrict);
+        });
     }
 }
