@@ -14,11 +14,13 @@ function setup(fetch) {
   const form = node('form');
   form.elements = Object.fromEntries(Object.entries({ kind: 'service', key: 'a & b', version: '1', owner: 'team' }).map(([k, value]) => [k, { value }]));
   const status = node('p'), results = node('div'), detail = node('div'), button = node('button');
-  const elements = { '[data-map-query]': form, '[data-map-status]': status, '[data-map-results]': results, '[data-map-detail]': detail, '[data-map-export]': button };
+  const filters = node('form');
+  filters.elements = { context: { value: '' }, service: { value: '' }, version: { value: '' } };
+  const elements = { '[data-map-query]': form, '[data-map-filter]': filters, '[data-map-status]': status, '[data-map-results]': results, '[data-map-detail]': detail, '[data-map-export]': button };
   const root = { dataset: { registryBase: '/prefix/api/v1/control-plane/registry' }, querySelector: selector => elements[selector] };
   const document = { querySelector: () => root, createElement: node };
   vm.runInNewContext(source, { document, fetch, encodeURIComponent, Blob, URL });
-  return { form, status, results, detail, button, submit: () => form.events.submit({ preventDefault() {} }) };
+  return { form, filters, status, results, detail, button, submit: () => form.events.submit({ preventDefault() {} }), filter: () => filters.events.submit({ preventDefault() {} }) };
 }
 const item = { id: { kind: 1, id: 'id-1' }, key: '<script>', versionNumber: '1', ownerTeam: 'team' };
 
@@ -58,6 +60,27 @@ test('dangling relationships cannot be exported as a complete graph', async () =
   assert.match(page.status.textContent, /could not be loaded/);
   assert.equal(page.button.disabled, true);
   assert.equal(page.results.children.length, 0);
+});
+
+test('filters follow explicit ownership and do not choose an ambiguous service version', async () => {
+  const context = { id: { kind: 0, id: 'ctx' }, key: 'sales', versionNumber: '1', ownerTeam: 'domain' };
+  const service = { id: { kind: 1, id: 'svc' }, key: 'orders', versionNumber: '1', ownerTeam: 'team' };
+  const service2 = { id: { kind: 1, id: 'svc2' }, key: 'orders', versionNumber: '2', ownerTeam: 'team' };
+  const graph = { root: context, nodes: [context, service, service2], edges: [
+    { from: context.id, to: service.id, relation: 0 }, { from: context.id, to: service2.id, relation: 0 }
+  ] };
+  const page = setup(async () => ({ ok: true, json: async () => graph }));
+  await page.submit();
+  page.filters.elements.context.value = 'sales';
+  page.filters.elements.service.value = 'orders';
+  page.filter();
+  assert.match(page.status.textContent, /multiple versions/);
+  assert.equal(page.button.disabled, true);
+  page.filters.elements.service.value = '';
+  page.filters.elements.version.value = '2';
+  page.filter();
+  assert.equal(page.results.children[0].children[1].children.length, 1);
+  assert.match(page.results.children[0].children[1].children[0].children[0].textContent, /orders @ 2/);
 });
 
 test('a slow earlier request cannot overwrite a later result', async () => {

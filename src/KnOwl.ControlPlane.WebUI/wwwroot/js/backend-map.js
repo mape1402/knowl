@@ -2,6 +2,7 @@
     const root = document.querySelector('[data-backend-map]');
     if (!root) return;
     const form = root.querySelector('[data-map-query]');
+    const filters = root.querySelector('[data-map-filter]');
     const status = root.querySelector('[data-map-status]');
     const results = root.querySelector('[data-map-results]');
     const detail = root.querySelector('[data-map-detail]');
@@ -9,6 +10,7 @@
     const base = root.dataset.registryBase.replace(/\/$/, '');
     const segment = value => encodeURIComponent(value);
     let graph = null;
+    let displayed = null;
     let requestNumber = 0;
 
     function textElement(tag, text) {
@@ -62,10 +64,58 @@
         results.replaceChildren(container);
     }
 
+    function sameId(left, right) { return left.kind === right.kind && left.id === right.id; }
+
+    function applyFilters() {
+        if (!graph) return;
+        const context = filters.elements.context.value;
+        const service = filters.elements.service.value;
+        const version = filters.elements.version.value;
+        if ([context, service, version].some(value => value !== value.trim())) {
+            status.textContent = 'Filter values must not have surrounding spaces.';
+            displayed = null; exportButton.disabled = true; results.replaceChildren(); detail.replaceChildren();
+            return;
+        }
+        let candidates = graph.nodes;
+        function narrow(key, kind) {
+            if (!key) return true;
+            const matches = candidates.filter(node => node.id.kind === kind && node.key === key);
+            if (matches.length !== 1) {
+                status.textContent = matches.length ? 'The filter matches multiple versions; choose an exact root.' : 'No recorded version matches this filter.';
+                return false;
+            }
+            const selected = [matches[0].id];
+            for (let i = 0; i < selected.length; i++) {
+                for (const edge of graph.edges) {
+                    if (!sameId(edge.from, selected[i]) || selected.some(id => sameId(id, edge.to))) continue;
+                    if (candidates.some(node => sameId(node.id, edge.to))) selected.push(edge.to);
+                }
+            }
+            candidates = candidates.filter(node => selected.some(id => sameId(id, node.id)));
+            return true;
+        }
+        if (!narrow(context, 0) || !narrow(service, 1)) {
+            displayed = null;
+            exportButton.disabled = true;
+            results.replaceChildren(); detail.replaceChildren();
+            return;
+        }
+        if (version) candidates = candidates.filter(node => node.versionNumber === version);
+        const edges = graph.edges.filter(edge => candidates.some(node => sameId(node.id, edge.from)) && candidates.some(node => sameId(node.id, edge.to)));
+        displayed = { root: graph.root && candidates.some(node => sameId(node.id, graph.root.id)) ? graph.root : null, nodes: candidates, edges };
+        detail.replaceChildren();
+        render(displayed);
+        status.textContent = candidates.length ? 'Showing filtered recorded versions.' : 'No recorded version matches this filter.';
+        exportButton.disabled = false;
+    }
+
+    filters.addEventListener('submit', event => { event.preventDefault(); applyFilters(); });
+
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const serial = ++requestNumber;
         graph = null;
+        displayed = null;
         exportButton.disabled = true;
         results.replaceChildren();
         detail.replaceChildren();
@@ -90,6 +140,7 @@
             if (serial !== requestNumber) return;
             if (!validGraph(data)) throw new Error('Invalid graph');
             graph = data;
+            displayed = data;
             render(data);
             status.textContent = data.nodes.length === 1 && data.edges.length === 0 ? 'No relationships recorded for this version.' : 'Showing recorded relationships.';
             exportButton.disabled = false;
@@ -99,8 +150,8 @@
     });
 
     exportButton.addEventListener('click', () => {
-        if (!graph) return;
-        const url = URL.createObjectURL(new Blob([JSON.stringify(graph, null, 2)], { type: 'application/json' }));
+        if (!displayed) return;
+        const url = URL.createObjectURL(new Blob([JSON.stringify(displayed, null, 2)], { type: 'application/json' }));
         const link = document.createElement('a');
         link.href = url;
         link.download = 'backend-map.json';

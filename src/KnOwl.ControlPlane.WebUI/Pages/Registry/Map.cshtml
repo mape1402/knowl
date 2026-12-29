@@ -16,6 +16,12 @@
         <button type="submit">Explore map</button>
     </form>
     <p data-map-status role="status" aria-live="polite"></p>
+    <form data-map-filter>
+        <label>Bounded context key <input name="context" maxlength="100" /></label>
+        <label>Service key <input name="service" maxlength="100" /></label>
+        <label>Displayed version <input name="version" maxlength="64" /></label>
+        <button type="submit">Filter recorded versions</button>
+    </form>
     <div data-map-results></div>
     <div data-map-detail aria-live="polite"></div>
     <button type="button" data-map-export disabled>Export JSON</button>
