@@ -2,6 +2,8 @@
 
 The Control Plane exposes versioned registry operations under `/api/v1/control-plane/registry`. Configure `KnOwlApiAuthorizationOptions.RegistryReadPolicy` and `RegistryWritePolicy` for these routes; the existing fallback policy also applies when configured.
 
+`GET /map/{service|event|capability|orchestration}/{key}/versions/{versionNumber}?ownerTeam={ownerTeam}` queries a connected graph of explicitly recorded inventory. Nodes include kind, identity, exact key, version and owner; edges are directed and typed. An unknown exact root returns 404, malformed input returns 400, and ambiguous identities or related versions lacking an explicit owner return 409. The current flow inventory stores orchestration references only by key and version, without an authoritative owner or stable local identity: querying such a reference or a connected graph containing one returns 409 until that identity is supplied. This is a partial draft capability and does not indicate a complete orchestration graph or the existence of any unrecorded relationship.
+
 * `GET /contexts/{contextKey}/versions/{versionNumber}` returns the exact bounded-context registration.
 * `GET /contexts/{contextId}/services/{serviceKey}/versions/{versionNumber}` returns the exact service registration and its explicit environment IDs.
 * `GET /contracts/{event|command}/{contractKey}/versions/{versionNumber}/owner` returns the explicit context and optional service owner for that exact contract version.

@@ -1,0 +1,103 @@
+using System.Net;
+using System.Net.Http.Json;
+using KnOwl.Contracts.Registry;
+using KnOwl.Contracts.Artifacts;
+using KnOwl.ControlPlane.Api;
+using KnOwl.ControlPlane.Design.Core;
+using KnOwl.ControlPlane.Distribution.Core;
+using KnOwl.ControlPlane.Registry;
+using KnOwl.ControlPlane.Storage.EntityFramework;
+using KnOwl.ControlPlane.Storage.EntityFramework.Design.Data;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace KnOwl.Tests;
+
+public sealed class BackendMapGraphApiTests
+{
+    [Fact]
+    public async Task PersistedInventoryIsAvailableThroughTheApiAndUnownedReferencesFailExplicitly()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        var database = Guid.NewGuid().ToString();
+        builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseInMemoryDatabase(database));
+        await using var app = builder.Build();
+        app.MapKnOwlControlPlaneApi();
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+        var env = new RuntimeEnvironment { Code = "test", Name = "Test" };
+        db.Add(env);
+        db.Events.Add(new EventDefinition { Key = "placed", Versions = [new EventVersion { VersionNumber = "1" }] });
+        await db.SaveChangesAsync();
+        var registry = scope.ServiceProvider.GetRequiredService<IBoundedContextRegistryRepository>();
+        var context = await registry.RegisterBoundedContext("sales", "1", "domain", RegistryLifecycle.Active);
+        var service = await registry.RegisterService(context.Id, "orders", "1", "team", RegistryLifecycle.Active, [env.Id]);
+        var caps = scope.ServiceProvider.GetRequiredService<ICapabilityRegistryRepository>();
+        var capability = await caps.RegisterCapability("sell", "1", "product", "stable");
+        await caps.AddProvider(capability.Id, service.Id);
+        await caps.RegisterCapability("orphan", "1", "product", "stable");
+        var orphan = await client.GetFromJsonAsync<BackendMapGraph>("/api/v1/control-plane/registry/map/capability/orphan/versions/1?ownerTeam=product");
+        Assert.NotNull(orphan);
+        Assert.Single(orphan.Nodes);
+        Assert.Empty(orphan.Edges);
+        const string serviceUrl = "/api/v1/control-plane/registry/map/service/orders/versions/1?ownerTeam=team";
+        var map = await client.GetFromJsonAsync<BackendMapGraph>(serviceUrl);
+        Assert.NotNull(map);
+        Assert.Contains(map.Nodes, n => n.Id.Kind == BackendMapNodeKind.Capability && n.Key == "sell" && n.OwnerTeam == "product");
+        Assert.Contains(map.Edges, e => e.Relation == BackendMapRelationKind.Provides && e.From.Id == service.Id && e.To.Id == capability.Id);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.GetAsync("/api/v1/control-plane/registry/map/event/placed/versions/1?ownerTeam=team")).StatusCode);
+        await registry.AssignContractOwner(ContractArtifactType.Event, "placed", "1", context.Id, service.Id);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/control-plane/registry/map/event/placed/versions/1?ownerTeam=team")).StatusCode);
+        var flows = scope.ServiceProvider.GetRequiredService<IContractFlowRegistryRepository>();
+        await flows.AddOrchestrationConsumer(ContractArtifactType.Event, "placed", "1", "workflow", "1");
+        Assert.Equal(HttpStatusCode.Conflict, (await client.GetAsync(serviceUrl)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.GetAsync("/api/v1/control-plane/registry/map/orchestration/workflow/versions/1?ownerTeam=team")).StatusCode);
+        var secondContext = await registry.RegisterBoundedContext("other", "1", "domain", RegistryLifecycle.Active);
+        await registry.RegisterService(secondContext.Id, "orders", "1", "team", RegistryLifecycle.Active, [env.Id]);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.GetAsync(serviceUrl)).StatusCode);
+    }
+
+    [Fact]
+    public async Task GraphApiRequiresExplicitOwnershipAndPreservesErrorSemantics()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseInMemoryDatabase(Guid.NewGuid().ToString()));
+        var graph = new TestGraph();
+        builder.Services.AddSingleton<IBackendMapGraph>(graph);
+        await using var app = builder.Build();
+        app.MapKnOwlControlPlaneApi();
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        const string root = "/api/v1/control-plane/registry/map/service/orders/versions/1";
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(root)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(root + "?ownerTeam=%20team")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(root.Replace("/service/", "/unknown/") + "?ownerTeam=team")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(root + "?ownerTeam=missing")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.GetAsync(root + "?ownerTeam=ambiguous")).StatusCode);
+        var result = await client.GetFromJsonAsync<BackendMapGraph>(root + "?ownerTeam=team");
+        Assert.NotNull(result);
+        Assert.Equal("team", result.Root.OwnerTeam);
+        Assert.Equal(new BackendMapQuery(BackendMapNodeKind.Service, "orders", "1", "team"), graph.LastQuery);
+    }
+
+    private sealed class TestGraph : IBackendMapGraph
+    {
+        public BackendMapQuery? LastQuery { get; private set; }
+        public Task<BackendMapGraph?> Query(BackendMapQuery query, CancellationToken cancellationToken = default)
+        {
+            LastQuery = query;
+            if (query.OwnerTeam == "ambiguous") throw new InvalidOperationException("Ambiguous version.");
+            if (query.OwnerTeam == "missing") return Task.FromResult<BackendMapGraph?>(null);
+            var root = new BackendMapNode(new(BackendMapNodeKind.Service, Guid.NewGuid()), query.Key, query.VersionNumber, query.OwnerTeam);
+            return Task.FromResult<BackendMapGraph?>(new(root, [root], []));
+        }
+    }
+}
