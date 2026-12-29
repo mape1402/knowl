@@ -149,15 +149,20 @@ internal sealed class BackendMapGraphRepository(KnOwlDbContext db) : IBackendMap
             if (matches.Length > 1) throw new InvalidOperationException("An API contract reference is ambiguous.");
             return matches.Length == 1 ? matches[0].Id : null;
         }
+        var requests = new Dictionary<BackendMapNodeId, BackendMapNodeId>();
         foreach (var o in operations)
         {
             var api = Id(BackendMapNodeKind.Api, o.Id);
-            foreach (var json in new[] { o.RequestContractJson, o.ResponseContractJson })
+            foreach (var (json, isRequest) in new[] { (o.RequestContractJson, true), (o.ResponseContractJson, false) })
             {
                 if (json is null) continue;
                 var contract = ResolveReference(json);
                 if (contract is null) { if (ids.Contains(api)) broken.Add(api); }
-                else Link(api, BackendMapRelationKind.DependsOn, contract);
+                else
+                {
+                    Link(api, BackendMapRelationKind.DependsOn, contract);
+                    if (isRequest) requests.Add(api, contract);
+                }
             }
         }
         BackendMapNodeKind? Kind(string kind) => kind switch
@@ -173,7 +178,11 @@ internal sealed class BackendMapGraphRepository(KnOwlDbContext db) : IBackendMap
         }
 
         var byNode = documentation.ToLookup(x => new BackendMapNodeId(x.NodeKind, x.NodeId), x => x.VersionId);
-        nodes = nodes.Select(node => node with { DocumentationVersionIds = byNode[node.Id].OrderBy(id => id).ToArray() }).ToList();
+        nodes = nodes.Select(node => node with
+        {
+            RequestContractId = requests.GetValueOrDefault(node.Id),
+            DocumentationVersionIds = byNode[node.Id].OrderBy(id => id).ToArray()
+        }).ToList();
         var graph = BackendMapGraphCalculator.Query(query, nodes, edges);
         if (graph is not null && graph.Nodes.Any(n => broken.Contains(n.Id)))
             throw new InvalidOperationException("A related inventory version or orchestration has no unambiguous identity and owner.");
