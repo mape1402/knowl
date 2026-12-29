@@ -68,6 +68,7 @@ public class NewModel(ISchemaTypeInteractionService schemaTypes) : PageModel
         });
 
         await schemaTypes.Create(entity, cancellationToken);
+        TempData["KnOwlSuccessMessage"] = "Type saved.";
         return RedirectToPage("/Contracts/Types/View", new { id = entity.Id });
     }
 

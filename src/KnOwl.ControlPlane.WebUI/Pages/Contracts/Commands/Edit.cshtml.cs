@@ -51,6 +51,7 @@ public class EditModel(ICommandInteractionService commands) : PageModel
             string.IsNullOrWhiteSpace(Input.Description) ? null : Input.Description.Trim(),
             DateTime.UtcNow,
             cancellationToken);
+        TempData["KnOwlSuccessMessage"] = "Command changes saved.";
         return RedirectToPage("/Contracts/Commands/View", new { id = entity.Id });
     }
 

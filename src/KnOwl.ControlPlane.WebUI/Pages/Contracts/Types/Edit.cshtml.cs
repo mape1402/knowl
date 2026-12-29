@@ -61,6 +61,7 @@ public class EditModel(ISchemaTypeInteractionService schemaTypes) : PageModel
             Input.IsActive,
             DateTime.UtcNow,
             cancellationToken);
+        TempData["KnOwlSuccessMessage"] = "Type changes saved.";
         return RedirectToPage("/Contracts/Types/View", new { id = entity.Id });
     }
 

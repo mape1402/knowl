@@ -167,6 +167,10 @@
     }
 
     function initializeRedirectMessages() {
+        const rememberSaved = message => {
+            try { window.sessionStorage.setItem('knowl-designer-saved', message); }
+            catch { /* The redirect remains valid without session storage. */ }
+        };
         const redirectNode = document.querySelector("[data-buttermorph-redirect-url]");
         const fallbackRedirectUrl = redirectNode ? redirectNode.getAttribute("data-buttermorph-redirect-url") : "";
         const handlesEventCreate = document.querySelector("[data-buttermorph-event-create]");
@@ -190,6 +194,7 @@
                 if (response.ok) {
                     const payload = await response.json();
                     if (payload.redirectUrl) {
+                        rememberSaved('Event saved.');
                         window.location.href = payload.redirectUrl;
                     }
                 }
@@ -203,6 +208,7 @@
                 if (response.ok) {
                     const payload = await response.json();
                     if (payload.redirectUrl) {
+                        rememberSaved('Command saved.');
                         window.location.href = payload.redirectUrl;
                     }
                 }
@@ -212,6 +218,8 @@
             if (type === "ButterMorphSchemaTypeDesignerSaved" ||
                 type === "ButterMorphFieldMetadataDesignerSaved" ||
                 (redirectUrl && type === "ButterMorphPayloadSchemaDesignerSaved")) {
+                if (type === "ButterMorphSchemaTypeDesignerSaved") rememberSaved('Type saved.');
+                if (type === "ButterMorphFieldMetadataDesignerSaved") rememberSaved('Custom field saved.');
                 window.location.href = redirectUrl;
             }
         });

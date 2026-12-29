@@ -28,7 +28,7 @@
             </div>
             <div>
                 <span class="event-meta-label">Created</span>
-                <p>@Model.Release.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
+                <p>@Model.Release.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
             </div>
         </div>
 

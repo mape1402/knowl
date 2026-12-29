@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -40,6 +41,7 @@ public static class KnOwlControlPlaneBootstrapExtensions
         configuration.GetSection("KnOwl:Features:ContractCatalog").Bind(options.ContractCatalog);
         configure?.Invoke(options);
 
+        services.Configure<RouteOptions>(routes => routes.LowercaseUrls = true);
         services.AddRazorPages();
         services.AddKnOwlControlPlaneWebUI(
             theme =>
