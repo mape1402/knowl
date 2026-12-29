@@ -32,6 +32,41 @@ public sealed class RegistryRelationalRaceTests
     });
 
     [Fact]
+    public async Task ConcurrentContractFlowRegistrationsReturnConflict()
+    {
+        _ = SqliteInitialized.Value;
+        await using var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True");
+        await connection.OpenAsync();
+        var interceptor = new RaceInterceptor();
+        var builder = WebApplication.CreateBuilder(); builder.WebHost.UseTestServer();
+        builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseSqlite(connection).AddInterceptors(interceptor));
+        await using var app = builder.Build(); app.MapKnOwlControlPlaneApi();
+        Guid serviceId;
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+            await db.Database.EnsureCreatedAsync();
+            var environment = new RuntimeEnvironment { Code = "test", Name = "Test" };
+            db.Add(environment);
+            db.Events.Add(new KnOwl.ControlPlane.Design.Core.EventDefinition { Key = "updated", Versions = [new EventVersion { VersionNumber = "1" }] });
+            await db.SaveChangesAsync();
+            var registry = scope.ServiceProvider.GetRequiredService<IBoundedContextRegistryRepository>();
+            var context = await registry.RegisterBoundedContext("stock", "1", "ops", RegistryLifecycle.Active);
+            serviceId = (await registry.RegisterService(context.Id, "producer", "1", "ops", RegistryLifecycle.Active, [environment.Id])).Id;
+        }
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        const string root = "/api/v1/control-plane/registry/contracts/event/updated/versions/1";
+        interceptor.Mode = "ContractFlowParticipant";
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(root + "/producer", new ContractFlowServiceRequest(serviceId))).StatusCode);
+        interceptor.Mode = "ContractFlowParticipant";
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(root + "/consumer-services", new ContractFlowServiceRequest(serviceId))).StatusCode);
+        interceptor.Mode = "ContractFlowParticipant";
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(root + "/consumer-orchestrations", new ContractFlowOrchestrationRequest("reserve", "2"))).StatusCode);
+        Assert.Equal(3, interceptor.UniqueViolations);
+    }
+
+    [Fact]
     public async Task ConcurrentUniqueIndexLosersReturnConflictForContextServiceAndContractOwner()
     {
         _ = SqliteInitialized.Value;
@@ -114,9 +149,10 @@ public sealed class RegistryRelationalRaceTests
                     "BoundedContextVersion" => new[] { "Id", "Key", "VersionNumber", "OwnerTeam", "Lifecycle" },
                     "ServiceVersion" => new[] { "Id", "BoundedContextId", "Key", "VersionNumber", "OwnerTeam", "Lifecycle" },
                     "ContractOwnerAssignment" => new[] { "Id", "ContractType", "ContractVersionId", "EventVersionId", "CommandVersionId", "BoundedContextId", "ServiceId" },
+                    "ContractFlowParticipant" => new[] { "Id", "ContractType", "ContractVersionId", "EventVersionId", "CommandVersionId", "Role", "ServiceId", "OrchestrationKey", "OrchestrationVersion" },
                     _ => throw new InvalidOperationException()
                 };
-                var table = mode switch { "BoundedContextVersion" => "BoundedContextVersions", "ServiceVersion" => "ServiceVersions", _ => "ContractOwnerAssignments" };
+                var table = mode switch { "BoundedContextVersion" => "BoundedContextVersions", "ServiceVersion" => "ServiceVersions", "ContractFlowParticipant" => "ContractFlowParticipants", _ => "ContractOwnerAssignments" };
                 command.CommandText = $"INSERT INTO {table} ({string.Join(",", columns.Select(x => $"[{x}]"))}) VALUES ({string.Join(",", columns.Select((_, i) => $"@p{i}"))})";
                 for (var i = 0; i < columns.Length; i++)
                 {

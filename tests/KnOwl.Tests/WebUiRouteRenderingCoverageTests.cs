@@ -51,6 +51,7 @@ public sealed class WebUiRouteRenderingCoverageTests
         Assert.Contains("data-registry-form=\"context\"", html);
         Assert.Contains("data-registry-form=\"service\"", html);
         Assert.Contains("data-registry-form=\"owner\"", html);
+        Assert.Contains("data-registry-form=\"capability\"", html);
         Assert.Contains("registry-lookup.js", html);
         Assert.Contains("href=\"/registry\"", html);
     }

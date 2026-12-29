@@ -26,6 +26,10 @@ public static class ServiceCollectionExtensions
         services.AddDbContext<KnOwlDbContext>(configureDbContext);
         services.AddScoped<IBoundedContextRegistryRepository, BoundedContextRegistryRepository>();
         services.AddScoped<IBoundedContextRegistry>(provider => provider.GetRequiredService<IBoundedContextRegistryRepository>());
+        services.AddScoped<IContractFlowRegistryRepository>(provider => (IContractFlowRegistryRepository)provider.GetRequiredService<IBoundedContextRegistryRepository>());
+        services.AddScoped<IContractFlowRegistry>(provider => provider.GetRequiredService<IContractFlowRegistryRepository>());
+        services.AddScoped<ICapabilityRegistryRepository, CapabilityRegistryRepository>();
+        services.AddScoped<ICapabilityRegistry>(provider => provider.GetRequiredService<ICapabilityRegistryRepository>());
         services.AddScoped<IEventRepository, EventRepository>();
         services.AddScoped<IContractReviewRepository, ContractReviewRepository>();
         services.AddScoped<ICommandRepository, CommandRepository>();

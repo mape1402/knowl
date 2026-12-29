@@ -50,3 +50,16 @@ test('service lookup shows the declared owner and environments', async () => {
   assert.equal(p.result.children[7].textContent, 'Deprecated');
   assert.equal(p.result.children[11].textContent, 'one, two');
 });
+
+test('capability lookup surfaces every provider and unassigned capabilities', async () => {
+  const values = { capabilityKey: 'reserve', versionNumber: '1.0.0' };
+  const p = setup('capability', values, { ok: true, json: async () => ({ key: 'reserve', versionNumber: '1.0.0', ownerTeam: 'product', maturity: 'stable', hasMultipleProviders: true, isOrphan: false, providers: [{ key: 'alpha', versionNumber: '1.0', ownerTeam: 'team-a', boundedContextId: 'ctx' }, { key: 'beta', versionNumber: '2.0', ownerTeam: 'team-b', boundedContextId: 'ctx' }] }) });
+  await p.submit();
+  assert.equal(p.request(), '/mounted/api/v1/control-plane/registry/capabilities/reserve/versions/1.0.0');
+  assert.equal(p.result.children[9].textContent, 'Multiple providers');
+  assert.match(p.result.children[11].textContent, /alpha @ 1\.0/);
+  assert.match(p.result.children[13].textContent, /beta @ 2\.0/);
+  const orphan = setup('capability', values, { ok: true, json: async () => ({ key: 'reserve', versionNumber: '1.0.0', ownerTeam: 'product', maturity: 'stable', isOrphan: true, providers: [] }) });
+  await orphan.submit();
+  assert.equal(orphan.result.children[9].textContent, 'No providers registered');
+});
