@@ -126,7 +126,7 @@ public sealed class RegistryApiTests
         app.MapKnOwlControlPlaneApi(new KnOwlApiAuthorizationOptions { RegistryReadPolicy = "registry-read", RegistryWritePolicy = "registry-write" });
         var endpoints = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>().Where(endpoint => endpoint.RoutePattern.RawText!.Contains("/registry/"));
-        Assert.Equal(13, endpoints.Count());
+        Assert.Equal(24, endpoints.Count());
         Assert.All(endpoints, endpoint =>
         {
             var method = endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.IHttpMethodMetadata>()!.HttpMethods.Single();

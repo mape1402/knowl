@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\KnOwl.Contracts\KnOwl.Contracts.csproj" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <PropertyGroup>
