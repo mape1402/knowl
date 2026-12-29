@@ -41,3 +41,32 @@ internal sealed class ContractOwnerAssignment
     public required Guid BoundedContextId { get; init; }
     public Guid? ServiceId { get; init; }
 }
+
+internal sealed class CapabilityVersion
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required string Key { get; init; }
+    public required string VersionNumber { get; init; }
+    public required string OwnerTeam { get; init; }
+    public required string Maturity { get; init; }
+}
+
+internal sealed class CapabilityProvider
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required Guid CapabilityId { get; init; }
+    public required Guid ServiceId { get; init; }
+}
+
+internal sealed class ContractFlowParticipant
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required ContractArtifactType ContractType { get; init; }
+    public required Guid ContractVersionId { get; init; }
+    public Guid? EventVersionId { get; init; }
+    public Guid? CommandVersionId { get; init; }
+    public required string Role { get; init; }
+    public Guid? ServiceId { get; init; }
+    public string? OrchestrationKey { get; init; }
+    public string? OrchestrationVersion { get; init; }
+}

@@ -60,5 +60,42 @@ internal static class RegistryModelConfiguration
             entity.HasOne<ServiceVersion>().WithMany().HasForeignKey(x => new { x.ServiceId, x.BoundedContextId })
                 .HasPrincipalKey(x => new { x.Id, x.BoundedContextId }).OnDelete(DeleteBehavior.Restrict);
         });
+
+        modelBuilder.Entity<CapabilityVersion>(entity =>
+        {
+            entity.ToTable("CapabilityVersions");
+            entity.HasIndex(x => new { x.Key, x.VersionNumber }).IsUnique();
+            entity.Property(x => x.Key).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.VersionNumber).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.OwnerTeam).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.Maturity).HasMaxLength(64).IsRequired();
+        });
+
+        modelBuilder.Entity<CapabilityProvider>(entity =>
+        {
+            entity.ToTable("CapabilityProviders");
+            entity.HasIndex(x => new { x.CapabilityId, x.ServiceId }).IsUnique();
+            entity.HasOne<CapabilityVersion>().WithMany().HasForeignKey(x => x.CapabilityId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<ServiceVersion>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ContractFlowParticipant>(entity =>
+        {
+            entity.ToTable("ContractFlowParticipants", table =>
+            {
+                table.HasCheckConstraint("CK_ContractFlowParticipants_Contract", "([ContractType] = 'Event' AND [EventVersionId] IS NOT NULL AND [EventVersionId] = [ContractVersionId] AND [CommandVersionId] IS NULL) OR ([ContractType] = 'Command' AND [CommandVersionId] IS NOT NULL AND [CommandVersionId] = [ContractVersionId] AND [EventVersionId] IS NULL)");
+                table.HasCheckConstraint("CK_ContractFlowParticipants_Participant", "([Role] IN ('Producer', 'ServiceConsumer') AND [ServiceId] IS NOT NULL AND [OrchestrationKey] IS NULL AND [OrchestrationVersion] IS NULL) OR ([Role] = 'OrchestrationConsumer' AND [ServiceId] IS NULL AND [OrchestrationKey] IS NOT NULL AND [OrchestrationVersion] IS NOT NULL)");
+            });
+            entity.Property(x => x.ContractType).HasConversion<string>().HasMaxLength(32).IsRequired();
+            entity.Property(x => x.Role).HasMaxLength(32).IsRequired();
+            entity.Property(x => x.OrchestrationKey).HasMaxLength(100);
+            entity.Property(x => x.OrchestrationVersion).HasMaxLength(64);
+            entity.HasIndex(x => new { x.ContractType, x.ContractVersionId }).IsUnique().HasFilter("[Role] = 'Producer'");
+            entity.HasIndex(x => new { x.ContractType, x.ContractVersionId, x.ServiceId }).IsUnique().HasFilter("[Role] = 'ServiceConsumer'");
+            entity.HasIndex(x => new { x.ContractType, x.ContractVersionId, x.OrchestrationKey, x.OrchestrationVersion }).IsUnique().HasFilter("[Role] = 'OrchestrationConsumer'");
+            entity.HasOne<EventVersion>().WithMany().HasForeignKey(x => x.EventVersionId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CommandVersion>().WithMany().HasForeignKey(x => x.CommandVersionId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<ServiceVersion>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Restrict);
+        });
     }
 }

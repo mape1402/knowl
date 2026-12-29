@@ -22,6 +22,53 @@ internal static class RegistryEndpointExtensions
     {
         var group = api.MapGroup("/registry").WithTags("KnOwl Backend Registry");
 
+        group.MapGet("/contracts/{contractType}/{contractKey}/versions/{versionNumber}/flow", async (
+            string contractType, string contractKey, string versionNumber, [FromServices] IContractFlowRegistry registry, CancellationToken cancellationToken) =>
+        {
+            var type = ParseContractType(contractType);
+            if (type is null) return Results.BadRequest();
+            try
+            {
+                var flow = await registry.GetContractFlow(type.Value, contractKey, versionNumber, cancellationToken);
+                return flow is null ? Results.NotFound() : Results.Ok(flow);
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+
+        group.MapPost("/contracts/{contractType}/{contractKey}/versions/{versionNumber}/producer", async (
+            string contractType, string contractKey, string versionNumber, [FromBody] ContractFlowServiceRequest request,
+            [FromServices] IContractFlowRegistryRepository registry, CancellationToken cancellationToken) =>
+        {
+            var type = ParseContractType(contractType);
+            if (type is null) return Results.BadRequest();
+            try { await registry.SetProducer(type.Value, contractKey, versionNumber, request.ServiceId, cancellationToken); return Results.NoContent(); }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+
+        group.MapPost("/contracts/{contractType}/{contractKey}/versions/{versionNumber}/consumer-services", async (
+            string contractType, string contractKey, string versionNumber, [FromBody] ContractFlowServiceRequest request,
+            [FromServices] IContractFlowRegistryRepository registry, CancellationToken cancellationToken) =>
+        {
+            var type = ParseContractType(contractType);
+            if (type is null) return Results.BadRequest();
+            try { await registry.AddServiceConsumer(type.Value, contractKey, versionNumber, request.ServiceId, cancellationToken); return Results.NoContent(); }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+
+        group.MapPost("/contracts/{contractType}/{contractKey}/versions/{versionNumber}/consumer-orchestrations", async (
+            string contractType, string contractKey, string versionNumber, [FromBody] ContractFlowOrchestrationRequest request,
+            [FromServices] IContractFlowRegistryRepository registry, CancellationToken cancellationToken) =>
+        {
+            var type = ParseContractType(contractType);
+            if (type is null) return Results.BadRequest();
+            try { await registry.AddOrchestrationConsumer(type.Value, contractKey, versionNumber, request.Key, request.VersionNumber, cancellationToken); return Results.NoContent(); }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+
         group.MapGet("/contexts/{contextKey}/versions/{versionNumber}", async (
             string contextKey, string versionNumber, [FromServices] IBoundedContextRegistry registry, CancellationToken cancellationToken) =>
         {
@@ -96,5 +143,46 @@ internal static class RegistryEndpointExtensions
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
         }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+
+        group.MapGet("/capabilities/{capabilityKey}/versions/{versionNumber}", async (
+            string capabilityKey, string versionNumber, [FromServices] ICapabilityRegistry registry, CancellationToken cancellationToken) =>
+        {
+            if (string.IsNullOrWhiteSpace(capabilityKey) || capabilityKey.Length > 100 || string.IsNullOrWhiteSpace(versionNumber) || versionNumber.Length > 64) return Results.BadRequest();
+            try
+            {
+                var capability = await registry.GetCapability(capabilityKey, versionNumber, cancellationToken);
+                return capability is null ? Results.NotFound() : Results.Ok(capability);
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+
+        group.MapPost("/capabilities", async ([FromBody] RegisterCapabilityRequest request,
+            [FromServices] ICapabilityRegistryRepository registry, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var capability = await registry.RegisterCapability(request.Key, request.VersionNumber, request.OwnerTeam, request.Maturity, cancellationToken);
+                return Results.Created($"/api/v1/control-plane/registry/capabilities/{Uri.EscapeDataString(capability.Key)}/versions/{Uri.EscapeDataString(capability.VersionNumber)}", capability);
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+
+        group.MapPost("/capabilities/{capabilityId:guid}/providers", async (Guid capabilityId, [FromBody] AddCapabilityProviderRequest request,
+            [FromServices] ICapabilityRegistryRepository registry, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                await registry.AddProvider(capabilityId, request.ServiceId, cancellationToken);
+                return Results.NoContent();
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
     }
+
+    private static ContractArtifactType? ParseContractType(string type)
+        => type.Equals("event", StringComparison.OrdinalIgnoreCase) ? ContractArtifactType.Event :
+           type.Equals("command", StringComparison.OrdinalIgnoreCase) ? ContractArtifactType.Command : null;
 }

@@ -7,7 +7,7 @@ using System.Data.Common;
 
 namespace KnOwl.ControlPlane.Storage.EntityFramework.Registry;
 
-internal sealed class BoundedContextRegistryRepository(KnOwlDbContext db) : IBoundedContextRegistryRepository
+internal sealed partial class BoundedContextRegistryRepository(KnOwlDbContext db) : IBoundedContextRegistryRepository, IContractFlowRegistryRepository
 {
     public async Task<BoundedContextRegistration> RegisterBoundedContext(
         string key, string versionNumber, string ownerTeam, RegistryLifecycle lifecycle,
