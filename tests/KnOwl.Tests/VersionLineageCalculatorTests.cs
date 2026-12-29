@@ -6,6 +6,26 @@ namespace KnOwl.Tests;
 public sealed class VersionLineageCalculatorTests
 {
     [Fact]
+    public void LineageFollowsExplicitReplacementsAndRetainsTerminalDeprecation()
+    {
+        var first = Item("service", "stock", "1");
+        var second = Item("service", "stock", "2");
+        var result = VersionLineageCalculator.Lineage(first, [new(first, second), new(second, null)]);
+        Assert.Equal(new[] { first.Id, second.Id }, result.Deprecations.Select(x => x.Version.Id));
+        Assert.Null(result.Deprecations[1].Replacement);
+    }
+
+    [Fact]
+    public void LineageRejectsAmbiguousCyclesAndDifferentKinds()
+    {
+        var first = Item("service", "stock", "1");
+        var second = Item("service", "stock", "2");
+        Assert.Throws<InvalidOperationException>(() => VersionLineageCalculator.Lineage(first, [new(first, second), new(first, null)]));
+        Assert.Throws<InvalidOperationException>(() => VersionLineageCalculator.Lineage(first, [new(first, second), new(second, first)]));
+        Assert.Throws<ArgumentException>(() => VersionLineageCalculator.Lineage(first, [new(first, Item("api", "stock", "2"))]));
+    }
+
+    [Fact]
     public void ImpactReturnsTransitiveDeclaredDependentsOnceEvenWithCycle()
     {
         var contract = Item("contract", "event", "1");

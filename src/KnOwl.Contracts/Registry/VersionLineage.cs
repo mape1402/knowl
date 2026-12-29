@@ -6,6 +6,9 @@ public sealed record InventoryVersion(string Kind, Guid Id, string Key, string V
 /// <summary>A recorded deprecation and its optional replacement.</summary>
 public sealed record VersionDeprecation(InventoryVersion Version, InventoryVersion? Replacement);
 
+/// <summary>Recorded deprecations from one exact version through its declared replacements.</summary>
+public sealed record VersionLineage(InventoryVersion Target, IReadOnlyList<VersionDeprecation> Deprecations);
+
 /// <summary>A declared dependency: Dependent uses Target.</summary>
 public sealed record VersionDependency(InventoryVersion Dependent, InventoryVersion Target);
 

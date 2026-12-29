@@ -5,6 +5,48 @@ namespace KnOwl.ControlPlane.Registry;
 /// <summary>Computes transitive impact from explicit, versioned inventory dependencies.</summary>
 public static class VersionLineageCalculator
 {
+    /// <summary>Follows declared replacements without selecting between ambiguous or cyclic links.</summary>
+    public static VersionLineage Lineage(InventoryVersion target, IEnumerable<VersionDeprecation> deprecations)
+    {
+        Validate(target);
+        ArgumentNullException.ThrowIfNull(deprecations);
+        var entries = deprecations.ToArray();
+        var index = new Dictionary<(string Kind, Guid Id), VersionDeprecation>();
+        var identities = new Dictionary<(string Kind, Guid Id), InventoryVersion>();
+        AddIdentity(target);
+        foreach (var entry in entries)
+        {
+            ArgumentNullException.ThrowIfNull(entry);
+            Validate(entry.Version); AddIdentity(entry.Version);
+            if (entry.Replacement is { } replacement)
+            {
+                Validate(replacement); AddIdentity(replacement);
+                if (replacement.Kind != entry.Version.Kind) throw new ArgumentException("A replacement must have the same kind.");
+            }
+            if (!index.TryAdd((entry.Version.Kind, entry.Version.Id), entry))
+                throw new InvalidOperationException("More than one deprecation exists for this version.");
+        }
+        var result = new List<VersionDeprecation>();
+        var visited = new HashSet<(string, Guid)>();
+        var current = target;
+        while (index.TryGetValue((current.Kind, current.Id), out var entry))
+        {
+            if (!visited.Add((current.Kind, current.Id))) throw new InvalidOperationException("Replacement lineage contains a cycle.");
+            result.Add(entry);
+            if (entry.Replacement is null) break;
+            current = entry.Replacement;
+        }
+        return new(target, result.AsReadOnly());
+
+        void AddIdentity(InventoryVersion version)
+        {
+            var id = (version.Kind, version.Id);
+            if (identities.TryGetValue(id, out var existing) && existing != version)
+                throw new InvalidOperationException("The same inventory identity has conflicting explicit details.");
+            identities[id] = version;
+        }
+    }
+
     /// <summary>Returns each known dependent once; missing or conflicting identity details fail explicitly.</summary>
     public static VersionImpact Impact(InventoryVersion target, IEnumerable<VersionDependency> dependencies)
     {
