@@ -33,6 +33,17 @@
         return link;
     }
 
+    function documentationLink(node) {
+        const reference = node.documentation;
+        if (!reference || !root.dataset.documentationBase) return null;
+        const parts = [reference.spaceKey, reference.topicKey, reference.pageKey, reference.versionNumber];
+        if (parts.some(value => typeof value !== 'string' || !value || value !== value.trim() ||
+            value === '.' || value === '..' || /[\\/\\\u0000-\u001f\u007f]/.test(value))) return null;
+        const link = textElement('a', 'Open documentation version');
+        link.href = `${root.dataset.documentationBase.replace(/\/$/, '')}/${parts.map(segment).join('/')}`;
+        return link;
+    }
+
     function validGraph(data) {
         if (!data || !Array.isArray(data.nodes) || !Array.isArray(data.edges)) return false;
         if (data.nodes.some(node => !node || !node.id || node.id.id == null || node.id.kind == null ||
@@ -56,6 +67,8 @@
                     textElement('p', `Type: ${String(node.id.kind)} · Identity: ${node.id.id}`));
                 const link = contractLink(node);
                 if (link) panel.append(link);
+                const documentation = documentationLink(node);
+                if (documentation) panel.append(documentation);
                 detail.replaceChildren(panel);
             });
             item.append(button);
