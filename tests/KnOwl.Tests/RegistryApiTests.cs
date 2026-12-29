@@ -126,11 +126,13 @@ public sealed class RegistryApiTests
         app.MapKnOwlControlPlaneApi(new KnOwlApiAuthorizationOptions { RegistryReadPolicy = "registry-read", RegistryWritePolicy = "registry-write" });
         var endpoints = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>().Where(endpoint => endpoint.RoutePattern.RawText!.Contains("/registry/"));
-        Assert.Equal(24, endpoints.Count());
+        Assert.Equal(28, endpoints.Count());
+        Assert.Single(endpoints, endpoint => endpoint.RoutePattern.RawText!.EndsWith("/map/reconcile", StringComparison.Ordinal));
         Assert.All(endpoints, endpoint =>
         {
             var method = endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.IHttpMethodMetadata>()!.HttpMethods.Single();
-            Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), data => data.Policy == (method == "GET" ? "registry-read" : "registry-write"));
+            var readOnly = method == "GET" || (method == "POST" && endpoint.RoutePattern.RawText!.EndsWith("/map/reconcile", StringComparison.Ordinal));
+            Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), data => data.Policy == (readOnly ? "registry-read" : "registry-write"));
         });
     }
 }
