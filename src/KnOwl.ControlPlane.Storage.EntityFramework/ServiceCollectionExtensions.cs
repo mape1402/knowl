@@ -1,3 +1,6 @@
+using KnOwl.Contracts.Registry;
+using KnOwl.ControlPlane.Registry;
+using KnOwl.ControlPlane.Storage.EntityFramework.Registry;
 using KnOwl.ControlPlane.Storage.EntityFramework.Design.Data;
 using KnOwl.ControlPlane.Design.Storage;
 using KnOwl.ControlPlane.Storage.EntityFramework.Design.Repositories;
@@ -21,6 +24,8 @@ public static class ServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(configureDbContext);
 
         services.AddDbContext<KnOwlDbContext>(configureDbContext);
+        services.AddScoped<IBoundedContextRegistryRepository, BoundedContextRegistryRepository>();
+        services.AddScoped<IBoundedContextRegistry>(provider => provider.GetRequiredService<IBoundedContextRegistryRepository>());
         services.AddScoped<IEventRepository, EventRepository>();
         services.AddScoped<IContractReviewRepository, ContractReviewRepository>();
         services.AddScoped<ICommandRepository, CommandRepository>();
