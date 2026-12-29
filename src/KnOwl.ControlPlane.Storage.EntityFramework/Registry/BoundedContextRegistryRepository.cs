@@ -201,7 +201,7 @@ internal sealed partial class BoundedContextRegistryRepository(KnOwlDbContext db
         }
     }
 
-    private static bool IsUniqueViolation(DbUpdateException error)
+    internal static bool IsUniqueViolation(DbUpdateException error)
     {
         if (error.InnerException is not DbException provider) return false;
         if (provider.SqlState == "23505") return true;
