@@ -34,16 +34,19 @@ public sealed class VersionLineageRegistryTests
         var service = await owners.RegisterService(context.Id, "worker", "1", "worker-team", RegistryLifecycle.Active, [env.Id]);
         await owners.AssignContractOwner(ContractArtifactType.Event, "changed", "1", context.Id, service.Id);
         var operations = scope.ServiceProvider.GetRequiredService<IApiOperationRegistryRepository>();
-        var api = await operations.RegisterOperation(new(Guid.Empty, service.Id, "get", "1", "http", "GET", "/", null, null, null, []));
+        var api = await operations.RegisterOperation(new(Guid.Empty, service.Id, "get", "1", "http", "GET", "/", null, new("event", "changed", "1"), null, []));
         var messaging = scope.ServiceProvider.GetRequiredService<IMessagingInventoryRegistryRepository>();
         var consumer = await messaging.RegisterMessaging(new(Guid.Empty, service.Id, "listen", "1", "consumer", "topic", "events", ContractArtifactType.Event, "changed", "1", "at-least-once"));
+        var flow = scope.ServiceProvider.GetRequiredService<IContractFlowRegistryRepository>();
+        await flow.AddServiceConsumer(ContractArtifactType.Event, "changed", "1", service.Id);
+        await flow.AddOrchestrationConsumer(ContractArtifactType.Event, "changed", "1", "reserve", "2");
         var registry = scope.ServiceProvider.GetRequiredService<IVersionLineageRegistryRepository>();
-        await registry.AddDependency(new("consumer", consumer.Id), new("event", eventVersion.Id));
-        await registry.AddDependency(new("api", api.Id), new("consumer", consumer.Id));
         var impact = await registry.GetImpact(new("event", eventVersion.Id));
         Assert.Equal("worker-team", impact.Target.OwnerTeam);
-        Assert.Equal(new[] { api.Id, consumer.Id }, impact.Dependents.Select(x => x.Id));
+        Assert.Equal(new[] { api.Id, consumer.Id, service.Id }, impact.Dependents.Select(x => x.Id));
         Assert.All(impact.Dependents, x => Assert.Equal("worker-team", x.OwnerTeam));
+        Assert.Equal(new OrchestrationConsumer("reserve", "2"), Assert.Single(impact.UnresolvedOrchestrations));
+        Assert.True(impact.KnownRelationshipsOnly);
     }
 
     [Fact]

@@ -3,6 +3,8 @@ using KnOwl.Contracts.Registry;
 using KnOwl.ControlPlane.Registry;
 using KnOwl.ControlPlane.Storage.EntityFramework.Design.Data;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
+using System.Data;
 
 namespace KnOwl.ControlPlane.Storage.EntityFramework.Registry;
 
@@ -10,6 +12,9 @@ internal sealed class VersionLineageRegistryRepository(KnOwlDbContext db, IBound
 {
     public async Task Deprecate(InventoryVersionId version, InventoryVersionId? replacement, CancellationToken cancellationToken = default)
     {
+        await using var transaction = db.Database.IsRelational()
+            ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+            : null;
         var original = await Resolve(version, cancellationToken);
         if (replacement is not null)
         {
@@ -25,6 +30,7 @@ internal sealed class VersionLineageRegistryRepository(KnOwlDbContext db, IBound
             throw new InvalidOperationException("This version is already deprecated.");
         db.Add(new InventoryDeprecation { Kind = original.Kind, VersionId = original.Id, ReplacementId = replacement?.Id });
         await Save(cancellationToken);
+        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task AddDependency(InventoryVersionId dependent, InventoryVersionId target, CancellationToken cancellationToken = default)
@@ -61,6 +67,7 @@ internal sealed class VersionLineageRegistryRepository(KnOwlDbContext db, IBound
     {
         var target = await Resolve(version, cancellationToken);
         var entries = new List<VersionDependency>();
+        var unresolved = new HashSet<OrchestrationConsumer>();
         var visited = new HashSet<(string, Guid)>();
         var pending = new Queue<InventoryVersion>(); pending.Enqueue(target);
         while (pending.TryDequeue(out var current))
@@ -72,8 +79,46 @@ internal sealed class VersionLineageRegistryRepository(KnOwlDbContext db, IBound
                 var dependent = await Resolve(new(row.DependentKind, row.DependentId), cancellationToken);
                 entries.Add(new(dependent, current)); pending.Enqueue(dependent);
             }
+            if (current.Kind == "service")
+            {
+                var apiIds = await db.Set<ApiOperationVersion>().AsNoTracking().Where(x => x.ServiceId == current.Id).Select(x => x.Id).ToArrayAsync(cancellationToken);
+                var consumerIds = await db.Set<MessagingEndpointVersion>().AsNoTracking().Where(x => x.ServiceId == current.Id && x.Role == "consumer").Select(x => x.Id).ToArrayAsync(cancellationToken);
+                foreach (var id in apiIds) await AddKnown(new("api", id), current);
+                foreach (var id in consumerIds) await AddKnown(new("consumer", id), current);
+            }
+            else if (current.Kind is "event" or "command")
+            {
+                var contractType = current.Kind == "event" ? ContractArtifactType.Event : ContractArtifactType.Command;
+                var consumers = await db.Set<MessagingEndpointVersion>().AsNoTracking().Where(x => x.ContractType == contractType && x.ContractVersionId == current.Id && x.Role == "consumer").Select(x => x.Id).ToArrayAsync(cancellationToken);
+                foreach (var id in consumers) await AddKnown(new("consumer", id), current);
+                var flow = await db.Set<ContractFlowParticipant>().AsNoTracking().Where(x => x.ContractType == contractType && x.ContractVersionId == current.Id).ToArrayAsync(cancellationToken);
+                foreach (var participant in flow)
+                {
+                    if (participant.Role == "ServiceConsumer" && participant.ServiceId is { } id) await AddKnown(new("service", id), current);
+                    if (participant.Role == "OrchestrationConsumer") unresolved.Add(new(participant.OrchestrationKey!, participant.OrchestrationVersion!));
+                }
+                var operations = await db.Set<ApiOperationVersion>().AsNoTracking().Where(x => x.RequestContractJson != null || x.ResponseContractJson != null).ToArrayAsync(cancellationToken);
+                foreach (var operation in operations)
+                    if (Matches(operation.RequestContractJson, current) || Matches(operation.ResponseContractJson, current)) await AddKnown(new("api", operation.Id), current);
+            }
         }
-        return VersionLineageCalculator.Impact(target, entries);
+        var result = VersionLineageCalculator.Impact(target, entries);
+        return result with { UnresolvedOrchestrations = unresolved.OrderBy(x => x.Key, StringComparer.Ordinal).ThenBy(x => x.VersionNumber, StringComparer.Ordinal).ToArray() };
+
+        async Task AddKnown(InventoryVersionId id, InventoryVersion source)
+        {
+            var dependent = await Resolve(id, cancellationToken);
+            entries.Add(new(dependent, source)); pending.Enqueue(dependent);
+        }
+    }
+
+    private static bool Matches(string? json, InventoryVersion contract)
+    {
+        if (json is null) return false;
+        var reference = JsonSerializer.Deserialize<ApiOperationContract>(json)
+            ?? throw new InvalidOperationException("An operation contains an invalid contract reference.");
+        return string.Equals(reference.Type, contract.Kind, StringComparison.OrdinalIgnoreCase) &&
+            reference.Key == contract.Key && reference.VersionNumber == contract.VersionNumber;
     }
 
     private async Task<InventoryVersion> Resolve(InventoryVersionId reference, CancellationToken cancellationToken)

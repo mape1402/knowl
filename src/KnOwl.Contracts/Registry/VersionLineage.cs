@@ -13,7 +13,14 @@ public sealed record VersionLineage(InventoryVersion Target, IReadOnlyList<Versi
 public sealed record VersionDependency(InventoryVersion Dependent, InventoryVersion Target);
 
 /// <summary>Known impact based on declared inventory relations, without inferring unrecorded users.</summary>
-public sealed record VersionImpact(InventoryVersion Target, IReadOnlyList<InventoryVersion> Dependents);
+public sealed record VersionImpact(InventoryVersion Target, IReadOnlyList<InventoryVersion> Dependents)
+{
+    /// <summary>Orchestration versions referenced by the registry without a local inventory identity.</summary>
+    public IReadOnlyList<OrchestrationConsumer> UnresolvedOrchestrations { get; init; } = [];
+
+    /// <summary>Only recorded or derivable relationships are included; external users may be unknown.</summary>
+    public bool KnownRelationshipsOnly => true;
+}
 
 /// <summary>Identifies one existing inventory version by kind and immutable identifier.</summary>
 public sealed record InventoryVersionId(string Kind, Guid Id);

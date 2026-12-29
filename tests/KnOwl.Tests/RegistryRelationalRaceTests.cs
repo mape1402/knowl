@@ -32,6 +32,25 @@ public sealed class RegistryRelationalRaceTests
     });
 
     [Fact]
+    public async Task RelationalLineageRejectsAReplacementCycle()
+    {
+        _ = SqliteInitialized.Value;
+        await using var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True"); await connection.OpenAsync();
+        using var provider = new ServiceCollection().AddKnOwlControlPlaneStorageEntityFramework(o => o.UseSqlite(connection)).BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>(); await db.Database.EnsureCreatedAsync();
+        var environment = new RuntimeEnvironment { Code = "test", Name = "Test" }; db.Add(environment); await db.SaveChangesAsync();
+        var registry = scope.ServiceProvider.GetRequiredService<IBoundedContextRegistryRepository>();
+        var context = await registry.RegisterBoundedContext("stock", "1", "ops", RegistryLifecycle.Active);
+        var first = await registry.RegisterService(context.Id, "stock", "1", "ops", RegistryLifecycle.Active, [environment.Id]);
+        var second = await registry.RegisterService(context.Id, "stock", "2", "ops", RegistryLifecycle.Active, [environment.Id]);
+        var lineage = scope.ServiceProvider.GetRequiredService<IVersionLineageRegistryRepository>();
+        await lineage.Deprecate(new("service", first.Id), new("service", second.Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => lineage.Deprecate(new("service", second.Id), new("service", first.Id)));
+        Assert.Single((await lineage.GetLineage(new("service", first.Id))).Deprecations);
+    }
+
+    [Fact]
     public async Task ConcurrentMessagingRegistrationReturnsConflict()
     {
         _ = SqliteInitialized.Value;
