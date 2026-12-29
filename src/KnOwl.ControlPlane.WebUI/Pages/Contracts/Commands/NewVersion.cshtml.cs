@@ -110,7 +110,7 @@ public class NewVersionModel(
         };
         await commands.AddVersion(CommandId, commandVersion, cancellationToken);
 
-        TempData["KnOwlSuccessMessage"] = "Command version saved.";
+        if (TempData is { } tempData) tempData["KnOwlSuccessMessage"] = "Command version saved.";
         return RedirectToPage("/Contracts/Commands/Version", new { id = CommandId, versionId = commandVersion.Id });
     }
 

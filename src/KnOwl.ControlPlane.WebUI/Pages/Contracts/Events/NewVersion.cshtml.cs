@@ -89,7 +89,7 @@ public class NewVersionModel(
         };
         await events.AddVersion(EventId, eventVersion, cancellationToken);
 
-        TempData["KnOwlSuccessMessage"] = "Event version saved.";
+        if (TempData is { } tempData) tempData["KnOwlSuccessMessage"] = "Event version saved.";
         return RedirectToPage("/Contracts/Events/Version", new { id = EventId, versionId = eventVersion.Id });
     }
 

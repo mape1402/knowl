@@ -99,7 +99,7 @@ public class NewModel(ICommandInteractionService commands) : PageModel
         });
 
         await commands.Create(commandDefinition, cancellationToken);
-        TempData["KnOwlSuccessMessage"] = "Command saved.";
+        if (TempData is { } tempData) tempData["KnOwlSuccessMessage"] = "Command saved.";
         return RedirectToPage("/Contracts/Commands/View", new { id = commandDefinition.Id });
     }
 

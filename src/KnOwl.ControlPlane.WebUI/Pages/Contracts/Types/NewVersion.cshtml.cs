@@ -87,7 +87,7 @@ public class NewVersionModel(ISchemaTypeInteractionService schemaTypes) : PageMo
         };
         await schemaTypes.AddVersion(TypeId, schemaTypeVersion, cancellationToken);
 
-        TempData["KnOwlSuccessMessage"] = "Type version saved.";
+        if (TempData is { } tempData) tempData["KnOwlSuccessMessage"] = "Type version saved.";
         return RedirectToPage("/Contracts/Types/Version", new { id = TypeId, versionId = schemaTypeVersion.Id });
     }
 
