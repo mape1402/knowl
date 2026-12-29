@@ -10,7 +10,7 @@ public static class BackendMapGraphCalculator
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(nodes);
         ArgumentNullException.ThrowIfNull(edges);
-        if (query.Kind is not (BackendMapNodeKind.Service or BackendMapNodeKind.Event or BackendMapNodeKind.Capability or BackendMapNodeKind.Orchestration) ||
+        if (query.Kind is not (BackendMapNodeKind.Service or BackendMapNodeKind.Event or BackendMapNodeKind.Command or BackendMapNodeKind.Api or BackendMapNodeKind.Capability or BackendMapNodeKind.Orchestration) ||
             !ValidText(query.Key) || !ValidText(query.VersionNumber) || !ValidText(query.OwnerTeam))
             throw new ArgumentException("An exact supported kind, key, version and owner are required.");
 

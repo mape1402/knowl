@@ -29,6 +29,8 @@ internal static class RegistryEndpointExtensions
             {
                 "service" => BackendMapNodeKind.Service,
                 "event" => BackendMapNodeKind.Event,
+                "command" => BackendMapNodeKind.Command,
+                "api" => BackendMapNodeKind.Api,
                 "capability" => BackendMapNodeKind.Capability,
                 "orchestration" => BackendMapNodeKind.Orchestration,
                 _ => (BackendMapNodeKind?)null

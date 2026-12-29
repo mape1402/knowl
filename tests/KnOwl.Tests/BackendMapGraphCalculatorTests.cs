@@ -46,6 +46,8 @@ public sealed class BackendMapGraphCalculatorTests
     [Theory]
     [InlineData(BackendMapNodeKind.Service)]
     [InlineData(BackendMapNodeKind.Event)]
+    [InlineData(BackendMapNodeKind.Command)]
+    [InlineData(BackendMapNodeKind.Api)]
     [InlineData(BackendMapNodeKind.Capability)]
     [InlineData(BackendMapNodeKind.Orchestration)]
     public void ExactRootTypesCanBeQueried(BackendMapNodeKind kind)

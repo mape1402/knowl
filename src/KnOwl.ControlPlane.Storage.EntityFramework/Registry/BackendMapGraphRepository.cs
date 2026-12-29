@@ -13,7 +13,7 @@ internal sealed class BackendMapGraphRepository(KnOwlDbContext db) : IBackendMap
     public async Task<BackendMapGraph?> Query(BackendMapQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
-        if (query.Kind is not (BackendMapNodeKind.Service or BackendMapNodeKind.Event or BackendMapNodeKind.Capability or BackendMapNodeKind.Orchestration) ||
+        if (query.Kind is not (BackendMapNodeKind.Service or BackendMapNodeKind.Event or BackendMapNodeKind.Command or BackendMapNodeKind.Api or BackendMapNodeKind.Capability or BackendMapNodeKind.Orchestration) ||
             !Text(query.Key) || !Text(query.VersionNumber) || !Text(query.OwnerTeam))
             throw new ArgumentException("An exact supported kind, key, version and owner are required.");
 
@@ -58,6 +58,8 @@ internal sealed class BackendMapGraphRepository(KnOwlDbContext db) : IBackendMap
         {
             var owner = services.SingleOrDefault(s => s.Id == o.ServiceId);
             if (owner is not null) Add(BackendMapNodeKind.Api, o.Id, o.Key, o.VersionNumber, owner.OwnerTeam);
+            else if (query.Kind == BackendMapNodeKind.Api && o.Key == query.Key && o.VersionNumber == query.VersionNumber)
+                throw new InvalidOperationException("The API operation has no registered owner.");
         }
         foreach (var m in messaging.Where(m => m.Role == "consumer"))
         {
@@ -87,6 +89,8 @@ internal sealed class BackendMapGraphRepository(KnOwlDbContext db) : IBackendMap
         {
             var owner = ContractOwner(ContractArtifactType.Command, c.Id);
             if (owner is not null) Add(BackendMapNodeKind.Command, c.Id, c.CommandDefinition.Key, c.VersionNumber, owner, c.CommandDefinitionId);
+            else if (query.Kind == BackendMapNodeKind.Command && c.CommandDefinition.Key == query.Key && c.VersionNumber == query.VersionNumber)
+                throw new InvalidOperationException("The command version has no unambiguous registered owner.");
         }
 
         BackendMapNodeId ContractId(ContractArtifactType type, Guid id) => Id(type switch

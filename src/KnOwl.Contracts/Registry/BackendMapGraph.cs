@@ -25,7 +25,7 @@ public sealed record BackendMapGraph(BackendMapNode Root, IReadOnlyList<BackendM
 /// <summary>Exact root lookup; service ownership is never inferred.</summary>
 public sealed record BackendMapQuery(BackendMapNodeKind Kind, string Key, string VersionNumber, string OwnerTeam);
 
-/// <summary>Query the backend map by exact service, event, capability or orchestration.</summary>
+/// <summary>Query the backend map by exact service, event, command, API, capability or orchestration.</summary>
 public interface IBackendMapGraph
 {
     Task<BackendMapGraph?> Query(BackendMapQuery query, CancellationToken cancellationToken = default);
