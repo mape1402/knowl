@@ -61,6 +61,15 @@ internal static class RegistryModelConfiguration
                 .HasPrincipalKey(x => new { x.Id, x.BoundedContextId }).OnDelete(DeleteBehavior.Restrict);
         });
 
+        modelBuilder.Entity<BackendMapOrchestrationVersion>(entity =>
+        {
+            entity.ToTable("BackendMapOrchestrationVersions");
+            entity.HasIndex(x => new { x.Key, x.VersionNumber }).IsUnique();
+            entity.Property(x => x.Key).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.VersionNumber).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.OwnerTeam).HasMaxLength(100).IsRequired();
+        });
+
         modelBuilder.Entity<CapabilityVersion>(entity =>
         {
             entity.ToTable("CapabilityVersions");

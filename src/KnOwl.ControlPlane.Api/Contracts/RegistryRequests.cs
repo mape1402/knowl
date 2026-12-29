@@ -44,3 +44,6 @@ public sealed record RegisterVersionDependencyRequest(InventoryVersionId Depende
 
 /// <summary>Compares explicitly identified runtime observations against the selected designed graph.</summary>
 public sealed record ReconcileRuntimeLineageRequest(BackendMapQuery Query, IReadOnlyList<BackendMapEdge> Observations);
+
+/// <summary>Explicit identity and ownership for a versioned backend-map orchestration.</summary>
+public sealed record RegisterBackendMapOrchestrationRequest(string Key, string VersionNumber, string OwnerTeam);

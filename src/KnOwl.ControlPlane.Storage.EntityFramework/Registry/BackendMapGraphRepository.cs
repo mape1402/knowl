@@ -20,6 +20,7 @@ internal sealed class BackendMapGraphRepository(KnOwlDbContext db) : IBackendMap
         var contexts = await db.Set<BoundedContextVersion>().AsNoTracking().ToListAsync(cancellationToken);
         var services = await db.Set<ServiceVersion>().AsNoTracking().ToListAsync(cancellationToken);
         var capabilities = await db.Set<CapabilityVersion>().AsNoTracking().ToListAsync(cancellationToken);
+        var orchestrations = await db.Set<BackendMapOrchestrationVersion>().AsNoTracking().ToListAsync(cancellationToken);
         var providers = await db.Set<CapabilityProvider>().AsNoTracking().ToListAsync(cancellationToken);
         var operations = await db.Set<ApiOperationVersion>().AsNoTracking().ToListAsync(cancellationToken);
         var messaging = await db.Set<MessagingEndpointVersion>().AsNoTracking().ToListAsync(cancellationToken);
@@ -29,9 +30,9 @@ internal sealed class BackendMapGraphRepository(KnOwlDbContext db) : IBackendMap
         var flows = await db.Set<ContractFlowParticipant>().AsNoTracking().ToListAsync(cancellationToken);
         var dependencies = await db.Set<InventoryDependency>().AsNoTracking().ToListAsync(cancellationToken);
 
-        // The current inventory stores orchestration references as key/version only. There is no
-        // registered owner or stable orchestration identity that a graph could honestly return.
-        if (query.Kind == BackendMapNodeKind.Orchestration && flows.Any(x => x.Role == "OrchestrationConsumer" &&
+        // An unregistered legacy reference has no authoritative owner or graph identity.
+        if (query.Kind == BackendMapNodeKind.Orchestration && !orchestrations.Any(x => x.Key == query.Key && x.VersionNumber == query.VersionNumber) &&
+            flows.Any(x => x.Role == "OrchestrationConsumer" &&
                 x.OrchestrationKey == query.Key && x.OrchestrationVersion == query.VersionNumber))
             throw new InvalidOperationException("The orchestration reference has no registered identity or owner.");
 
@@ -54,6 +55,7 @@ internal sealed class BackendMapGraphRepository(KnOwlDbContext db) : IBackendMap
         foreach (var c in contexts) Add(BackendMapNodeKind.BoundedContext, c.Id, c.Key, c.VersionNumber, c.OwnerTeam);
         foreach (var s in services) Add(BackendMapNodeKind.Service, s.Id, s.Key, s.VersionNumber, s.OwnerTeam);
         foreach (var c in capabilities) Add(BackendMapNodeKind.Capability, c.Id, c.Key, c.VersionNumber, c.OwnerTeam);
+        foreach (var o in orchestrations) Add(BackendMapNodeKind.Orchestration, o.Id, o.Key, o.VersionNumber, o.OwnerTeam);
         foreach (var o in operations)
         {
             var owner = services.SingleOrDefault(s => s.Id == o.ServiceId);
@@ -123,7 +125,12 @@ internal sealed class BackendMapGraphRepository(KnOwlDbContext db) : IBackendMap
         foreach (var f in flows)
         {
             var contract = ContractId(f.ContractType, f.ContractVersionId);
-            if (f.Role == "OrchestrationConsumer") { if (ids.Contains(contract)) broken.Add(contract); }
+            if (f.Role == "OrchestrationConsumer")
+            {
+                var matches = orchestrations.Where(o => o.Key == f.OrchestrationKey && o.VersionNumber == f.OrchestrationVersion).Take(2).ToArray();
+                if (matches.Length != 1) { if (ids.Contains(contract)) broken.Add(contract); }
+                else Link(Id(BackendMapNodeKind.Orchestration, matches[0].Id), BackendMapRelationKind.Consumes, contract);
+            }
             else if (f.ServiceId is { } serviceId)
                 Link(Id(BackendMapNodeKind.Service, serviceId), f.Role == "Producer" ? BackendMapRelationKind.Produces : BackendMapRelationKind.Consumes, contract);
             else if (ids.Contains(contract)) broken.Add(contract);

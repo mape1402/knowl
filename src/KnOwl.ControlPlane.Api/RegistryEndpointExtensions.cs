@@ -22,6 +22,18 @@ internal static class RegistryEndpointExtensions
     {
         var group = api.MapGroup("/registry").WithTags("KnOwl Backend Registry");
 
+        group.MapPost("/map/orchestrations", async ([FromBody] RegisterBackendMapOrchestrationRequest request,
+            [FromServices] IBackendMapOrchestrationRegistry registry, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var created = await registry.Register(request.Key, request.VersionNumber, request.OwnerTeam, cancellationToken);
+                return Results.Created($"/api/v1/control-plane/registry/map/orchestration/{Uri.EscapeDataString(created.Key)}/versions/{Uri.EscapeDataString(created.VersionNumber)}?ownerTeam={Uri.EscapeDataString(created.OwnerTeam)}", created);
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+
         group.MapPost("/map/reconcile", async ([FromBody] ReconcileRuntimeLineageRequest request,
             [FromServices] IBackendMapGraph graph, CancellationToken cancellationToken) =>
         {

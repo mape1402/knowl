@@ -51,6 +51,14 @@ internal sealed class CapabilityVersion
     public required string Maturity { get; init; }
 }
 
+internal sealed class BackendMapOrchestrationVersion
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required string Key { get; init; }
+    public required string VersionNumber { get; init; }
+    public required string OwnerTeam { get; init; }
+}
+
 internal sealed class CapabilityProvider
 {
     public Guid Id { get; init; } = Guid.NewGuid();
