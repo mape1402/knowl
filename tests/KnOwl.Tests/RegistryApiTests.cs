@@ -100,6 +100,12 @@ public sealed class RegistryApiTests
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync($"/api/v1/control-plane/registry/contexts/{Guid.NewGuid()}/services/ledger/versions/1.0.0")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/v1/control-plane/registry/contracts/event/missing/versions/1.0.0/owner")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync("/api/v1/control-plane/registry/contracts/invalid/stock-adjusted/versions/1.0.0/owner")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync("/api/v1/control-plane/registry/contexts/%20stock/versions/1.0.0")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync("/api/v1/control-plane/registry/contexts/stock/versions/1.0.0%20")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync($"/api/v1/control-plane/registry/contexts/{context.Id}/services/%20ledger/versions/1.0.0")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync($"/api/v1/control-plane/registry/contexts/{context.Id}/services/ledger/versions/1.0.0%20")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync("/api/v1/control-plane/registry/contracts/event/%20stock-adjusted/versions/1.0.0/owner")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync("/api/v1/control-plane/registry/contracts/event/stock-adjusted/versions/1.0.0%20/owner")).StatusCode);
 
         using (var scope = app.Services.CreateScope())
         {
