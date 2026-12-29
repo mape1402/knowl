@@ -2,6 +2,12 @@
 
 The Control Plane exposes versioned registry operations under `/api/v1/control-plane/registry`. Configure `KnOwlApiAuthorizationOptions.RegistryReadPolicy` and `RegistryWritePolicy` for these routes; the existing fallback policy also applies when configured.
 
+`GET /map/{service|event|command|api|capability|orchestration}/{key}/versions/{versionNumber}?ownerTeam={ownerTeam}` queries a connected graph of explicitly recorded inventory. Nodes include kind, identity, exact key, version and owner; edges are directed and typed. An unknown exact root returns 404, malformed input returns 400, and ambiguous identities or related versions lacking an explicit owner return 409. `POST /map/orchestrations` registers an explicit orchestration key, version and owner and returns its graph identity. Existing flow references are linked only when key and version match a registered orchestration; an unregistered reference returns 409 rather than guessing an owner. The API describes recorded relationships only, not unrecorded runtime behavior.
+
+`POST /map/reconcile` accepts an exact graph query and explicitly identified observations, returning separate matching edges and drift reasons for unknown identities, undeclared relations and unlinked child calls. It is a comparison under the registry read policy; it does not persist observations or alter the designed map. An absent observation is not treated as proof of drift. Callers still need an authoritative runtime observation source; this endpoint does not acquire one.
+
+`POST /map/orchestrations/{parentId}/children` records a designed call to a registered `childId`. Both IDs must refer to explicit orchestration versions. The relation is directed and can be compared against observations; duplicate or unregistered identities return 409.
+
 * `GET /contexts/{contextKey}/versions/{versionNumber}` returns the exact bounded-context registration.
 * `GET /contexts/{contextId}/services/{serviceKey}/versions/{versionNumber}` returns the exact service registration and its explicit environment IDs.
 * `GET /contracts/{event|command}/{contractKey}/versions/{versionNumber}/owner` returns the explicit context and optional service owner for that exact contract version.
