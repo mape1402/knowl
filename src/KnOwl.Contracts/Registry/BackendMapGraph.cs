@@ -10,7 +10,11 @@ public enum BackendMapRelationKind { Contains, Provides, Exposes, Produces, Cons
 public sealed record BackendMapNodeId(BackendMapNodeKind Kind, Guid Id);
 
 /// <summary>A versioned node with explicit ownership.</summary>
-public sealed record BackendMapNode(BackendMapNodeId Id, string Key, string VersionNumber, string OwnerTeam);
+public sealed record BackendMapNode(BackendMapNodeId Id, string Key, string VersionNumber, string OwnerTeam)
+{
+    /// <summary>Explicit contract definition identity when this node is an event or command version.</summary>
+    public Guid? ContractDefinitionId { get; init; }
+}
 
 /// <summary>A directed, explicitly typed relationship between two exact versions.</summary>
 public sealed record BackendMapEdge(BackendMapNodeId From, BackendMapRelationKind Relation, BackendMapNodeId To);

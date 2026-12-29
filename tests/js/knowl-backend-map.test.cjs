@@ -17,7 +17,7 @@ function setup(fetch) {
   const filters = node('form');
   filters.elements = { context: { value: '' }, service: { value: '' }, version: { value: '' } };
   const elements = { '[data-map-query]': form, '[data-map-filter]': filters, '[data-map-status]': status, '[data-map-results]': results, '[data-map-detail]': detail, '[data-map-export]': button };
-  const root = { dataset: { registryBase: '/prefix/api/v1/control-plane/registry' }, querySelector: selector => elements[selector] };
+  const root = { dataset: { registryBase: '/prefix/api/v1/control-plane/registry', eventTemplate: '/prefix/Contracts/Events/Version/11111111-1111-1111-1111-111111111111/versions/22222222-2222-2222-2222-222222222222' }, querySelector: selector => elements[selector] };
   const document = { querySelector: () => root, createElement: node };
   vm.runInNewContext(source, { document, fetch, encodeURIComponent, Blob, URL });
   return { form, filters, status, results, detail, button, submit: () => form.events.submit({ preventDefault() {} }), filter: () => filters.events.submit({ preventDefault() {} }) };
@@ -43,6 +43,14 @@ test('unresolved graph cannot be exported or presented as complete', async () =>
   assert.match(page.status.textContent, /ambiguous or incomplete/);
   assert.equal(page.button.disabled, true);
   assert.equal(page.results.children.length, 0);
+});
+
+test('contract drill-down uses both explicit definition and version IDs', async () => {
+  const event = { id: { kind: 5, id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' }, contractDefinitionId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', key: 'placed', versionNumber: '1', ownerTeam: 'team' };
+  const page = setup(async () => ({ ok: true, json: async () => ({ nodes: [event], edges: [] }) }));
+  await page.submit();
+  page.results.children[0].children[1].children[0].children[0].events.click();
+  assert.equal(page.detail.children[0].children[3].href, '/prefix/Contracts/Events/Version/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/versions/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
 });
 
 test('rejects whitespace rather than silently changing an identity', async () => {

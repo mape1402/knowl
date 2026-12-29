@@ -40,9 +40,9 @@ internal sealed class BackendMapGraphRepository(KnOwlDbContext db) : IBackendMap
         var broken = new HashSet<BackendMapNodeId>();
         var ids = new HashSet<BackendMapNodeId>();
         BackendMapNodeId Id(BackendMapNodeKind kind, Guid id) => new(kind, id);
-        void Add(BackendMapNodeKind kind, Guid id, string key, string version, string owner)
+        void Add(BackendMapNodeKind kind, Guid id, string key, string version, string owner, Guid? definitionId = null)
         {
-            var node = new BackendMapNode(Id(kind, id), key, version, owner);
+            var node = new BackendMapNode(Id(kind, id), key, version, owner) { ContractDefinitionId = definitionId };
             nodes.Add(node); ids.Add(node.Id);
         }
         void Link(BackendMapNodeId from, BackendMapRelationKind relation, BackendMapNodeId to)
@@ -79,14 +79,14 @@ internal sealed class BackendMapGraphRepository(KnOwlDbContext db) : IBackendMap
         foreach (var e in events)
         {
             var owner = ContractOwner(ContractArtifactType.Event, e.Id);
-            if (owner is not null) Add(BackendMapNodeKind.Event, e.Id, e.EventDefinition.Key, e.VersionNumber, owner);
+            if (owner is not null) Add(BackendMapNodeKind.Event, e.Id, e.EventDefinition.Key, e.VersionNumber, owner, e.EventDefinitionId);
             else if (query.Kind == BackendMapNodeKind.Event && e.EventDefinition.Key == query.Key && e.VersionNumber == query.VersionNumber)
                 throw new InvalidOperationException("The event version has no unambiguous registered owner.");
         }
         foreach (var c in commands)
         {
             var owner = ContractOwner(ContractArtifactType.Command, c.Id);
-            if (owner is not null) Add(BackendMapNodeKind.Command, c.Id, c.CommandDefinition.Key, c.VersionNumber, owner);
+            if (owner is not null) Add(BackendMapNodeKind.Command, c.Id, c.CommandDefinition.Key, c.VersionNumber, owner, c.CommandDefinitionId);
         }
 
         BackendMapNodeId ContractId(ContractArtifactType type, Guid id) => Id(type switch

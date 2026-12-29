@@ -23,6 +23,16 @@
         return `${node.key} @ ${node.versionNumber} · ${node.ownerTeam}`;
     }
 
+    function contractLink(node) {
+        const template = node.id.kind === 5 ? root.dataset.eventTemplate : node.id.kind === 6 ? root.dataset.commandTemplate : null;
+        const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        if (!template || !guid.test(node.contractDefinitionId || '') || !guid.test(node.id.id || '')) return null;
+        const link = textElement('a', 'Open contract version');
+        link.href = template.replace('11111111-1111-1111-1111-111111111111', node.contractDefinitionId)
+            .replace('22222222-2222-2222-2222-222222222222', node.id.id);
+        return link;
+    }
+
     function validGraph(data) {
         if (!data || !Array.isArray(data.nodes) || !Array.isArray(data.edges)) return false;
         if (data.nodes.some(node => !node || !node.id || node.id.id == null || node.id.kind == null ||
@@ -44,6 +54,8 @@
                 const panel = document.createElement('div');
                 panel.append(textElement('h3', 'Version details'), textElement('p', describe(node)),
                     textElement('p', `Type: ${String(node.id.kind)} · Identity: ${node.id.id}`));
+                const link = contractLink(node);
+                if (link) panel.append(link);
                 detail.replaceChildren(panel);
             });
             item.append(button);

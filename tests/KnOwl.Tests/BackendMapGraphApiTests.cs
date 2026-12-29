@@ -33,7 +33,8 @@ public sealed class BackendMapGraphApiTests
         var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
         var env = new RuntimeEnvironment { Code = "test", Name = "Test" };
         db.Add(env);
-        db.Events.Add(new EventDefinition { Key = "placed", Versions = [new EventVersion { VersionNumber = "1" }] });
+        var eventDefinition = new EventDefinition { Key = "placed", Versions = [new EventVersion { VersionNumber = "1" }] };
+        db.Events.Add(eventDefinition);
         await db.SaveChangesAsync();
         var registry = scope.ServiceProvider.GetRequiredService<IBoundedContextRegistryRepository>();
         var context = await registry.RegisterBoundedContext("sales", "1", "domain", RegistryLifecycle.Active);
@@ -53,7 +54,9 @@ public sealed class BackendMapGraphApiTests
         Assert.Contains(map.Edges, e => e.Relation == BackendMapRelationKind.Provides && e.From.Id == service.Id && e.To.Id == capability.Id);
         Assert.Equal(HttpStatusCode.Conflict, (await client.GetAsync("/api/v1/control-plane/registry/map/event/placed/versions/1?ownerTeam=team")).StatusCode);
         await registry.AssignContractOwner(ContractArtifactType.Event, "placed", "1", context.Id, service.Id);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v1/control-plane/registry/map/event/placed/versions/1?ownerTeam=team")).StatusCode);
+        var eventMap = await client.GetFromJsonAsync<BackendMapGraph>("/api/v1/control-plane/registry/map/event/placed/versions/1?ownerTeam=team");
+        Assert.NotNull(eventMap);
+        Assert.Equal(eventDefinition.Id, eventMap.Root.ContractDefinitionId);
         var flows = scope.ServiceProvider.GetRequiredService<IContractFlowRegistryRepository>();
         await flows.AddOrchestrationConsumer(ContractArtifactType.Event, "placed", "1", "workflow", "1");
         Assert.Equal(HttpStatusCode.Conflict, (await client.GetAsync(serviceUrl)).StatusCode);
