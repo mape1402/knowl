@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>EC-335 grid geometry fixture</title>
+    <link rel="stylesheet" href="/knowl-catalog.css" />
+    <style>
+        html, body { margin: 0; }
+        .knowl-workspace { height: 100vh; }
+        .fixture-header { display: flex; align-items: end; justify-content: end; height: 250px; }
+        .knowl-create-floating .z-fab { height: 40px; width: 40px; }
+        .knowl-catalog-grid { overflow: hidden; }
+        .fixture-row-action { position: absolute; top: 40px; right: 32px; height: 40px; width: 40px; }
+    </style>
+    <script>
+        window.KnOwlCatalogOrder = { orderRows: rows => rows };
+        window.agGrid = {
+            themeQuartz: { withParams: () => ({}) },
+            createGrid: () => ({ refreshCells() {}, setGridOption() {}, destroy() {} })
+        };
+    </script>
+    <script src="/knowl-catalog.js" defer></script>
+    <script>
+        window.measureGeometry = () => {
+            const workspace = document.querySelector('.knowl-workspace');
+            const action = document.querySelector('.fixture-row-action').getBoundingClientRect();
+            const floating = document.querySelector('.knowl-create-floating');
+            const fab = floating.getBoundingClientRect();
+            const overlap = action.left < fab.right && action.right > fab.left &&
+                action.top < fab.bottom && action.bottom > fab.top;
+            const shortViewport = innerHeight <= 450;
+            const constrained = workspace.classList.contains('knowl-catalog-constrained');
+            const position = getComputedStyle(floating).position;
+            return {
+                viewport: `${innerWidth}x${innerHeight}`,
+                action: { top: action.top, bottom: action.bottom },
+                fab: { top: fab.top, bottom: fab.bottom },
+                constrained,
+                position,
+                pass: !overlap && action.bottom <= innerHeight &&
+                    (shortViewport ? constrained && position === 'static' : !constrained && position === 'fixed')
+            };
+        };
+        window.addEventListener('load', () => {
+            requestAnimationFrame(() => { document.getElementById('geometry-result').textContent = JSON.stringify(window.measureGeometry()); });
+        });
+        window.addEventListener('resize', () => {
+            requestAnimationFrame(() => { document.getElementById('geometry-result').textContent = JSON.stringify(window.measureGeometry()); });
+        });
+    </script>
+</head>
+<body>
+    <main class="knowl-workspace">
+        <header class="fixture-header">
+            <div class="knowl-create-floating" data-knowl-create-host><button class="z-fab" type="button">+</button></div>
+        </header>
+        <section id="fixture-catalog" class="knowl-catalog" data-knowl-catalog data-catalog-view-mode="grid" data-catalog-icon="list" data-catalog-label="records">
+            <div data-catalog-toolbar></div>
+            <input data-catalog-search type="search" />
+            <button data-catalog-view="grid" type="button">Grid</button>
+            <button data-catalog-view="cards" type="button">Cards</button>
+            <span data-catalog-summary></span>
+            <div data-catalog-cards><article class="knowl-catalog-item"><h2>Fixture record</h2></article></div>
+            <div class="knowl-catalog-grid" data-catalog-grid>
+                <button class="fixture-row-action" type="button">Row</button>
+            </div>
+            <div data-catalog-sentinel></div>
+            <button data-catalog-more type="button">More</button>
+            <p data-catalog-empty>No matching records.</p>
+            <p data-catalog-loading>Loading.</p>
+            <script type="application/json" data-knowl-catalog-columns>["Name"]</script>
+        </section>
+        <output id="geometry-result" style="position:fixed;left:0;top:0;z-index:100"></output>
+    </main>
+</body>
+</html>
