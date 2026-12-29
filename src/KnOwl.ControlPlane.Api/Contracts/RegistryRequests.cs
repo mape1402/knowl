@@ -52,4 +52,4 @@ public sealed record RegisterBackendMapOrchestrationRequest(string Key, string V
 public sealed record LinkBackendMapChildRequest(Guid ChildId);
 
 /// <summary>Associates an exact inventory version with an exact documentation page version.</summary>
-public sealed record LinkBackendMapDocumentationRequest(BackendMapQuery Query, BackendMapDocumentationReference Documentation);
+public sealed record LinkBackendMapDocumentationRequest(BackendMapQuery Query, Guid DocumentationPageVersionId);

@@ -17,10 +17,12 @@ function setup(fetch) {
   const filters = node('form');
   filters.elements = { context: { value: '' }, service: { value: '' }, version: { value: '' } };
   const elements = { '[data-map-query]': form, '[data-map-filter]': filters, '[data-map-status]': status, '[data-map-results]': results, '[data-map-detail]': detail, '[data-map-export]': button };
-  const root = { dataset: { registryBase: '/prefix/api/v1/control-plane/registry', documentationBase: '/prefix/docs', eventTemplate: '/prefix/Contracts/Events/Version/11111111-1111-1111-1111-111111111111/versions/22222222-2222-2222-2222-222222222222' }, querySelector: selector => elements[selector] };
-  const document = { querySelector: () => root, createElement: node };
+  const root = { dataset: { registryBase: '/prefix/api/v1/control-plane/registry', documentationTemplate: '/prefix/documentation/spaces/11111111-1111-1111-1111-111111111111/topics/22222222-2222-2222-2222-222222222222/pages/33333333-3333-3333-3333-333333333333/versions/44444444-4444-4444-4444-444444444444/view', eventTemplate: '/prefix/Contracts/Events/Version/11111111-1111-1111-1111-111111111111/versions/22222222-2222-2222-2222-222222222222' }, querySelector: selector => elements[selector] };
+  let exported;
+  const document = { querySelector: () => root, createElement: tag => ({ ...node(tag), click() {} }) };
+  const URL = { createObjectURL(blob) { exported = blob; return 'blob:test'; }, revokeObjectURL() {} };
   vm.runInNewContext(source, { document, fetch, encodeURIComponent, Blob, URL });
-  return { form, filters, status, results, detail, button, submit: () => form.events.submit({ preventDefault() {} }), filter: () => filters.events.submit({ preventDefault() {} }) };
+  return { exported: () => exported, form, filters, status, results, detail, button, submit: () => form.events.submit({ preventDefault() {} }), filter: () => filters.events.submit({ preventDefault() {} }) };
 }
 const item = { id: { kind: 1, id: 'id-1' }, key: '<script>', versionNumber: '1', ownerTeam: 'team' };
 
@@ -53,23 +55,36 @@ test('contract drill-down uses both explicit definition and version IDs', async 
   assert.equal(page.detail.children[0].children[3].href, '/prefix/Contracts/Events/Version/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/versions/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
 });
 
-test('documentation drill-down uses an explicit page version and escapes its segments', async () => {
-  const documented = { ...item, documentation: { spaceKey: 'sales', topicKey: 'api & events', pageKey: 'orders', versionNumber: '2.0' } };
-  const page = setup(async () => ({ ok: true, json: async () => ({ nodes: [documented], edges: [] }) }));
+const doc = {
+  spaceId: '22222222-2222-2222-2222-222222222222', topicId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+  pageId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', versionId: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+  title: 'Orders', versionNumber: '1'
+};
+
+test('all linked versions retain their hierarchy in drill-down and filtered export', async () => {
+  const documentation = [doc, { ...doc, versionId: 'dddddddd-dddd-dddd-dddd-dddddddddddd', versionNumber: '2' }];
+  const page = setup(async () => ({ ok: true, json: async () => ({ nodes: [{ ...item, documentation }], edges: [] }) }));
   await page.submit();
+  page.filter();
   page.results.children[0].children[1].children[0].children[0].events.click();
-  assert.equal(page.detail.children[0].children[3].href, '/prefix/docs/sales/api%20%26%20events/orders/2.0');
+  const rows = page.detail.children[0].children.slice(3);
+  assert.equal(rows.length, 2);
+  documentation.forEach((ref, i) => {
+    assert.equal(rows[i].children[0].href, '/prefix/documentation/spaces/' + ref.spaceId +
+      '/topics/' + ref.topicId + '/pages/' + ref.pageId + '/versions/' + ref.versionId + '/view');
+  });
+  page.button.events.click();
+  assert.deepEqual(JSON.parse(await page.exported().text()).nodes[0].documentation, documentation);
 });
 
-test('missing or unsafe documentation identity never becomes a guessed link', async () => {
-  for (const documentation of [undefined, { spaceKey: 'sales', topicKey: '..', pageKey: 'orders', versionNumber: '1' },
-    { spaceKey: 'sales', topicKey: 'api/other', pageKey: 'orders', versionNumber: '1' },
-    { spaceKey: 'sales', topicKey: 'api', pageKey: ' orders ', versionNumber: '1' },
-    { spaceKey: 'sales', topicKey: 'api', pageKey: 'orders', versionNumber: 'latest' }]) {
+test('absent, restricted or malformed references do not create guessed links', async () => {
+  for (const documentation of [undefined, [], [null], [{ ...doc, pageId: '..' }], [{ ...doc, versionId: 'latest' }]]) {
     const page = setup(async () => ({ ok: true, json: async () => ({ nodes: [{ ...item, documentation }], edges: [] }) }));
     await page.submit();
     page.results.children[0].children[1].children[0].children[0].events.click();
-    assert.equal(page.detail.children[0].children.length, 3);
+    const row = page.detail.children[0].children[3];
+    if (documentation?.length) assert.equal(row.children[0].textContent, 'Documentation unavailable');
+    else assert.equal(row.textContent, 'No documentation linked');
   }
 });
 
