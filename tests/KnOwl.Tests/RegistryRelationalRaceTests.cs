@@ -32,6 +32,118 @@ public sealed class RegistryRelationalRaceTests
     });
 
     [Fact]
+    public async Task ConcurrentOppositeReplacementsCannotCommitACycle()
+    {
+        _ = SqliteInitialized.Value;
+        var connectionString = $"Data Source=lineage-{Guid.NewGuid():N};Mode=Memory;Cache=Shared;Default Timeout=5;Foreign Keys=True";
+        await using var anchor = new SqliteConnection(connectionString); await anchor.OpenAsync();
+        using var provider = new ServiceCollection().AddKnOwlControlPlaneStorageEntityFramework(o => o.UseSqlite(connectionString)).BuildServiceProvider();
+        Guid first, second;
+        using (var setup = provider.CreateScope())
+        {
+            var db = setup.ServiceProvider.GetRequiredService<KnOwlDbContext>(); await db.Database.EnsureCreatedAsync();
+            var environment = new RuntimeEnvironment { Code = "test", Name = "Test" }; db.Add(environment); await db.SaveChangesAsync();
+            var registry = setup.ServiceProvider.GetRequiredService<IBoundedContextRegistryRepository>();
+            var context = await registry.RegisterBoundedContext("stock", "1", "ops", RegistryLifecycle.Active);
+            first = (await registry.RegisterService(context.Id, "stock", "1", "ops", RegistryLifecycle.Active, [environment.Id])).Id;
+            second = (await registry.RegisterService(context.Id, "stock", "2", "ops", RegistryLifecycle.Active, [environment.Id])).Id;
+        }
+        using var gate = new Barrier(2);
+        async Task<bool> Attempt(Guid source, Guid replacement)
+        {
+            using var scope = provider.CreateScope();
+            var registry = scope.ServiceProvider.GetRequiredService<IVersionLineageRegistryRepository>();
+            gate.SignalAndWait();
+            try { await registry.Deprecate(new("service", source), new("service", replacement)); return true; }
+            catch (Exception error) when (error is InvalidOperationException or SqliteException or DbUpdateException) { return false; }
+        }
+        var attempts = await Task.WhenAll(Task.Run(() => Attempt(first, second)), Task.Run(() => Attempt(second, first)));
+        Assert.Single(attempts, x => x);
+        using var verify = provider.CreateScope();
+        var reader = verify.ServiceProvider.GetRequiredService<IVersionLineageRegistry>();
+        var firstLineage = await reader.GetLineage(new("service", first));
+        var secondLineage = await reader.GetLineage(new("service", second));
+        Assert.Equal(1, firstLineage.Deprecations.Count + secondLineage.Deprecations.Count);
+    }
+
+    [Fact]
+    public async Task RelationalLineageRejectsAReplacementCycle()
+    {
+        _ = SqliteInitialized.Value;
+        await using var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True"); await connection.OpenAsync();
+        using var provider = new ServiceCollection().AddKnOwlControlPlaneStorageEntityFramework(o => o.UseSqlite(connection)).BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>(); await db.Database.EnsureCreatedAsync();
+        var environment = new RuntimeEnvironment { Code = "test", Name = "Test" }; db.Add(environment); await db.SaveChangesAsync();
+        var registry = scope.ServiceProvider.GetRequiredService<IBoundedContextRegistryRepository>();
+        var context = await registry.RegisterBoundedContext("stock", "1", "ops", RegistryLifecycle.Active);
+        var first = await registry.RegisterService(context.Id, "stock", "1", "ops", RegistryLifecycle.Active, [environment.Id]);
+        var second = await registry.RegisterService(context.Id, "stock", "2", "ops", RegistryLifecycle.Active, [environment.Id]);
+        var lineage = scope.ServiceProvider.GetRequiredService<IVersionLineageRegistryRepository>();
+        await lineage.Deprecate(new("service", first.Id), new("service", second.Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => lineage.Deprecate(new("service", second.Id), new("service", first.Id)));
+        Assert.Single((await lineage.GetLineage(new("service", first.Id))).Deprecations);
+    }
+
+    [Fact]
+    public async Task ConcurrentMessagingRegistrationReturnsConflict()
+    {
+        _ = SqliteInitialized.Value;
+        await using var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True");
+        await connection.OpenAsync();
+        var interceptor = new RaceInterceptor();
+        var builder = WebApplication.CreateBuilder(); builder.WebHost.UseTestServer();
+        builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseSqlite(connection).AddInterceptors(interceptor));
+        await using var app = builder.Build(); app.MapKnOwlControlPlaneApi();
+        Guid serviceId;
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+            await db.Database.EnsureCreatedAsync();
+            var environment = new RuntimeEnvironment { Code = "test", Name = "Test" }; db.Add(environment);
+            db.Events.Add(new KnOwl.ControlPlane.Design.Core.EventDefinition { Key = "updated", Versions = [new EventVersion { VersionNumber = "1" }] });
+            await db.SaveChangesAsync();
+            var registry = scope.ServiceProvider.GetRequiredService<IBoundedContextRegistryRepository>();
+            var context = await registry.RegisterBoundedContext("stock", "1", "ops", RegistryLifecycle.Active);
+            serviceId = (await registry.RegisterService(context.Id, "worker", "1", "ops", RegistryLifecycle.Active, [environment.Id])).Id;
+        }
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        interceptor.Mode = "MessagingEndpointVersion";
+        var request = new RegisterMessagingRequest("updates", "1", "producer", "topic", "stock.events", "event", "updated", "1", "at-least-once");
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync($"/api/v1/control-plane/registry/services/{serviceId}/messaging", request)).StatusCode);
+        Assert.Equal(1, interceptor.UniqueViolations);
+    }
+
+    [Fact]
+    public async Task ConcurrentApiOperationRegistrationReturnsConflict()
+    {
+        _ = SqliteInitialized.Value;
+        await using var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True");
+        await connection.OpenAsync();
+        var interceptor = new RaceInterceptor();
+        var builder = WebApplication.CreateBuilder(); builder.WebHost.UseTestServer();
+        builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseSqlite(connection).AddInterceptors(interceptor));
+        await using var app = builder.Build(); app.MapKnOwlControlPlaneApi();
+        Guid serviceId;
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+            await db.Database.EnsureCreatedAsync();
+            var environment = new RuntimeEnvironment { Code = "test", Name = "Test" }; db.Add(environment); await db.SaveChangesAsync();
+            var registry = scope.ServiceProvider.GetRequiredService<IBoundedContextRegistryRepository>();
+            var context = await registry.RegisterBoundedContext("stock", "1", "ops", RegistryLifecycle.Active);
+            serviceId = (await registry.RegisterService(context.Id, "api", "1", "ops", RegistryLifecycle.Active, [environment.Id])).Id;
+        }
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        interceptor.Mode = "ApiOperationVersion";
+        var operation = new RegisterApiOperationRequest("health", "1", "http", "GET", "/health", null, null, null, []);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync($"/api/v1/control-plane/registry/services/{serviceId}/operations", operation)).StatusCode);
+        Assert.Equal(1, interceptor.UniqueViolations);
+    }
+
+    [Fact]
     public async Task ConcurrentContractFlowRegistrationsReturnConflict()
     {
         _ = SqliteInitialized.Value;
@@ -150,9 +262,11 @@ public sealed class RegistryRelationalRaceTests
                     "ServiceVersion" => new[] { "Id", "BoundedContextId", "Key", "VersionNumber", "OwnerTeam", "Lifecycle" },
                     "ContractOwnerAssignment" => new[] { "Id", "ContractType", "ContractVersionId", "EventVersionId", "CommandVersionId", "BoundedContextId", "ServiceId" },
                     "ContractFlowParticipant" => new[] { "Id", "ContractType", "ContractVersionId", "EventVersionId", "CommandVersionId", "Role", "ServiceId", "OrchestrationKey", "OrchestrationVersion" },
+                    "ApiOperationVersion" => new[] { "Id", "ServiceId", "Key", "VersionNumber", "Transport", "HttpMethod", "HttpPath", "Rpc", "RequestContractJson", "ResponseContractJson", "AuthenticationRequirementsJson" },
+                    "MessagingEndpointVersion" => new[] { "Id", "ServiceId", "Key", "VersionNumber", "Role", "ChannelKind", "ChannelName", "ContractType", "ContractVersionId", "EventVersionId", "CommandVersionId", "ContractKey", "ContractVersion", "DeliverySemantics" },
                     _ => throw new InvalidOperationException()
                 };
-                var table = mode switch { "BoundedContextVersion" => "BoundedContextVersions", "ServiceVersion" => "ServiceVersions", "ContractFlowParticipant" => "ContractFlowParticipants", _ => "ContractOwnerAssignments" };
+                var table = mode switch { "BoundedContextVersion" => "BoundedContextVersions", "ServiceVersion" => "ServiceVersions", "ContractFlowParticipant" => "ContractFlowParticipants", "ApiOperationVersion" => "ApiOperationVersions", "MessagingEndpointVersion" => "MessagingEndpointVersions", _ => "ContractOwnerAssignments" };
                 command.CommandText = $"INSERT INTO {table} ({string.Join(",", columns.Select(x => $"[{x}]"))}) VALUES ({string.Join(",", columns.Select((_, i) => $"@p{i}"))})";
                 for (var i = 0; i < columns.Length; i++)
                 {
