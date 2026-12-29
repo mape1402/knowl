@@ -9,11 +9,16 @@ public enum BackendMapRelationKind { Contains, Provides, Exposes, Produces, Cons
 /// <summary>Immutable identity of an exact inventory version.</summary>
 public sealed record BackendMapNodeId(BackendMapNodeKind Kind, Guid Id);
 
+/// <summary>An explicitly associated, exact documentation page version.</summary>
+public sealed record BackendMapDocumentationReference(string SpaceKey, string TopicKey, string PageKey, string VersionNumber);
+
 /// <summary>A versioned node with explicit ownership.</summary>
 public sealed record BackendMapNode(BackendMapNodeId Id, string Key, string VersionNumber, string OwnerTeam)
 {
     /// <summary>Explicit contract definition identity when this node is an event or command version.</summary>
     public Guid? ContractDefinitionId { get; init; }
+    /// <summary>Explicit documentation association, when recorded for this version.</summary>
+    public BackendMapDocumentationReference? Documentation { get; init; }
 }
 
 /// <summary>A directed, explicitly typed relationship between two exact versions.</summary>
