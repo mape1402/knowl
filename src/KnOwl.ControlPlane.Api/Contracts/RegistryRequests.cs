@@ -22,3 +22,22 @@ public sealed record ContractFlowServiceRequest(Guid ServiceId);
 
 /// <summary>Explicit orchestration identity and version consuming a contract.</summary>
 public sealed record ContractFlowOrchestrationRequest(string Key, string VersionNumber);
+
+/// <summary>Explicit operation details for an existing service version.</summary>
+public sealed record RegisterApiOperationRequest(
+    string Key, string VersionNumber, string Transport, string? HttpMethod, string? HttpPath, string? Rpc,
+    ApiOperationContract? RequestContract, ApiOperationContract? ResponseContract,
+    IReadOnlyList<string> AuthenticationRequirements);
+
+/// <summary>OpenAPI JSON or YAML and explicit mappings from schema references to versioned registry contracts.</summary>
+public sealed record ImportOpenApiRequest(string Document, IReadOnlyDictionary<string, ApiOperationContract> ContractBindings);
+
+/// <summary>Explicit channel, delivery and contract identity for a service's messaging endpoint.</summary>
+public sealed record RegisterMessagingRequest(string Key, string VersionNumber, string Role, string ChannelKind,
+    string ChannelName, string ContractType, string ContractKey, string ContractVersion, string DeliverySemantics);
+
+/// <summary>Optional replacement for a deprecated inventory version.</summary>
+public sealed record DeprecateVersionRequest(InventoryVersionId? Replacement);
+
+/// <summary>Records that a dependent inventory version uses the target version.</summary>
+public sealed record RegisterVersionDependencyRequest(InventoryVersionId Dependent, InventoryVersionId Target);
