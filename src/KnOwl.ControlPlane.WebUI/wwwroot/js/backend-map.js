@@ -33,14 +33,14 @@
         return link;
     }
 
-    function documentationLink(node) {
-        const reference = node.documentation;
-        if (!reference || !root.dataset.documentationBase) return null;
-        const parts = [reference.spaceKey, reference.topicKey, reference.pageKey, reference.versionNumber];
-        if (reference.versionNumber === 'latest' || parts.some(value => typeof value !== 'string' || !value || value !== value.trim() ||
-            value === '.' || value === '..' || /[\\/\\\u0000-\u001f\u007f]/.test(value))) return null;
-        const link = textElement('a', 'Open documentation version');
-        link.href = `${root.dataset.documentationBase.replace(/\/$/, '')}/${parts.map(segment).join('/')}`;
+    function documentationLink(reference) {
+        const template = root.dataset.documentationTemplate;
+        if (!reference || !template) return null;
+        const ids = [reference.spaceId, reference.topicId, reference.pageId, reference.versionId];
+        const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        if (ids.some(id => typeof id !== 'string' || !guid.test(id) || /^0{8}-(0000-){3}0{12}$/.test(id))) return null;
+        const link = textElement('a', reference.title + ' @ ' + reference.versionNumber);
+        link.href = template.replace(/([1-4])\1{7}-\1{4}-\1{4}-\1{4}-\1{12}/g, (_, digit) => ids[Number(digit) - 1]);
         return link;
     }
 
@@ -67,8 +67,13 @@
                     textElement('p', `Type: ${String(node.id.kind)} · Identity: ${node.id.id}`));
                 const link = contractLink(node);
                 if (link) panel.append(link);
-                const documentation = documentationLink(node);
-                if (documentation) panel.append(documentation);
+                const documents = node.documentation || [];
+                if (!documents.length) panel.append(textElement('p', 'No documentation linked'));
+                for (const reference of documents) {
+                    const row = document.createElement('p');
+                    row.append(documentationLink(reference) || textElement('span', 'Documentation unavailable'));
+                    panel.append(row);
+                }
                 detail.replaceChildren(panel);
             });
             item.append(button);

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using KnOwl.Contracts.Artifacts;
 using KnOwl.Contracts.Authorization;
 using KnOwl.Contracts.Registry;
@@ -28,16 +29,12 @@ internal static class RegistryEndpointExtensions
             [FromServices] IBackendMapDocumentationRegistry registry, [FromServices] IServiceProvider services,
             CancellationToken cancellationToken) =>
         {
-            if (request.Query is null || request.Documentation is null) return Results.BadRequest();
-            var doc = request.Documentation;
-            if (!DocumentationSegment(doc.SpaceKey, 120) || !DocumentationSegment(doc.TopicKey, 120) ||
-                !DocumentationSegment(doc.PageKey, 120) || !DocumentationSegment(doc.VersionNumber, 50) || doc.VersionNumber == "latest")
-                return Results.BadRequest();
+            var versionId = request.DocumentationPageVersionId;
+            if (request.Query is null || versionId == Guid.Empty) return Results.BadRequest();
             var documents = services.GetService<IDocumentationRepository>();
             if (documents is null) return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-            if (await documents.GetVersionByPath(doc.SpaceKey, doc.TopicKey, doc.PageKey, doc.VersionNumber,
-                cancellationToken: cancellationToken) is null) return Results.NotFound();
-            try { await registry.Link(request.Query, doc, cancellationToken); return Results.NoContent(); }
+            if (await ResolveDocument(documents, versionId, cancellationToken) is null) return Results.NotFound();
+            try { await registry.Link(request.Query, versionId, cancellationToken); return Results.NoContent(); }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
         }).RequireKnOwlPolicy(authorization.RegistryWritePolicy).RequireKnOwlPolicy(authorization.DocumentationReadPolicy);
@@ -76,7 +73,7 @@ internal static class RegistryEndpointExtensions
         }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
 
         group.MapGet("/map/{kind}/{key}/versions/{versionNumber}", async (string kind, string key, string versionNumber,
-            string? ownerTeam, [FromServices] IBackendMapGraph graph, CancellationToken cancellationToken) =>
+            string? ownerTeam, HttpContext context, [FromServices] IBackendMapGraph graph, CancellationToken cancellationToken) =>
         {
             var nodeKind = kind switch
             {
@@ -93,7 +90,8 @@ internal static class RegistryEndpointExtensions
             try
             {
                 var result = await graph.Query(new(nodeKind.Value, key, versionNumber, ownerTeam!), cancellationToken);
-                return result is null ? Results.NotFound() : Results.Ok(result);
+                if (result is null) return Results.NotFound();
+                return Results.Ok(await ResolveReferences(result, context, authorization.DocumentationReadPolicy, cancellationToken));
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
@@ -380,8 +378,37 @@ internal static class RegistryEndpointExtensions
         }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
     }
 
-    private static bool DocumentationSegment(string? value, int maximum) => IsExactValue(value, maximum) &&
-        value is not "." and not ".." && !value!.Any(c => c is '/' or '\\' || char.IsControl(c));
+    private static async Task<BackendMapDocumentationReference?> ResolveDocument(
+        IDocumentationRepository documents, Guid versionId, CancellationToken token)
+    {
+        var version = await documents.GetVersion(versionId, cancellationToken: token);
+        if (version is null) return null;
+        var page = await documents.GetPage(version.PageId, cancellationToken: token);
+        if (page is null) return null;
+        var topic = await documents.GetTopic(page.TopicId, token);
+        if (topic is null) return null;
+        var space = await documents.GetSpace(topic.SpaceId, token);
+        return space is null ? null : new(space.Id, topic.Id, page.Id, version.Id, page.Title, version.VersionNumber);
+    }
+
+    private static async Task<BackendMapGraph> ResolveReferences(BackendMapGraph graph, HttpContext context,
+        string? policy, CancellationToken token)
+    {
+        var ids = graph.Nodes.SelectMany(node => node.DocumentationVersionIds).Distinct().ToArray();
+        if (ids.Length == 0) return graph;
+        var services = context.RequestServices;
+        var allowed = string.IsNullOrWhiteSpace(policy) ||
+            (await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(context.User, context, policy)).Succeeded;
+        var documents = allowed ? services.GetService<IDocumentationRepository>() : null;
+        var references = new Dictionary<Guid, BackendMapDocumentationReference?>();
+        foreach (var id in ids)
+            references[id] = documents is null ? null : await ResolveDocument(documents, id, token);
+        var nodes = graph.Nodes.Select(node => node with
+        {
+            Documentation = node.DocumentationVersionIds.Select(id => references[id]).ToArray()
+        }).ToArray();
+        return graph with { Root = nodes.Single(node => node.Id == graph.Root.Id), Nodes = nodes };
+    }
 
     private static ContractArtifactType? ParseContractType(string type)
         => type.Equals("event", StringComparison.OrdinalIgnoreCase) ? ContractArtifactType.Event :

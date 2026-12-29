@@ -172,14 +172,8 @@ internal sealed class BackendMapGraphRepository(KnOwlDbContext db) : IBackendMap
             Link(Id(source.Value, d.DependentId), BackendMapRelationKind.DependsOn, Id(target.Value, d.TargetId));
         }
 
-        nodes = nodes.Select(node =>
-        {
-            var link = documentation.SingleOrDefault(x => x.NodeKind == node.Id.Kind && x.NodeId == node.Id.Id);
-            return link is null ? node : node with
-            {
-                Documentation = new(link.SpaceKey, link.TopicKey, link.PageKey, link.VersionNumber)
-            };
-        }).ToList();
+        var byNode = documentation.ToLookup(x => new BackendMapNodeId(x.NodeKind, x.NodeId), x => x.VersionId);
+        nodes = nodes.Select(node => node with { DocumentationVersionIds = byNode[node.Id].OrderBy(id => id).ToArray() }).ToList();
         var graph = BackendMapGraphCalculator.Query(query, nodes, edges);
         if (graph is not null && graph.Nodes.Any(n => broken.Contains(n.Id)))
             throw new InvalidOperationException("A related inventory version or orchestration has no unambiguous identity and owner.");

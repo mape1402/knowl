@@ -71,10 +71,7 @@ internal sealed class BackendMapDocumentationLink
     public Guid Id { get; init; } = Guid.NewGuid();
     public required BackendMapNodeKind NodeKind { get; init; }
     public required Guid NodeId { get; init; }
-    public required string SpaceKey { get; init; }
-    public required string TopicKey { get; init; }
-    public required string PageKey { get; init; }
-    public required string VersionNumber { get; init; }
+    public required Guid VersionId { get; init; }
 }
 
 internal sealed class CapabilityProvider

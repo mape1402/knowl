@@ -29,13 +29,16 @@ public sealed class BackendMapDocumentationApiTests
         await using var app = builder.Build();
         app.MapKnOwlControlPlaneApi();
         await app.StartAsync();
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
         using (var scope = app.Services.CreateScope())
         {
             var docs = scope.ServiceProvider.GetRequiredService<KnOwlDocumentationDbContext>();
             var space = new DocumentationSpace { Key = "sales", Name = "Sales" };
             var topic = new DocumentationTopic { Key = "operations", Name = "Operations" };
             var page = new DocumentationPage { Key = "orders", Title = "Orders" };
-            page.Versions.Add(new DocumentationPageVersion { VersionNumber = "1", ContentHash = "abc" });
+            page.Versions.Add(new DocumentationPageVersion { Id = first, VersionNumber = "1", ContentHash = "abc" });
+            page.Versions.Add(new DocumentationPageVersion { Id = second, VersionNumber = "2", ContentHash = "def" });
             topic.Pages.Add(page); space.Topics.Add(topic); docs.Spaces.Add(space);
             await docs.SaveChangesAsync();
         }
@@ -43,16 +46,32 @@ public sealed class BackendMapDocumentationApiTests
         const string path = "/api/v1/control-plane/registry";
         Assert.Equal(HttpStatusCode.Created, (await http.PostAsJsonAsync(path + "/map/orchestrations", new RegisterBackendMapOrchestrationRequest("orders", "1", "team"))).StatusCode);
         var query = new BackendMapQuery(BackendMapNodeKind.Orchestration, "orders", "1", "team");
-        var reference = new BackendMapDocumentationReference("sales", "operations", "orders", "1");
-        Assert.Equal(HttpStatusCode.NotFound, (await http.PostAsJsonAsync(path + "/map/documentation", new LinkBackendMapDocumentationRequest(query, reference with { VersionNumber = "missing" }))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsJsonAsync(path + "/map/documentation", new LinkBackendMapDocumentationRequest(query, reference with { VersionNumber = "latest" }))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsJsonAsync(path + "/map/documentation", new LinkBackendMapDocumentationRequest(query, reference with { PageKey = "../orders" }))).StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, (await http.PostAsJsonAsync(path + "/map/documentation", new LinkBackendMapDocumentationRequest(query with { OwnerTeam = "wrong" }, reference))).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await http.PostAsJsonAsync(path + "/map/documentation", new LinkBackendMapDocumentationRequest(query, reference))).StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, (await http.PostAsJsonAsync(path + "/map/documentation", new LinkBackendMapDocumentationRequest(query, reference))).StatusCode);
-        var graph = await http.GetFromJsonAsync<BackendMapGraph>(path + "/map/orchestration/orders/versions/1?ownerTeam=team");
-        Assert.Equal(reference, graph!.Root.Documentation);
-        Assert.Equal(reference, Assert.Single(graph.Nodes).Documentation);
+        async Task<HttpStatusCode> Link(BackendMapQuery target, Guid id) =>
+            (await http.PostAsJsonAsync(path + "/map/documentation", new LinkBackendMapDocumentationRequest(target, id))).StatusCode;
+        Assert.Equal(HttpStatusCode.NotFound, await Link(query, Guid.NewGuid()));
+        Assert.Equal(HttpStatusCode.BadRequest, await Link(query, Guid.Empty));
+        Assert.Equal(HttpStatusCode.Conflict, await Link(query with { OwnerTeam = "wrong" }, first));
+        Assert.Equal(HttpStatusCode.NoContent, await Link(query, first));
+        Assert.Equal(HttpStatusCode.Conflict, await Link(query, first));
+        Assert.Equal(HttpStatusCode.NoContent, await Link(query, second));
+        const string url = path + "/map/orchestration/orders/versions/";
+        var graph = await http.GetFromJsonAsync<BackendMapGraph>(url + "1?ownerTeam=team");
+        var refs = graph!.Root.Documentation;
+        Assert.Equal(2, refs.Count);
+        Assert.Contains(refs, doc => doc?.VersionId == first && doc.VersionNumber == "1");
+        Assert.Contains(refs, doc => doc?.VersionId == second && doc.VersionNumber == "2");
+        Assert.Equal(refs.ToArray(), Assert.Single(graph.Nodes).Documentation.ToArray());
+        Assert.Equal(HttpStatusCode.Created, (await http.PostAsJsonAsync(path + "/map/orchestrations", new RegisterBackendMapOrchestrationRequest("orders", "2", "team"))).StatusCode);
+        Assert.Empty((await http.GetFromJsonAsync<BackendMapGraph>(url + "2?ownerTeam=team"))!.Root.Documentation);
+        using (var scope = app.Services.CreateScope())
+        {
+            var docs = scope.ServiceProvider.GetRequiredService<KnOwlDocumentationDbContext>();
+            docs.Remove(await docs.Set<DocumentationPageVersion>().SingleAsync(v => v.Id == first));
+            await docs.SaveChangesAsync();
+        }
+        var remaining = (await http.GetFromJsonAsync<BackendMapGraph>(url + "1?ownerTeam=team"))!.Root.Documentation;
+        Assert.Contains(remaining, doc => doc is null);
+        Assert.Contains(remaining, doc => doc?.VersionId == second);
     }
 
     [Fact]
@@ -61,7 +80,7 @@ public sealed class BackendMapDocumentationApiTests
         var builder = WebApplication.CreateBuilder(); builder.WebHost.UseTestServer();
         builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseInMemoryDatabase(Guid.NewGuid().ToString()));
         await using var app = builder.Build(); app.MapKnOwlControlPlaneApi(); await app.StartAsync();
-        var request = new LinkBackendMapDocumentationRequest(new(BackendMapNodeKind.Orchestration, "orders", "1", "team"), new("sales", "operations", "orders", "1"));
+        var request = new LinkBackendMapDocumentationRequest(new(BackendMapNodeKind.Orchestration, "orders", "1", "team"), Guid.NewGuid());
         Assert.Equal(HttpStatusCode.ServiceUnavailable, (await app.GetTestClient().PostAsJsonAsync("/api/v1/control-plane/registry/map/documentation", request)).StatusCode);
     }
 }
