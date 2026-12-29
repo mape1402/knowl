@@ -50,3 +50,6 @@ public sealed record RegisterBackendMapOrchestrationRequest(string Key, string V
 
 /// <summary>Identifies an explicitly registered child orchestration version.</summary>
 public sealed record LinkBackendMapChildRequest(Guid ChildId);
+
+/// <summary>Associates an exact inventory version with an exact documentation page version.</summary>
+public sealed record LinkBackendMapDocumentationRequest(BackendMapQuery Query, BackendMapDocumentationReference Documentation);

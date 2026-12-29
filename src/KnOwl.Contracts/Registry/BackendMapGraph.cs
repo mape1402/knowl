@@ -35,3 +35,9 @@ public interface IBackendMapGraph
 {
     Task<BackendMapGraph?> Query(BackendMapQuery query, CancellationToken cancellationToken = default);
 }
+
+/// <summary>Associates an explicit inventory version with an exact documentation version.</summary>
+public interface IBackendMapDocumentationRegistry
+{
+    Task Link(BackendMapQuery query, BackendMapDocumentationReference documentation, CancellationToken cancellationToken = default);
+}

@@ -154,6 +154,17 @@ internal static class RegistryModelConfiguration
             entity.HasOne<CommandVersion>().WithMany().HasForeignKey(x => x.CommandVersionId).OnDelete(DeleteBehavior.Restrict);
         });
 
+        modelBuilder.Entity<BackendMapDocumentationLink>(entity =>
+        {
+            entity.ToTable("BackendMapDocumentationLinks");
+            entity.HasIndex(x => new { x.NodeKind, x.NodeId }).IsUnique();
+            entity.Property(x => x.NodeKind).HasConversion<string>().HasMaxLength(32).IsRequired();
+            entity.Property(x => x.SpaceKey).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.TopicKey).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.PageKey).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.VersionNumber).HasMaxLength(50).IsRequired();
+        });
+
         modelBuilder.Entity<InventoryDeprecation>(entity =>
         {
             entity.ToTable("InventoryDeprecations");

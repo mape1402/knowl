@@ -123,11 +123,13 @@ public sealed class RegistryApiTests
         builder.WebHost.UseTestServer();
         builder.Services.AddKnOwlControlPlaneStorageEntityFramework(options => options.UseInMemoryDatabase("registry-policy"));
         await using var app = builder.Build();
-        app.MapKnOwlControlPlaneApi(new KnOwlApiAuthorizationOptions { RegistryReadPolicy = "registry-read", RegistryWritePolicy = "registry-write" });
+        app.MapKnOwlControlPlaneApi(new KnOwlApiAuthorizationOptions { RegistryReadPolicy = "registry-read", RegistryWritePolicy = "registry-write", DocumentationReadPolicy = "docs-read" });
         var endpoints = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>().Where(endpoint => endpoint.RoutePattern.RawText!.Contains("/registry/"));
-        Assert.Equal(28, endpoints.Count());
+        Assert.Equal(29, endpoints.Count());
         Assert.Single(endpoints, endpoint => endpoint.RoutePattern.RawText!.EndsWith("/map/reconcile", StringComparison.Ordinal));
+        var documentation = Assert.Single(endpoints, endpoint => endpoint.RoutePattern.RawText!.EndsWith("/map/documentation", StringComparison.Ordinal));
+        Assert.Contains(documentation.Metadata.GetOrderedMetadata<IAuthorizeData>(), data => data.Policy == "docs-read");
         Assert.All(endpoints, endpoint =>
         {
             var method = endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.IHttpMethodMetadata>()!.HttpMethods.Single();

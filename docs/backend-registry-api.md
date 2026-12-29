@@ -8,6 +8,8 @@ The Control Plane exposes versioned registry operations under `/api/v1/control-p
 
 `POST /map/orchestrations/{parentId}/children` records a designed call to a registered `childId`. Both IDs must refer to explicit orchestration versions. The relation is directed and can be compared against observations; duplicate or unregistered identities return 409.
 
+`POST /map/documentation` associates an exact map query (`kind`, `key`, `versionNumber`, `ownerTeam`) with an exact documentation page (`spaceKey`, `topicKey`, `pageKey`, `versionNumber`). The documentation version must exist; `latest` is not an exact version. The operation requires both registry-write and documentation-read policies when configured. It returns 400 for malformed input, 404 for a missing documentation version, 409 for a missing map version or an existing association, and 503 when documentation storage is unavailable. The graph exposes the recorded association and the UI links to that exact version; it never selects a page by name.
+
 * `GET /contexts/{contextKey}/versions/{versionNumber}` returns the exact bounded-context registration.
 * `GET /contexts/{contextId}/services/{serviceKey}/versions/{versionNumber}` returns the exact service registration and its explicit environment IDs.
 * `GET /contracts/{event|command}/{contractKey}/versions/{versionNumber}/owner` returns the explicit context and optional service owner for that exact contract version.

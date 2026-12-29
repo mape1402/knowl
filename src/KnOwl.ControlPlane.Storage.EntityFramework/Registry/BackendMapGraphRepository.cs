@@ -30,6 +30,7 @@ internal sealed class BackendMapGraphRepository(KnOwlDbContext db) : IBackendMap
         var ownership = await db.Set<ContractOwnerAssignment>().AsNoTracking().ToListAsync(cancellationToken);
         var flows = await db.Set<ContractFlowParticipant>().AsNoTracking().ToListAsync(cancellationToken);
         var dependencies = await db.Set<InventoryDependency>().AsNoTracking().ToListAsync(cancellationToken);
+        var documentation = await db.Set<BackendMapDocumentationLink>().AsNoTracking().ToListAsync(cancellationToken);
 
         // An unregistered legacy reference has no authoritative owner or graph identity.
         if (query.Kind == BackendMapNodeKind.Orchestration && !orchestrations.Any(x => x.Key == query.Key && x.VersionNumber == query.VersionNumber) &&
@@ -171,6 +172,14 @@ internal sealed class BackendMapGraphRepository(KnOwlDbContext db) : IBackendMap
             Link(Id(source.Value, d.DependentId), BackendMapRelationKind.DependsOn, Id(target.Value, d.TargetId));
         }
 
+        nodes = nodes.Select(node =>
+        {
+            var link = documentation.SingleOrDefault(x => x.NodeKind == node.Id.Kind && x.NodeId == node.Id.Id);
+            return link is null ? node : node with
+            {
+                Documentation = new(link.SpaceKey, link.TopicKey, link.PageKey, link.VersionNumber)
+            };
+        }).ToList();
         var graph = BackendMapGraphCalculator.Query(query, nodes, edges);
         if (graph is not null && graph.Nodes.Any(n => broken.Contains(n.Id)))
             throw new InvalidOperationException("A related inventory version or orchestration has no unambiguous identity and owner.");

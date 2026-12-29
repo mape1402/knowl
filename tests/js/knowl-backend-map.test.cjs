@@ -64,7 +64,8 @@ test('documentation drill-down uses an explicit page version and escapes its seg
 test('missing or unsafe documentation identity never becomes a guessed link', async () => {
   for (const documentation of [undefined, { spaceKey: 'sales', topicKey: '..', pageKey: 'orders', versionNumber: '1' },
     { spaceKey: 'sales', topicKey: 'api/other', pageKey: 'orders', versionNumber: '1' },
-    { spaceKey: 'sales', topicKey: 'api', pageKey: ' orders ', versionNumber: '1' }]) {
+    { spaceKey: 'sales', topicKey: 'api', pageKey: ' orders ', versionNumber: '1' },
+    { spaceKey: 'sales', topicKey: 'api', pageKey: 'orders', versionNumber: 'latest' }]) {
     const page = setup(async () => ({ ok: true, json: async () => ({ nodes: [{ ...item, documentation }], edges: [] }) }));
     await page.submit();
     page.results.children[0].children[1].children[0].children[0].events.click();

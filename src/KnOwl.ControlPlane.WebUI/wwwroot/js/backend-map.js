@@ -37,7 +37,7 @@
         const reference = node.documentation;
         if (!reference || !root.dataset.documentationBase) return null;
         const parts = [reference.spaceKey, reference.topicKey, reference.pageKey, reference.versionNumber];
-        if (parts.some(value => typeof value !== 'string' || !value || value !== value.trim() ||
+        if (reference.versionNumber === 'latest' || parts.some(value => typeof value !== 'string' || !value || value !== value.trim() ||
             value === '.' || value === '..' || /[\\/\\\u0000-\u001f\u007f]/.test(value))) return null;
         const link = textElement('a', 'Open documentation version');
         link.href = `${root.dataset.documentationBase.replace(/\/$/, '')}/${parts.map(segment).join('/')}`;
