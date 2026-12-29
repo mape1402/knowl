@@ -30,6 +30,7 @@ public sealed class KnOwlLanguageTypeMappingHost(
             .Select(ReadMappingDocument)
             .Where(x => x is not null)
             .Cast<ButterMorphLanguageTypeMappingDocument>()
+            .Select(EnsureCSharpIntegerMapping)
             .ToArray();
         var resolvedBundles = bundleRows
             .Where(x => string.IsNullOrWhiteSpace(languageKey) || string.Equals(x.LanguageKey, languageKey, StringComparison.OrdinalIgnoreCase))
@@ -178,6 +179,34 @@ public sealed class KnOwlLanguageTypeMappingHost(
         }
 
         return documents.FirstOrDefault()?.Key ?? string.Empty;
+    }
+
+    private static ButterMorphLanguageTypeMappingDocument EnsureCSharpIntegerMapping(
+        ButterMorphLanguageTypeMappingDocument document)
+    {
+        if (!string.Equals(document.Language, "csharp", StringComparison.OrdinalIgnoreCase) ||
+            document.Mappings.Any(mapping => string.Equals(mapping.ButterMorph.Key, "integer", StringComparison.OrdinalIgnoreCase)))
+        {
+            return document;
+        }
+
+        document.Mappings.Add(new ButterMorphLanguageTypeMappingDocumentEntry
+        {
+            ButterMorph = new ButterMorphLanguageTypeReference
+            {
+                Key = "integer",
+                Version = "builtin",
+                Source = "builtin"
+            },
+            TargetLanguage = new ButterMorphLanguageTypeReference
+            {
+                Key = "int",
+                Reference = "int",
+                Version = "builtin",
+                Source = "builtin"
+            }
+        });
+        return document;
     }
 
     private static void NormalizeDocument(ButterMorphLanguageTypeMappingDocument document)

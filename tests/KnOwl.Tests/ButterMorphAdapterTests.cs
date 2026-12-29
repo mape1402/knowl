@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
 using ButterMorph.Language;
+using ButterMorph.Language.CSharp;
 using ButterMorph.Web.Razor;
 using KnOwl.Contracts.Artifacts;
 using KnOwl.ControlPlane.Application;
@@ -1542,11 +1543,48 @@ public sealed class ButterMorphAdapterTests
 
         Assert.Equal("csharp-main", result.ActiveDocumentKey);
         Assert.Single(result.Documents);
-        Assert.Single(result.Profiles);
+        var profile = Assert.Single(result.Profiles);
         Assert.Single(result.Bundles);
+        Assert.Contains(profile.TypeMappings, mapping =>
+            mapping.ButterMorphType == "integer" && mapping.LanguageType == "int");
+        const string schema = """
+            {"name":"Person","type":"object","properties":{"age":{"type":"integer","required":true}}}
+            """;
+        var generated = new CSharpLanguageAdapter().GenerateCode(
+            new PayloadSchemaDefinition { Name = "Person" }, schema, profile);
+        Assert.True(generated.Succeeded, string.Join("; ", generated.Diagnostics));
+        Assert.Contains("int Age", generated.Code, StringComparison.Ordinal);
         var catalogItem = Assert.Single(result.ButterMorphTypes);
         Assert.Equal("customer-reference", catalogItem.Key);
         Assert.Equal("1.2.0", catalogItem.Version);
+    }
+
+    [Fact]
+    public async Task LanguageTypeMappingHostPreservesExplicitIntegerMapping()
+    {
+        var mapping = KnOwlLanguageTypeMappingHost.ToEntity(new ButterMorphLanguageTypeMappingDocument
+        {
+            Key = "csharp-main",
+            Language = "csharp",
+            Mappings = [new ButterMorphLanguageTypeMappingDocumentEntry
+            {
+                ButterMorph = new ButterMorphLanguageTypeReference { Key = "integer", Version = "builtin" },
+                TargetLanguage = new ButterMorphLanguageTypeReference { Key = "long", Reference = "long" }
+            }]
+        });
+        var host = new KnOwlLanguageTypeMappingHost(
+            new SchemaTypeInteractionStub(),
+            new LanguageTypeMappingInteractionStub([mapping]),
+            new LanguageTypeBundleInteractionStub());
+
+        var result = await host.Load(new ButterMorphLanguageTypeMappingLoadRequest
+        {
+            ContextKey = "csharp-main",
+            LanguageKey = "csharp"
+        });
+
+        var integerMapping = Assert.Single(Assert.Single(result.Profiles).TypeMappings);
+        Assert.Equal("long", integerMapping.LanguageType);
     }
 
     [Fact]
