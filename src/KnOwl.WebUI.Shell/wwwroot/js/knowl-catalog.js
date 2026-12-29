@@ -116,16 +116,24 @@
             return window.agGrid.themeQuartz.withParams({ accentColor: color('--z-primary'), backgroundColor: color('--z-surface'), foregroundColor: color('--z-text'), borderColor: color('--z-border'), fontSize: 10, spacing: 6 });
         };
         const fitGrid = () => {
-            if (mode !== 'grid') return;
             const workspace = root.closest('.knowl-workspace');
             if (!workspace) return;
+            if (mode !== 'grid') { workspace.classList.remove('knowl-catalog-constrained'); return; }
             const floating = workspace.querySelector('.knowl-create-floating');
-            const bottom = floating?.getBoundingClientRect().top || workspace.getBoundingClientRect().bottom;
-            const available = bottom - gridHost.getBoundingClientRect().top - (floating ? 12 : 1);
+            const gridTop = gridHost.getBoundingClientRect().top;
+            if (floating && !workspace.classList.contains('knowl-catalog-constrained') &&
+                floating.getBoundingClientRect().top - gridTop - 12 < 80)
+                workspace.classList.add('knowl-catalog-constrained');
+            const constrained = workspace.classList.contains('knowl-catalog-constrained');
+            const bottom = constrained
+                ? Math.min(workspace.getBoundingClientRect().bottom, window.innerHeight)
+                : floating?.getBoundingClientRect().top || workspace.getBoundingClientRect().bottom;
+            const available = bottom - gridHost.getBoundingClientRect().top - (floating && !constrained ? 12 : 1);
             gridHost.style.setProperty('--knowl-grid-height', `${Math.max(80, Math.floor(available - 1))}px`);
         };
-        window.addEventListener('resize', fitGrid);
-        root.closest('.knowl-workspace')?.addEventListener('toggle', fitGrid, true);
+        const refitGrid = () => { root.closest('.knowl-workspace')?.classList.remove('knowl-catalog-constrained'); fitGrid(); };
+        window.addEventListener('resize', refitGrid);
+        root.closest('.knowl-workspace')?.addEventListener('toggle', refitGrid, true);
         if (window.ResizeObserver) {
             const observer = new ResizeObserver(fitGrid);
             observer.observe(root.closest('.knowl-workspace') || root);
@@ -254,7 +262,7 @@
         observer?.observe(sentinel);
         const themeObserver = new MutationObserver(() => { if (api) api.setGridOption('theme',theme()); });
         themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-zoorce-theme']});
-        window.addEventListener('pagehide',event => { if (!event.persisted) { observer?.disconnect(); themeObserver.disconnect(); window.removeEventListener('resize', fitGrid); controllers.forEach(controller => controller.abort()); api?.destroy(); } });
+        window.addEventListener('pagehide',event => { if (!event.persisted) { observer?.disconnect(); themeObserver.disconnect(); window.removeEventListener('resize', refitGrid); controllers.forEach(controller => controller.abort()); api?.destroy(); } });
         show(mode); root.dataset.catalogReady = 'true';
     }
     const start = () => document.querySelectorAll('[data-knowl-catalog]').forEach(mount);
