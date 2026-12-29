@@ -70,8 +70,9 @@
 .knowl-definition-summary summary { cursor:pointer; color:var(--z-muted); }
 .knowl-definition-summary details[open] { flex-basis:100%; }
 
-.knowl-catalog:not([data-catalog-ready]) [data-catalog-cards] { visibility:hidden; }
-.knowl-catalog:not([data-catalog-ready]) [data-catalog-grid] { height:0; min-height:0; overflow:hidden; }
+.knowl-catalog:not([data-catalog-ready]) [data-catalog-cards] { display:grid !important; visibility:visible; }
+.knowl-catalog:not([data-catalog-ready]) [data-catalog-grid],
+.knowl-catalog:not([data-catalog-ready]) [data-catalog-empty] { display:none !important; }
 
 .knowl-card-fact { max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
