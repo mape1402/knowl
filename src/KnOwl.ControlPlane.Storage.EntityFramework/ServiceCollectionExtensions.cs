@@ -34,6 +34,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IMessagingInventoryRegistry>(provider => provider.GetRequiredService<IMessagingInventoryRegistryRepository>());
         services.AddScoped<IVersionLineageRegistryRepository, VersionLineageRegistryRepository>();
         services.AddScoped<IVersionLineageRegistry>(provider => provider.GetRequiredService<IVersionLineageRegistryRepository>());
+        services.AddScoped<IBackendMapGraph, BackendMapGraphRepository>();
         services.AddScoped<ICapabilityRegistryRepository, CapabilityRegistryRepository>();
         services.AddScoped<ICapabilityRegistry>(provider => provider.GetRequiredService<ICapabilityRegistryRepository>());
         services.AddScoped<IEventRepository, EventRepository>();

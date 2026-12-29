@@ -22,6 +22,30 @@ internal static class RegistryEndpointExtensions
     {
         var group = api.MapGroup("/registry").WithTags("KnOwl Backend Registry");
 
+        group.MapGet("/map/{kind}/{key}/versions/{versionNumber}", async (string kind, string key, string versionNumber,
+            string? ownerTeam, [FromServices] IBackendMapGraph graph, CancellationToken cancellationToken) =>
+        {
+            var nodeKind = kind switch
+            {
+                "service" => BackendMapNodeKind.Service,
+                "event" => BackendMapNodeKind.Event,
+                "command" => BackendMapNodeKind.Command,
+                "api" => BackendMapNodeKind.Api,
+                "capability" => BackendMapNodeKind.Capability,
+                "orchestration" => BackendMapNodeKind.Orchestration,
+                _ => (BackendMapNodeKind?)null
+            };
+            if (nodeKind is null || !IsExactValue(key, 100) || !IsExactValue(versionNumber, 64) || !IsExactValue(ownerTeam, 100))
+                return Results.BadRequest();
+            try
+            {
+                var result = await graph.Query(new(nodeKind.Value, key, versionNumber, ownerTeam!), cancellationToken);
+                return result is null ? Results.NotFound() : Results.Ok(result);
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+
         group.MapGet("/lineage/{kind}/{versionId:guid}", async (string kind, Guid versionId,
             [FromServices] IVersionLineageRegistry registry, CancellationToken cancellationToken) =>
         {

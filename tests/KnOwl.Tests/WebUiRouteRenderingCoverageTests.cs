@@ -40,6 +40,19 @@ namespace KnOwl.Tests;
 public sealed class WebUiRouteRenderingCoverageTests
 {
     [Fact]
+    public async Task BackendMapRendersContractLinksAndFilterControls()
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        using var response = await fixture.Client.GetAsync("/registry/map");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Contains("data-map-filter", html);
+        Assert.Contains("data-map-export", html);
+        Assert.Contains("/Contracts/Events/Version/11111111-1111-1111-1111-111111111111/versions/22222222-2222-2222-2222-222222222222", html);
+        Assert.Contains("/Contracts/Commands/Version/11111111-1111-1111-1111-111111111111/versions/22222222-2222-2222-2222-222222222222", html);
+    }
+
+    [Fact]
     public async Task BackendRegistryPageExposesVersionedOwnerLookupsAndNavigation()
     {
         await using var fixture = await ControlPlaneWebUiFixture.Start();
