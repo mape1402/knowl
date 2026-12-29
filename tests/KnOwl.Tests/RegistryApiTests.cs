@@ -4,6 +4,7 @@ using KnOwl.Contracts.Artifacts;
 using KnOwl.Contracts.Authorization;
 using KnOwl.Contracts.Registry;
 using KnOwl.ControlPlane.Api;
+using KnOwl.ControlPlane.Api.Contracts;
 using KnOwl.ControlPlane.Design.Core;
 using KnOwl.ControlPlane.Distribution.Core;
 using KnOwl.ControlPlane.Registry;
@@ -21,6 +22,48 @@ namespace KnOwl.Tests;
 
 public sealed class RegistryApiTests
 {
+    [Fact]
+    public async Task RegistrationEndpointsRejectMissingOwnersOrOrphansAndExposeTheDeclaredOwner()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        var databaseName = Guid.NewGuid().ToString();
+        builder.Services.AddKnOwlControlPlaneStorageEntityFramework(options => options.UseInMemoryDatabase(databaseName));
+        await using var app = builder.Build();
+        app.MapKnOwlControlPlaneApi();
+        await app.StartAsync();
+        var environment = new RuntimeEnvironment { Code = "test", Name = "Test" };
+        using (var scope = app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+            db.Add(environment);
+            db.Events.Add(new EventDefinition { Key = "stock-adjusted", Versions = [new EventVersion { VersionNumber = "1.0.0" }] });
+            await db.SaveChangesAsync();
+        }
+        using var http = app.GetTestClient();
+        const string basePath = "/api/v1/control-plane/registry";
+        var invalid = await http.PostAsJsonAsync(basePath + "/contexts", new RegisterContextRequest("stock", "1.0.0", "", RegistryLifecycle.Active));
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        var request = new RegisterContextRequest("stock", "1.0.0", "operations", RegistryLifecycle.Active);
+        var created = await http.PostAsJsonAsync(basePath + "/contexts", request);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var context = await created.Content.ReadFromJsonAsync<BoundedContextRegistration>();
+        Assert.NotNull(context);
+        Assert.Equal(HttpStatusCode.Conflict, (await http.PostAsJsonAsync(basePath + "/contexts", request)).StatusCode);
+        var serviceRequest = new RegisterServiceRequest("ledger", "1.0.0", "inventory", RegistryLifecycle.Active, [environment.Id]);
+        Assert.Equal(HttpStatusCode.Conflict, (await http.PostAsJsonAsync($"{basePath}/contexts/{Guid.NewGuid()}/services", serviceRequest)).StatusCode);
+        var serviceResponse = await http.PostAsJsonAsync($"{basePath}/contexts/{context.Id}/services", serviceRequest);
+        Assert.Equal(HttpStatusCode.Created, serviceResponse.StatusCode);
+        var service = await serviceResponse.Content.ReadFromJsonAsync<ServiceRegistration>();
+        Assert.NotNull(service);
+        var path = basePath + "/contracts/event/stock-adjusted/versions/1.0.0/owner";
+        Assert.Equal(HttpStatusCode.Conflict, (await http.PostAsJsonAsync(path, new AssignContractOwnerRequest(context.Id, Guid.NewGuid()))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await http.PostAsJsonAsync(path, new AssignContractOwnerRequest(context.Id, service.Id))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await http.PostAsJsonAsync(path, new AssignContractOwnerRequest(context.Id, service.Id))).StatusCode);
+        var owner = await http.GetFromJsonAsync<ContractOwnership>(path);
+        Assert.Equal("inventory", owner?.OwnerTeam);
+    }
+
     [Fact]
     public async Task ExactVersionEndpointsExposeExplicitOwnersAndRejectMissingOrAmbiguousContracts()
     {
@@ -74,10 +117,14 @@ public sealed class RegistryApiTests
         builder.WebHost.UseTestServer();
         builder.Services.AddKnOwlControlPlaneStorageEntityFramework(options => options.UseInMemoryDatabase("registry-policy"));
         await using var app = builder.Build();
-        app.MapKnOwlControlPlaneApi(new KnOwlApiAuthorizationOptions { RegistryReadPolicy = "registry-read" });
+        app.MapKnOwlControlPlaneApi(new KnOwlApiAuthorizationOptions { RegistryReadPolicy = "registry-read", RegistryWritePolicy = "registry-write" });
         var endpoints = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>().Where(endpoint => endpoint.RoutePattern.RawText!.Contains("/registry/"));
-        Assert.Equal(3, endpoints.Count());
-        Assert.All(endpoints, endpoint => Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), data => data.Policy == "registry-read"));
+        Assert.Equal(6, endpoints.Count());
+        Assert.All(endpoints, endpoint =>
+        {
+            var method = endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.IHttpMethodMetadata>()!.HttpMethods.Single();
+            Assert.Contains(endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), data => data.Policy == (method == "GET" ? "registry-read" : "registry-write"));
+        });
     }
 }

@@ -20,6 +20,7 @@ public sealed class KnOwlApiAuthorizationOptions
     public string? ArtifactsReadPolicy { get; set; }
     public string? ArtifactsBuildPolicy { get; set; }
     public string? RegistryReadPolicy { get; set; }
+    public string? RegistryWritePolicy { get; set; }
     public string? ReleasesReadPolicy { get; set; }
     public string? ReleasesCreatePolicy { get; set; }
     public string? ReleasesExecutePolicy { get; set; }
