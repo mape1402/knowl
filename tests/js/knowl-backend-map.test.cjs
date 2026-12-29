@@ -24,7 +24,7 @@ function setup(fetch) {
   vm.runInNewContext(source, { document, fetch, encodeURIComponent, Blob, URL });
   return { exported: () => exported, form, filters, status, results, detail, button, submit: () => form.events.submit({ preventDefault() {} }), filter: () => filters.events.submit({ preventDefault() {} }) };
 }
-const item = { id: { kind: 1, id: 'id-1' }, key: '<script>', versionNumber: '1', ownerTeam: 'team' };
+const item = { id: { kind: 1, id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1' }, key: '<script>', versionNumber: '1', ownerTeam: 'team' };
 
 test('loads exact version and renders untrusted values as text', async () => {
   let requested;
@@ -98,7 +98,7 @@ test('rejects whitespace rather than silently changing an identity', async () =>
 });
 
 test('dangling relationships cannot be exported as a complete graph', async () => {
-  const page = setup(async () => ({ ok: true, json: async () => ({ nodes: [item], edges: [{ from: item.id, to: { kind: 2, id: 'missing' }, relation: 1 }] }) }));
+  const page = setup(async () => ({ ok: true, json: async () => ({ nodes: [item], edges: [{ from: item.id, to: { kind: 2, id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa5' }, relation: 1 }] }) }));
   await page.submit();
   assert.match(page.status.textContent, /could not be loaded/);
   assert.equal(page.button.disabled, true);
@@ -106,9 +106,9 @@ test('dangling relationships cannot be exported as a complete graph', async () =
 });
 
 test('filters follow explicit ownership and do not choose an ambiguous service version', async () => {
-  const context = { id: { kind: 0, id: 'ctx' }, key: 'sales', versionNumber: '1', ownerTeam: 'domain' };
-  const service = { id: { kind: 1, id: 'svc' }, key: 'orders', versionNumber: '1', ownerTeam: 'team' };
-  const service2 = { id: { kind: 1, id: 'svc2' }, key: 'orders', versionNumber: '2', ownerTeam: 'team' };
+  const context = { id: { kind: 0, id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2' }, key: 'sales', versionNumber: '1', ownerTeam: 'domain' };
+  const service = { id: { kind: 1, id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa3' }, key: 'orders', versionNumber: '1', ownerTeam: 'team' };
+  const service2 = { id: { kind: 1, id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa4' }, key: 'orders', versionNumber: '2', ownerTeam: 'team' };
   const graph = { root: context, nodes: [context, service, service2], edges: [
     { from: context.id, to: service.id, relation: 0 }, { from: context.id, to: service2.id, relation: 0 }
   ] };
@@ -137,4 +137,36 @@ test('a slow earlier request cannot overwrite a later result', async () => {
   await first;
   assert.match(page.status.textContent, /No exact version/);
   assert.equal(page.button.disabled, true);
+});
+
+test('ambiguous identities and incomplete ownership cannot reach review exports', async () => {
+  for (const graph of [
+    { nodes: [item, { ...item, ownerTeam: 'other' }] },
+    { nodes: [{ ...item, ownerTeam: '  ' }] },
+    { nodes: [{ ...item, versionNumber: '1 ' }] },
+    { nodes: [item], root: { ...item, key: 'other' } },
+    { nodes: [item], edges: [{ from: item.id, to: item.id, relation: 7 }] },
+    { nodes: [{ ...item, id: { ...item.id, kind: 8 } }] },
+    { nodes: [{ ...item, id: { ...item.id, id: '00000000-0000-0000-0000-000000000000' } }] }
+  ]) {
+    const page = setup(async () => ({ ok: true, json: async () => ({ edges: [], ...graph }) }));
+    await page.submit();
+    page.filter();
+    assert.equal(page.button.disabled, true);
+    assert.equal(page.results.children.length, 0);
+    page.button.events.click();
+    assert.equal(page.exported(), undefined);
+  }
+});
+
+test('a version filter disambiguates a service without choosing a default version', async () => {
+  const second = { ...item, id: { ...item.id, id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' }, versionNumber: '2' };
+  const page = setup(async () => ({ ok: true, json: async () => ({ nodes: [item, second], edges: [] }) }));
+  await page.submit();
+  page.filters.elements.service.value = item.key;
+  page.filters.elements.version.value = '2';
+  page.filter();
+  assert.equal(page.button.disabled, false);
+  page.button.events.click();
+  assert.deepEqual(JSON.parse(await page.exported().text()).nodes, [second]);
 });
