@@ -41,3 +41,12 @@ public sealed record DeprecateVersionRequest(InventoryVersionId? Replacement);
 
 /// <summary>Records that a dependent inventory version uses the target version.</summary>
 public sealed record RegisterVersionDependencyRequest(InventoryVersionId Dependent, InventoryVersionId Target);
+
+/// <summary>Compares explicitly identified runtime observations against the selected designed graph.</summary>
+public sealed record ReconcileRuntimeLineageRequest(BackendMapQuery Query, IReadOnlyList<BackendMapEdge> Observations);
+
+/// <summary>Explicit identity and ownership for a versioned backend-map orchestration.</summary>
+public sealed record RegisterBackendMapOrchestrationRequest(string Key, string VersionNumber, string OwnerTeam);
+
+/// <summary>Identifies an explicitly registered child orchestration version.</summary>
+public sealed record LinkBackendMapChildRequest(Guid ChildId);
