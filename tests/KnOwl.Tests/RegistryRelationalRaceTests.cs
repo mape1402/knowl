@@ -32,6 +32,41 @@ public sealed class RegistryRelationalRaceTests
     });
 
     [Fact]
+    public async Task ConcurrentOppositeReplacementsCannotCommitACycle()
+    {
+        _ = SqliteInitialized.Value;
+        var connectionString = $"Data Source=lineage-{Guid.NewGuid():N};Mode=Memory;Cache=Shared;Default Timeout=5;Foreign Keys=True";
+        await using var anchor = new SqliteConnection(connectionString); await anchor.OpenAsync();
+        using var provider = new ServiceCollection().AddKnOwlControlPlaneStorageEntityFramework(o => o.UseSqlite(connectionString)).BuildServiceProvider();
+        Guid first, second;
+        using (var setup = provider.CreateScope())
+        {
+            var db = setup.ServiceProvider.GetRequiredService<KnOwlDbContext>(); await db.Database.EnsureCreatedAsync();
+            var environment = new RuntimeEnvironment { Code = "test", Name = "Test" }; db.Add(environment); await db.SaveChangesAsync();
+            var registry = setup.ServiceProvider.GetRequiredService<IBoundedContextRegistryRepository>();
+            var context = await registry.RegisterBoundedContext("stock", "1", "ops", RegistryLifecycle.Active);
+            first = (await registry.RegisterService(context.Id, "stock", "1", "ops", RegistryLifecycle.Active, [environment.Id])).Id;
+            second = (await registry.RegisterService(context.Id, "stock", "2", "ops", RegistryLifecycle.Active, [environment.Id])).Id;
+        }
+        using var gate = new Barrier(2);
+        async Task<bool> Attempt(Guid source, Guid replacement)
+        {
+            using var scope = provider.CreateScope();
+            var registry = scope.ServiceProvider.GetRequiredService<IVersionLineageRegistryRepository>();
+            gate.SignalAndWait();
+            try { await registry.Deprecate(new("service", source), new("service", replacement)); return true; }
+            catch (Exception error) when (error is InvalidOperationException or SqliteException or DbUpdateException) { return false; }
+        }
+        var attempts = await Task.WhenAll(Task.Run(() => Attempt(first, second)), Task.Run(() => Attempt(second, first)));
+        Assert.Single(attempts, x => x);
+        using var verify = provider.CreateScope();
+        var reader = verify.ServiceProvider.GetRequiredService<IVersionLineageRegistry>();
+        var firstLineage = await reader.GetLineage(new("service", first));
+        var secondLineage = await reader.GetLineage(new("service", second));
+        Assert.Equal(1, firstLineage.Deprecations.Count + secondLineage.Deprecations.Count);
+    }
+
+    [Fact]
     public async Task RelationalLineageRejectsAReplacementCycle()
     {
         _ = SqliteInitialized.Value;
