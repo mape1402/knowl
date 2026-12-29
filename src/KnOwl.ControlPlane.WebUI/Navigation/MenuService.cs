@@ -16,6 +16,8 @@ public class MenuService : IMenuService
             .Add("gRPC Services", "/apis/grpc", "hdd-network");
         Items.Add(apis);
 
+        Items.Add(new MenuItem { Text = "Backend Registry", Url = "/registry", Icon = "diagram-3" });
+
         var contracts = new MenuItem { Text = "Async Contracts", Icon = "arrow-left-right" };
         contracts.Add("Custom Fields", "/contracts/metadatafields", "ui-checks")
                  .Add("Data Types", "/contracts/types", "tag")

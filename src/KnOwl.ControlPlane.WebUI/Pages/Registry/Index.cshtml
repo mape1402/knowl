@@ -1,0 +1,47 @@
+@page "/registry"
+@{
+    ViewData["Title"] = "Backend Registry";
+}
+
+<section class="dashboard-section" data-registry-lookup data-registry-base="@Url.Content("~/api/v1/control-plane/registry")">
+    <div class="knowl-page-heading">
+        <h1 class="od-page-title">Backend Registry</h1>
+        <p class="od-page-subtitle">Find an exact version and its declared ownership. Registration is available through the Control Plane API.</p>
+    </div>
+
+    <section class="od-list-shell" aria-labelledby="context-title">
+        <h2 id="context-title">Bounded context</h2>
+        <form data-registry-form="context">
+            <label>Context key <input name="contextKey" required maxlength="100" /></label>
+            <label>Version <input name="versionNumber" required maxlength="64" /></label>
+            <button type="submit">Find context</button>
+        </form>
+        <div data-registry-result="context" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="od-list-shell" aria-labelledby="service-title">
+        <h2 id="service-title">Service</h2>
+        <form data-registry-form="service">
+            <label>Context ID <input name="contextId" required /></label>
+            <label>Service key <input name="serviceKey" required maxlength="100" /></label>
+            <label>Version <input name="versionNumber" required maxlength="64" /></label>
+            <button type="submit">Find service</button>
+        </form>
+        <div data-registry-result="service" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="od-list-shell" aria-labelledby="owner-title">
+        <h2 id="owner-title">Contract owner</h2>
+        <form data-registry-form="owner">
+            <label>Contract type <select name="contractType"><option value="event">Event</option><option value="command">Command</option></select></label>
+            <label>Contract key <input name="contractKey" required maxlength="100" /></label>
+            <label>Version <input name="versionNumber" required maxlength="13" /></label>
+            <button type="submit">Find owner</button>
+        </form>
+        <div data-registry-result="owner" role="status" aria-live="polite"></div>
+    </section>
+</section>
+
+@section Scripts {
+    <script src="~/_content/KnOwl.ControlPlane.WebUI/js/registry-lookup.js" asp-append-version="true"></script>
+}
