@@ -113,5 +113,28 @@ internal static class RegistryModelConfiguration
             entity.Property(x => x.AuthenticationRequirementsJson).IsRequired();
             entity.HasOne<ServiceVersion>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Restrict);
         });
+
+        modelBuilder.Entity<MessagingEndpointVersion>(entity =>
+        {
+            entity.ToTable("MessagingEndpointVersions", table =>
+            {
+                table.HasCheckConstraint("CK_MessagingEndpointVersions_Contract", "([ContractType] = 'Event' AND [EventVersionId] IS NOT NULL AND [EventVersionId] = [ContractVersionId] AND [CommandVersionId] IS NULL) OR ([ContractType] = 'Command' AND [CommandVersionId] IS NOT NULL AND [CommandVersionId] = [ContractVersionId] AND [EventVersionId] IS NULL)");
+                table.HasCheckConstraint("CK_MessagingEndpointVersions_Role", "[Role] IN ('producer', 'consumer')");
+                table.HasCheckConstraint("CK_MessagingEndpointVersions_ChannelKind", "[ChannelKind] IN ('topic', 'queue')");
+            });
+            entity.HasIndex(x => new { x.ServiceId, x.Key, x.VersionNumber }).IsUnique();
+            entity.Property(x => x.Key).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.VersionNumber).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.Role).HasMaxLength(16).IsRequired();
+            entity.Property(x => x.ChannelKind).HasMaxLength(16).IsRequired();
+            entity.Property(x => x.ChannelName).HasMaxLength(300).IsRequired();
+            entity.Property(x => x.ContractType).HasConversion<string>().HasMaxLength(32).IsRequired();
+            entity.Property(x => x.ContractKey).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.ContractVersion).HasMaxLength(13).IsRequired();
+            entity.Property(x => x.DeliverySemantics).HasMaxLength(100).IsRequired();
+            entity.HasOne<ServiceVersion>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<EventVersion>().WithMany().HasForeignKey(x => x.EventVersionId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<CommandVersion>().WithMany().HasForeignKey(x => x.CommandVersionId).OnDelete(DeleteBehavior.Restrict);
+        });
     }
 }

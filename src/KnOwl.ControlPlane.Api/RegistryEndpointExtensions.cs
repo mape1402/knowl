@@ -22,6 +22,45 @@ internal static class RegistryEndpointExtensions
     {
         var group = api.MapGroup("/registry").WithTags("KnOwl Backend Registry");
 
+        group.MapGet("/services/{serviceId:guid}/messaging", async (
+            Guid serviceId, [FromServices] IMessagingInventoryRegistry registry, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var entries = await registry.ListMessaging(serviceId, cancellationToken);
+                return entries is null ? Results.NotFound() : Results.Ok(entries);
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+
+        group.MapGet("/services/{serviceId:guid}/messaging/{key}/versions/{versionNumber}", async (
+            Guid serviceId, string key, string versionNumber, [FromServices] IMessagingInventoryRegistry registry, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var entry = await registry.GetMessaging(serviceId, key, versionNumber, cancellationToken);
+                return entry is null ? Results.NotFound() : Results.Ok(entry);
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+
+        group.MapPost("/services/{serviceId:guid}/messaging", async (
+            Guid serviceId, [FromBody] RegisterMessagingRequest request,
+            [FromServices] IMessagingInventoryRegistryRepository registry, CancellationToken cancellationToken) =>
+        {
+            var type = ParseContractType(request.ContractType ?? string.Empty);
+            if (type is null) return Results.BadRequest();
+            try
+            {
+                var entry = await registry.RegisterMessaging(new MessagingRegistration(Guid.Empty, serviceId, request.Key, request.VersionNumber,
+                    request.Role, request.ChannelKind, request.ChannelName, type.Value, request.ContractKey, request.ContractVersion, request.DeliverySemantics), cancellationToken);
+                return Results.Created($"/api/v1/control-plane/registry/services/{serviceId}/messaging/{Uri.EscapeDataString(entry.Key)}/versions/{Uri.EscapeDataString(entry.VersionNumber)}", entry);
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+
         group.MapPost("/services/{serviceId:guid}/operations/import-openapi", async (
             Guid serviceId, [FromBody] ImportOpenApiRequest request,
             [FromServices] IApiOperationRegistryRepository registry, CancellationToken cancellationToken) =>

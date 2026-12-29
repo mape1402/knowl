@@ -85,3 +85,21 @@ internal sealed class ApiOperationVersion
     public string? ResponseContractJson { get; init; }
     public required string AuthenticationRequirementsJson { get; init; }
 }
+
+internal sealed class MessagingEndpointVersion
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required Guid ServiceId { get; init; }
+    public required string Key { get; init; }
+    public required string VersionNumber { get; init; }
+    public required string Role { get; init; }
+    public required string ChannelKind { get; init; }
+    public required string ChannelName { get; init; }
+    public required ContractArtifactType ContractType { get; init; }
+    public required Guid ContractVersionId { get; init; }
+    public Guid? EventVersionId { get; init; }
+    public Guid? CommandVersionId { get; init; }
+    public required string ContractKey { get; init; }
+    public required string ContractVersion { get; init; }
+    public required string DeliverySemantics { get; init; }
+}

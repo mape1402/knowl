@@ -31,3 +31,7 @@ public sealed record RegisterApiOperationRequest(
 
 /// <summary>OpenAPI JSON or YAML and explicit mappings from schema references to versioned registry contracts.</summary>
 public sealed record ImportOpenApiRequest(string Document, IReadOnlyDictionary<string, ApiOperationContract> ContractBindings);
+
+/// <summary>Explicit channel, delivery and contract identity for a service's messaging endpoint.</summary>
+public sealed record RegisterMessagingRequest(string Key, string VersionNumber, string Role, string ChannelKind,
+    string ChannelName, string ContractType, string ContractKey, string ContractVersion, string DeliverySemantics);
