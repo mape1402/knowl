@@ -12,6 +12,9 @@ namespace KnOwl.ControlPlane.Api;
 
 internal static class RegistryEndpointExtensions
 {
+    private static bool IsExactValue(string? value, int maximum)
+        => !string.IsNullOrWhiteSpace(value) && value.Length <= maximum && value == value.Trim();
+
     private static RouteHandlerBuilder RequireKnOwlPolicy(this RouteHandlerBuilder builder, string? policy)
         => string.IsNullOrWhiteSpace(policy) ? builder : builder.RequireAuthorization(policy);
 
@@ -22,7 +25,7 @@ internal static class RegistryEndpointExtensions
         group.MapGet("/contexts/{contextKey}/versions/{versionNumber}", async (
             string contextKey, string versionNumber, [FromServices] IBoundedContextRegistry registry, CancellationToken cancellationToken) =>
         {
-            if (string.IsNullOrWhiteSpace(contextKey) || contextKey.Length > 100 || string.IsNullOrWhiteSpace(versionNumber) || versionNumber.Length > 64) return Results.BadRequest();
+            if (!IsExactValue(contextKey, 100) || !IsExactValue(versionNumber, 64)) return Results.BadRequest();
             var context = await registry.GetBoundedContext(contextKey, versionNumber, cancellationToken);
             return context is null ? Results.NotFound() : Results.Ok(context);
         }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
@@ -30,7 +33,7 @@ internal static class RegistryEndpointExtensions
         group.MapGet("/contexts/{contextId:guid}/services/{serviceKey}/versions/{versionNumber}", async (
             Guid contextId, string serviceKey, string versionNumber, [FromServices] IBoundedContextRegistry registry, CancellationToken cancellationToken) =>
         {
-            if (contextId == Guid.Empty || string.IsNullOrWhiteSpace(serviceKey) || serviceKey.Length > 100 || string.IsNullOrWhiteSpace(versionNumber) || versionNumber.Length > 64) return Results.BadRequest();
+            if (contextId == Guid.Empty || !IsExactValue(serviceKey, 100) || !IsExactValue(versionNumber, 64)) return Results.BadRequest();
             var service = await registry.GetService(contextId, serviceKey, versionNumber, cancellationToken);
             return service is null ? Results.NotFound() : Results.Ok(service);
         }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
@@ -38,7 +41,7 @@ internal static class RegistryEndpointExtensions
         group.MapGet("/contracts/{contractType}/{contractKey}/versions/{versionNumber}/owner", async (
             string contractType, string contractKey, string versionNumber, [FromServices] IBoundedContextRegistry registry, CancellationToken cancellationToken) =>
         {
-            if (string.IsNullOrWhiteSpace(contractKey) || contractKey.Length > 100 || string.IsNullOrWhiteSpace(versionNumber) || versionNumber.Length > 13) return Results.BadRequest();
+            if (!IsExactValue(contractKey, 100) || !IsExactValue(versionNumber, 13)) return Results.BadRequest();
             var type = contractType.Equals("event", StringComparison.OrdinalIgnoreCase) ? ContractArtifactType.Event :
                 contractType.Equals("command", StringComparison.OrdinalIgnoreCase) ? ContractArtifactType.Command : (ContractArtifactType?)null;
             if (type is null) return Results.BadRequest();
