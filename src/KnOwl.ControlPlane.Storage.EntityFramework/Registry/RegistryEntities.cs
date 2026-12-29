@@ -103,3 +103,20 @@ internal sealed class MessagingEndpointVersion
     public required string ContractVersion { get; init; }
     public required string DeliverySemantics { get; init; }
 }
+
+internal sealed class InventoryDeprecation
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required string Kind { get; init; }
+    public required Guid VersionId { get; init; }
+    public Guid? ReplacementId { get; init; }
+}
+
+internal sealed class InventoryDependency
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required string DependentKind { get; init; }
+    public required Guid DependentId { get; init; }
+    public required string TargetKind { get; init; }
+    public required Guid TargetId { get; init; }
+}

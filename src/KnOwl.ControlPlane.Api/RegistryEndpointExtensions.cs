@@ -22,6 +22,38 @@ internal static class RegistryEndpointExtensions
     {
         var group = api.MapGroup("/registry").WithTags("KnOwl Backend Registry");
 
+        group.MapGet("/lineage/{kind}/{versionId:guid}", async (string kind, Guid versionId,
+            [FromServices] IVersionLineageRegistry registry, CancellationToken cancellationToken) =>
+        {
+            try { return Results.Ok(await registry.GetLineage(new(kind, versionId), cancellationToken)); }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+
+        group.MapGet("/impact/{kind}/{versionId:guid}", async (string kind, Guid versionId,
+            [FromServices] IVersionLineageRegistry registry, CancellationToken cancellationToken) =>
+        {
+            try { return Results.Ok(await registry.GetImpact(new(kind, versionId), cancellationToken)); }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+
+        group.MapPost("/lineage/{kind}/{versionId:guid}/deprecate", async (string kind, Guid versionId,
+            [FromBody] DeprecateVersionRequest request, [FromServices] IVersionLineageRegistryRepository registry, CancellationToken cancellationToken) =>
+        {
+            try { await registry.Deprecate(new(kind, versionId), request.Replacement, cancellationToken); return Results.NoContent(); }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+
+        group.MapPost("/dependencies", async ([FromBody] RegisterVersionDependencyRequest request,
+            [FromServices] IVersionLineageRegistryRepository registry, CancellationToken cancellationToken) =>
+        {
+            try { await registry.AddDependency(request.Dependent, request.Target, cancellationToken); return Results.NoContent(); }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+
         group.MapGet("/services/{serviceId:guid}/messaging", async (
             Guid serviceId, [FromServices] IMessagingInventoryRegistry registry, CancellationToken cancellationToken) =>
         {

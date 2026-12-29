@@ -1614,6 +1614,61 @@ namespace KnOwl.Migrations
                         });
                 });
 
+            modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.InventoryDependency", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DependentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DependentKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TargetKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DependentKind", "DependentId", "TargetKind", "TargetId")
+                        .IsUnique();
+
+                    b.ToTable("InventoryDependencies", (string)null);
+                });
+
+            modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.InventoryDeprecation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid?>("ReplacementId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kind", "VersionId")
+                        .IsUnique();
+
+                    b.ToTable("InventoryDeprecations", (string)null);
+                });
+
             modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.MessagingEndpointVersion", b =>
                 {
                     b.Property<Guid>("Id")

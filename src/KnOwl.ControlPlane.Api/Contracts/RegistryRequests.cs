@@ -35,3 +35,9 @@ public sealed record ImportOpenApiRequest(string Document, IReadOnlyDictionary<s
 /// <summary>Explicit channel, delivery and contract identity for a service's messaging endpoint.</summary>
 public sealed record RegisterMessagingRequest(string Key, string VersionNumber, string Role, string ChannelKind,
     string ChannelName, string ContractType, string ContractKey, string ContractVersion, string DeliverySemantics);
+
+/// <summary>Optional replacement for a deprecated inventory version.</summary>
+public sealed record DeprecateVersionRequest(InventoryVersionId? Replacement);
+
+/// <summary>Records that a dependent inventory version uses the target version.</summary>
+public sealed record RegisterVersionDependencyRequest(InventoryVersionId Dependent, InventoryVersionId Target);

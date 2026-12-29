@@ -14,3 +14,13 @@ public sealed record VersionDependency(InventoryVersion Dependent, InventoryVers
 
 /// <summary>Known impact based on declared inventory relations, without inferring unrecorded users.</summary>
 public sealed record VersionImpact(InventoryVersion Target, IReadOnlyList<InventoryVersion> Dependents);
+
+/// <summary>Identifies one existing inventory version by kind and immutable identifier.</summary>
+public sealed record InventoryVersionId(string Kind, Guid Id);
+
+/// <summary>Reads persisted deprecation lineage and known dependency impact.</summary>
+public interface IVersionLineageRegistry
+{
+    Task<VersionLineage> GetLineage(InventoryVersionId version, CancellationToken cancellationToken = default);
+    Task<VersionImpact> GetImpact(InventoryVersionId version, CancellationToken cancellationToken = default);
+}

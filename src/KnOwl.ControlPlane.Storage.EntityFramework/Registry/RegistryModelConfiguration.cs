@@ -136,5 +136,19 @@ internal static class RegistryModelConfiguration
             entity.HasOne<EventVersion>().WithMany().HasForeignKey(x => x.EventVersionId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<CommandVersion>().WithMany().HasForeignKey(x => x.CommandVersionId).OnDelete(DeleteBehavior.Restrict);
         });
+
+        modelBuilder.Entity<InventoryDeprecation>(entity =>
+        {
+            entity.ToTable("InventoryDeprecations");
+            entity.Property(x => x.Kind).HasMaxLength(32).IsRequired();
+            entity.HasIndex(x => new { x.Kind, x.VersionId }).IsUnique();
+        });
+        modelBuilder.Entity<InventoryDependency>(entity =>
+        {
+            entity.ToTable("InventoryDependencies");
+            entity.Property(x => x.DependentKind).HasMaxLength(32).IsRequired();
+            entity.Property(x => x.TargetKind).HasMaxLength(32).IsRequired();
+            entity.HasIndex(x => new { x.DependentKind, x.DependentId, x.TargetKind, x.TargetId }).IsUnique();
+        });
     }
 }
