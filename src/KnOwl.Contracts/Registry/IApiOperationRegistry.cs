@@ -4,6 +4,8 @@ namespace KnOwl.Contracts.Registry;
 public interface IApiOperationRegistry
 {
     Task<ApiOperationRegistration?> GetOperation(Guid serviceId, string operationKey, string versionNumber, CancellationToken cancellationToken = default);
+    /// <summary>Lists operations of an exact service version, or null if it is not registered.</summary>
+    Task<IReadOnlyList<ApiOperationRegistration>?> ListOperations(Guid serviceId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>A contract identity is explicit about its type, key and version.</summary>

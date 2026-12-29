@@ -22,6 +22,30 @@ internal static class RegistryEndpointExtensions
     {
         var group = api.MapGroup("/registry").WithTags("KnOwl Backend Registry");
 
+        group.MapPost("/services/{serviceId:guid}/operations/import-openapi", async (
+            Guid serviceId, [FromBody] ImportOpenApiRequest request,
+            [FromServices] IApiOperationRegistryRepository registry, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var operations = await registry.ImportOpenApi(serviceId, request.Document, request.ContractBindings, cancellationToken);
+                return Results.Ok(operations);
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+
+        group.MapGet("/services/{serviceId:guid}/operations", async (
+            Guid serviceId, [FromServices] IApiOperationRegistry registry, CancellationToken cancellationToken) =>
+        {
+            try
+            {
+                var operations = await registry.ListOperations(serviceId, cancellationToken);
+                return operations is null ? Results.NotFound() : Results.Ok(operations);
+            }
+            catch (ArgumentException) { return Results.BadRequest(); }
+        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+
         group.MapGet("/services/{serviceId:guid}/operations/{operationKey}/versions/{versionNumber}", async (
             Guid serviceId, string operationKey, string versionNumber, [FromServices] IApiOperationRegistry registry, CancellationToken cancellationToken) =>
         {

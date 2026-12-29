@@ -28,3 +28,6 @@ public sealed record RegisterApiOperationRequest(
     string Key, string VersionNumber, string Transport, string? HttpMethod, string? HttpPath, string? Rpc,
     ApiOperationContract? RequestContract, ApiOperationContract? ResponseContract,
     IReadOnlyList<string> AuthenticationRequirements);
+
+/// <summary>OpenAPI JSON or YAML and explicit mappings from schema references to versioned registry contracts.</summary>
+public sealed record ImportOpenApiRequest(string Document, IReadOnlyDictionary<string, ApiOperationContract> ContractBindings);

@@ -32,6 +32,34 @@ public sealed class RegistryRelationalRaceTests
     });
 
     [Fact]
+    public async Task ConcurrentApiOperationRegistrationReturnsConflict()
+    {
+        _ = SqliteInitialized.Value;
+        await using var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True");
+        await connection.OpenAsync();
+        var interceptor = new RaceInterceptor();
+        var builder = WebApplication.CreateBuilder(); builder.WebHost.UseTestServer();
+        builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseSqlite(connection).AddInterceptors(interceptor));
+        await using var app = builder.Build(); app.MapKnOwlControlPlaneApi();
+        Guid serviceId;
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+            await db.Database.EnsureCreatedAsync();
+            var environment = new RuntimeEnvironment { Code = "test", Name = "Test" }; db.Add(environment); await db.SaveChangesAsync();
+            var registry = scope.ServiceProvider.GetRequiredService<IBoundedContextRegistryRepository>();
+            var context = await registry.RegisterBoundedContext("stock", "1", "ops", RegistryLifecycle.Active);
+            serviceId = (await registry.RegisterService(context.Id, "api", "1", "ops", RegistryLifecycle.Active, [environment.Id])).Id;
+        }
+        await app.StartAsync();
+        using var client = app.GetTestClient();
+        interceptor.Mode = "ApiOperationVersion";
+        var operation = new RegisterApiOperationRequest("health", "1", "http", "GET", "/health", null, null, null, []);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync($"/api/v1/control-plane/registry/services/{serviceId}/operations", operation)).StatusCode);
+        Assert.Equal(1, interceptor.UniqueViolations);
+    }
+
+    [Fact]
     public async Task ConcurrentContractFlowRegistrationsReturnConflict()
     {
         _ = SqliteInitialized.Value;
@@ -150,9 +178,10 @@ public sealed class RegistryRelationalRaceTests
                     "ServiceVersion" => new[] { "Id", "BoundedContextId", "Key", "VersionNumber", "OwnerTeam", "Lifecycle" },
                     "ContractOwnerAssignment" => new[] { "Id", "ContractType", "ContractVersionId", "EventVersionId", "CommandVersionId", "BoundedContextId", "ServiceId" },
                     "ContractFlowParticipant" => new[] { "Id", "ContractType", "ContractVersionId", "EventVersionId", "CommandVersionId", "Role", "ServiceId", "OrchestrationKey", "OrchestrationVersion" },
+                    "ApiOperationVersion" => new[] { "Id", "ServiceId", "Key", "VersionNumber", "Transport", "HttpMethod", "HttpPath", "Rpc", "RequestContractJson", "ResponseContractJson", "AuthenticationRequirementsJson" },
                     _ => throw new InvalidOperationException()
                 };
-                var table = mode switch { "BoundedContextVersion" => "BoundedContextVersions", "ServiceVersion" => "ServiceVersions", "ContractFlowParticipant" => "ContractFlowParticipants", _ => "ContractOwnerAssignments" };
+                var table = mode switch { "BoundedContextVersion" => "BoundedContextVersions", "ServiceVersion" => "ServiceVersions", "ContractFlowParticipant" => "ContractFlowParticipants", "ApiOperationVersion" => "ApiOperationVersions", _ => "ContractOwnerAssignments" };
                 command.CommandText = $"INSERT INTO {table} ({string.Join(",", columns.Select(x => $"[{x}]"))}) VALUES ({string.Join(",", columns.Select((_, i) => $"@p{i}"))})";
                 for (var i = 0; i < columns.Length; i++)
                 {

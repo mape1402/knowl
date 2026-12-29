@@ -16,19 +16,30 @@ internal sealed class ApiOperationRegistryRepository(KnOwlDbContext db) : IApiOp
             throw new InvalidOperationException("The owning service version does not exist.");
         if (await db.Set<ApiOperationVersion>().AnyAsync(x => x.ServiceId == operation.ServiceId && x.Key == operation.Key && x.VersionNumber == operation.VersionNumber, cancellationToken))
             throw new InvalidOperationException("This service operation version is already registered.");
-        var entity = new ApiOperationVersion
-        {
-            ServiceId = operation.ServiceId, Key = operation.Key, VersionNumber = operation.VersionNumber,
-            Transport = operation.Transport, HttpMethod = operation.HttpMethod, HttpPath = operation.HttpPath, Rpc = operation.Rpc,
-            RequestContractJson = operation.RequestContract is null ? null : JsonSerializer.Serialize(operation.RequestContract),
-            ResponseContractJson = operation.ResponseContract is null ? null : JsonSerializer.Serialize(operation.ResponseContract),
-            AuthenticationRequirementsJson = JsonSerializer.Serialize(operation.AuthenticationRequirements)
-        };
+        var entity = ToEntity(operation);
         db.Add(entity);
         try { await db.SaveChangesAsync(cancellationToken); }
         catch (DbUpdateException error) when (BoundedContextRegistryRepository.IsUniqueViolation(error))
         { throw new InvalidOperationException("This service operation version is already registered.", error); }
         return ToRegistration(entity);
+    }
+
+    public async Task<IReadOnlyList<ApiOperationRegistration>> ImportOpenApi(Guid serviceId, string document,
+        IReadOnlyDictionary<string, ApiOperationContract> contractBindings, CancellationToken cancellationToken = default)
+    {
+        var operations = OpenApiOperationImporter.Parse(serviceId, document, contractBindings);
+        foreach (var operation in operations) Validate(operation);
+        if (!await db.Set<ServiceVersion>().AnyAsync(x => x.Id == serviceId, cancellationToken))
+            throw new InvalidOperationException("The owning service version does not exist.");
+        foreach (var operation in operations)
+            if (await db.Set<ApiOperationVersion>().AnyAsync(x => x.ServiceId == serviceId && x.Key == operation.Key && x.VersionNumber == operation.VersionNumber, cancellationToken))
+                throw new InvalidOperationException("An operation version in the document is already registered.");
+        var entities = operations.Select(ToEntity).ToArray();
+        db.AddRange(entities);
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateException error) when (BoundedContextRegistryRepository.IsUniqueViolation(error))
+        { throw new InvalidOperationException("An operation version in the document is already registered.", error); }
+        return entities.Select(ToRegistration).ToArray();
     }
 
     public async Task<ApiOperationRegistration?> GetOperation(Guid serviceId, string operationKey, string versionNumber, CancellationToken cancellationToken = default)
@@ -40,11 +51,30 @@ internal sealed class ApiOperationRegistryRepository(KnOwlDbContext db) : IApiOp
         return entity is not null && entity.Key == operationKey && entity.VersionNumber == versionNumber ? ToRegistration(entity) : null;
     }
 
+    public async Task<IReadOnlyList<ApiOperationRegistration>?> ListOperations(Guid serviceId, CancellationToken cancellationToken = default)
+    {
+        if (serviceId == Guid.Empty) throw new ArgumentException("Specify an owning service version.", nameof(serviceId));
+        if (!await db.Set<ServiceVersion>().AsNoTracking().AnyAsync(x => x.Id == serviceId, cancellationToken)) return null;
+        var entities = await db.Set<ApiOperationVersion>().AsNoTracking().Where(x => x.ServiceId == serviceId)
+            .OrderBy(x => x.Key).ThenBy(x => x.VersionNumber).ToListAsync(cancellationToken);
+        return entities.Select(ToRegistration).ToArray();
+    }
+
     private static ApiOperationRegistration ToRegistration(ApiOperationVersion entity)
         => new(entity.Id, entity.ServiceId, entity.Key, entity.VersionNumber, entity.Transport, entity.HttpMethod, entity.HttpPath, entity.Rpc,
             entity.RequestContractJson is null ? null : JsonSerializer.Deserialize<ApiOperationContract>(entity.RequestContractJson),
             entity.ResponseContractJson is null ? null : JsonSerializer.Deserialize<ApiOperationContract>(entity.ResponseContractJson),
             JsonSerializer.Deserialize<string[]>(entity.AuthenticationRequirementsJson) ?? throw new InvalidOperationException("Operation authentication is missing."));
+
+    private static ApiOperationVersion ToEntity(ApiOperationRegistration operation)
+        => new()
+        {
+            ServiceId = operation.ServiceId, Key = operation.Key, VersionNumber = operation.VersionNumber,
+            Transport = operation.Transport, HttpMethod = operation.HttpMethod, HttpPath = operation.HttpPath, Rpc = operation.Rpc,
+            RequestContractJson = operation.RequestContract is null ? null : JsonSerializer.Serialize(operation.RequestContract),
+            ResponseContractJson = operation.ResponseContract is null ? null : JsonSerializer.Serialize(operation.ResponseContract),
+            AuthenticationRequirementsJson = JsonSerializer.Serialize(operation.AuthenticationRequirements)
+        };
 
     private static void Validate(ApiOperationRegistration operation)
     {
@@ -64,7 +94,8 @@ internal sealed class ApiOperationRegistryRepository(KnOwlDbContext db) : IApiOp
         }
         else throw new ArgumentException("Transport must be http or grpc.");
         ArgumentNullException.ThrowIfNull(operation.AuthenticationRequirements);
-        foreach (var auth in operation.AuthenticationRequirements) RequireText(auth, 300, nameof(operation.AuthenticationRequirements));
+        foreach (var auth in operation.AuthenticationRequirements)
+            if (string.IsNullOrWhiteSpace(auth)) throw new ArgumentException("Authentication requirements cannot be blank.");
         ValidateContract(operation.RequestContract);
         ValidateContract(operation.ResponseContract);
     }
