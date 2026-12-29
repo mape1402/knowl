@@ -63,7 +63,7 @@
         }
         container.append(list, textElement('h2', 'Recorded relationships'));
         const relations = document.createElement('ul');
-        const types = ['Contains', 'Provides', 'Exposes', 'Produces', 'Consumes', 'Depends on'];
+        const types = ['Contains', 'Provides', 'Exposes', 'Produces', 'Consumes', 'Depends on', 'Calls child'];
         const findNode = id => data.nodes.find(node => node.id.kind === id.kind && node.id.id === id.id);
         for (const edge of data.edges) {
             const from = findNode(edge.from);

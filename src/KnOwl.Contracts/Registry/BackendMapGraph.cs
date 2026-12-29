@@ -4,7 +4,7 @@ namespace KnOwl.Contracts.Registry;
 public enum BackendMapNodeKind { BoundedContext, Service, Capability, Api, Consumer, Event, Command, Orchestration }
 
 /// <summary>Declared relationships between backend inventory versions.</summary>
-public enum BackendMapRelationKind { Contains, Provides, Exposes, Produces, Consumes, DependsOn }
+public enum BackendMapRelationKind { Contains, Provides, Exposes, Produces, Consumes, DependsOn, CallsChild }
 
 /// <summary>Immutable identity of an exact inventory version.</summary>
 public sealed record BackendMapNodeId(BackendMapNodeKind Kind, Guid Id);
