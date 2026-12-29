@@ -47,3 +47,6 @@ public sealed record ReconcileRuntimeLineageRequest(BackendMapQuery Query, IRead
 
 /// <summary>Explicit identity and ownership for a versioned backend-map orchestration.</summary>
 public sealed record RegisterBackendMapOrchestrationRequest(string Key, string VersionNumber, string OwnerTeam);
+
+/// <summary>Identifies an explicitly registered child orchestration version.</summary>
+public sealed record LinkBackendMapChildRequest(Guid ChildId);

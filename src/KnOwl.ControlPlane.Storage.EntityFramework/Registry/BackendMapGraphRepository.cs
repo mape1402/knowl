@@ -21,6 +21,7 @@ internal sealed class BackendMapGraphRepository(KnOwlDbContext db) : IBackendMap
         var services = await db.Set<ServiceVersion>().AsNoTracking().ToListAsync(cancellationToken);
         var capabilities = await db.Set<CapabilityVersion>().AsNoTracking().ToListAsync(cancellationToken);
         var orchestrations = await db.Set<BackendMapOrchestrationVersion>().AsNoTracking().ToListAsync(cancellationToken);
+        var calls = await db.Set<BackendMapOrchestrationCall>().AsNoTracking().ToListAsync(cancellationToken);
         var providers = await db.Set<CapabilityProvider>().AsNoTracking().ToListAsync(cancellationToken);
         var operations = await db.Set<ApiOperationVersion>().AsNoTracking().ToListAsync(cancellationToken);
         var messaging = await db.Set<MessagingEndpointVersion>().AsNoTracking().ToListAsync(cancellationToken);
@@ -103,6 +104,7 @@ internal sealed class BackendMapGraphRepository(KnOwlDbContext db) : IBackendMap
         }, id);
         foreach (var s in services) Link(Id(BackendMapNodeKind.BoundedContext, s.BoundedContextId), BackendMapRelationKind.Contains, Id(BackendMapNodeKind.Service, s.Id));
         foreach (var p in providers) Link(Id(BackendMapNodeKind.Service, p.ServiceId), BackendMapRelationKind.Provides, Id(BackendMapNodeKind.Capability, p.CapabilityId));
+        foreach (var call in calls) Link(Id(BackendMapNodeKind.Orchestration, call.ParentId), BackendMapRelationKind.CallsChild, Id(BackendMapNodeKind.Orchestration, call.ChildId));
         foreach (var o in operations) Link(Id(BackendMapNodeKind.Service, o.ServiceId), BackendMapRelationKind.Exposes, Id(BackendMapNodeKind.Api, o.Id));
         foreach (var a in ownership)
         {

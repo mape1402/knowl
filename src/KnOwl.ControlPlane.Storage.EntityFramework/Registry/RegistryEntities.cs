@@ -59,6 +59,13 @@ internal sealed class BackendMapOrchestrationVersion
     public required string OwnerTeam { get; init; }
 }
 
+internal sealed class BackendMapOrchestrationCall
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required Guid ParentId { get; init; }
+    public required Guid ChildId { get; init; }
+}
+
 internal sealed class CapabilityProvider
 {
     public Guid Id { get; init; } = Guid.NewGuid();

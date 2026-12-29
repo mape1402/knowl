@@ -34,6 +34,14 @@ internal static class RegistryEndpointExtensions
             catch (InvalidOperationException) { return Results.Conflict(); }
         }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
 
+        group.MapPost("/map/orchestrations/{parentId:guid}/children", async (Guid parentId,
+            [FromBody] LinkBackendMapChildRequest request, [FromServices] IBackendMapOrchestrationRegistry registry, CancellationToken cancellationToken) =>
+        {
+            try { await registry.LinkChild(parentId, request.ChildId, cancellationToken); return Results.NoContent(); }
+            catch (ArgumentException) { return Results.BadRequest(); }
+            catch (InvalidOperationException) { return Results.Conflict(); }
+        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+
         group.MapPost("/map/reconcile", async ([FromBody] ReconcileRuntimeLineageRequest request,
             [FromServices] IBackendMapGraph graph, CancellationToken cancellationToken) =>
         {

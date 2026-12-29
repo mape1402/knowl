@@ -1415,6 +1415,28 @@ namespace KnOwl.Migrations
                         });
                 });
 
+            modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.BackendMapOrchestrationCall", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ChildId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ParentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChildId");
+
+                    b.HasIndex("ParentId", "ChildId")
+                        .IsUnique();
+
+                    b.ToTable("BackendMapOrchestrationCalls", (string)null);
+                });
+
             modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.BackendMapOrchestrationVersion", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2026,6 +2048,21 @@ namespace KnOwl.Migrations
                     b.HasOne("KnOwl.ControlPlane.Storage.EntityFramework.Registry.ServiceVersion", null)
                         .WithMany()
                         .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.BackendMapOrchestrationCall", b =>
+                {
+                    b.HasOne("KnOwl.ControlPlane.Storage.EntityFramework.Registry.BackendMapOrchestrationVersion", null)
+                        .WithMany()
+                        .HasForeignKey("ChildId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KnOwl.ControlPlane.Storage.EntityFramework.Registry.BackendMapOrchestrationVersion", null)
+                        .WithMany()
+                        .HasForeignKey("ParentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -6,4 +6,6 @@ namespace KnOwl.ControlPlane.Registry;
 public interface IBackendMapOrchestrationRegistry
 {
     Task<BackendMapNode> Register(string key, string versionNumber, string ownerTeam, CancellationToken cancellationToken = default);
+    /// <summary>Records a designed call between two registered orchestration versions.</summary>
+    Task LinkChild(Guid parentId, Guid childId, CancellationToken cancellationToken = default);
 }

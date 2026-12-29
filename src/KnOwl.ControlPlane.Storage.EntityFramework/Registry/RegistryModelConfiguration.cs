@@ -70,6 +70,14 @@ internal static class RegistryModelConfiguration
             entity.Property(x => x.OwnerTeam).HasMaxLength(100).IsRequired();
         });
 
+        modelBuilder.Entity<BackendMapOrchestrationCall>(entity =>
+        {
+            entity.ToTable("BackendMapOrchestrationCalls");
+            entity.HasIndex(x => new { x.ParentId, x.ChildId }).IsUnique();
+            entity.HasOne<BackendMapOrchestrationVersion>().WithMany().HasForeignKey(x => x.ParentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<BackendMapOrchestrationVersion>().WithMany().HasForeignKey(x => x.ChildId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<CapabilityVersion>(entity =>
         {
             entity.ToTable("CapabilityVersions");

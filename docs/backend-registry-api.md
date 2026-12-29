@@ -6,6 +6,8 @@ The Control Plane exposes versioned registry operations under `/api/v1/control-p
 
 `POST /map/reconcile` accepts an exact graph query and explicitly identified observations, returning separate matching edges and drift reasons for unknown identities, undeclared relations and unlinked child calls. It is a comparison under the registry read policy; it does not persist observations or alter the designed map. An absent observation is not treated as proof of drift. Callers still need an authoritative runtime observation source; this endpoint does not acquire one.
 
+`POST /map/orchestrations/{parentId}/children` records a designed call to a registered `childId`. Both IDs must refer to explicit orchestration versions. The relation is directed and can be compared against observations; duplicate or unregistered identities return 409.
+
 * `GET /contexts/{contextKey}/versions/{versionNumber}` returns the exact bounded-context registration.
 * `GET /contexts/{contextId}/services/{serviceKey}/versions/{versionNumber}` returns the exact service registration and its explicit environment IDs.
 * `GET /contracts/{event|command}/{contractKey}/versions/{versionNumber}/owner` returns the explicit context and optional service owner for that exact contract version.

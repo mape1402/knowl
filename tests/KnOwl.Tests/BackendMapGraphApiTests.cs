@@ -20,6 +20,40 @@ namespace KnOwl.Tests;
 public sealed class BackendMapGraphApiTests
 {
     [Fact]
+    public async Task RegisteredChildCallsReconcileWithoutChangingTheDesign()
+    {
+        var builder = WebApplication.CreateBuilder(); builder.WebHost.UseTestServer();
+        var database = Guid.NewGuid().ToString();
+        builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseInMemoryDatabase(database));
+        await using var app = builder.Build(); app.MapKnOwlControlPlaneApi(); await app.StartAsync();
+        using var client = app.GetTestClient();
+        const string map = "/api/v1/control-plane/registry/map";
+        var parentResponse = await client.PostAsJsonAsync(map + "/orchestrations", new RegisterBackendMapOrchestrationRequest("parent", "1", "team"));
+        var childResponse = await client.PostAsJsonAsync(map + "/orchestrations", new RegisterBackendMapOrchestrationRequest("child", "2", "child-team"));
+        var parent = await parentResponse.Content.ReadFromJsonAsync<BackendMapNode>();
+        var child = await childResponse.Content.ReadFromJsonAsync<BackendMapNode>();
+        Assert.NotNull(parent); Assert.NotNull(child);
+        var calls = $"{map}/orchestrations/{parent.Id.Id}/children";
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(calls, new LinkBackendMapChildRequest(Guid.NewGuid()))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync(calls, new LinkBackendMapChildRequest(child.Id.Id))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(calls, new LinkBackendMapChildRequest(child.Id.Id))).StatusCode);
+        var designed = await client.GetFromJsonAsync<BackendMapGraph>(map + "/orchestration/parent/versions/1?ownerTeam=team");
+        Assert.NotNull(designed);
+        var expected = new BackendMapEdge(parent.Id, BackendMapRelationKind.CallsChild, child.Id);
+        Assert.Contains(expected, designed.Edges);
+        var unknown = new BackendMapEdge(parent.Id, BackendMapRelationKind.CallsChild, new(BackendMapNodeKind.Orchestration, Guid.NewGuid()));
+        var response = await client.PostAsJsonAsync(map + "/reconcile", new ReconcileRuntimeLineageRequest(new(BackendMapNodeKind.Orchestration, "parent", "1", "team"), [expected, unknown]));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var comparison = await response.Content.ReadFromJsonAsync<RuntimeLineageReconciliation>();
+        Assert.NotNull(comparison);
+        Assert.Equal(expected, Assert.Single(comparison.Matched));
+        Assert.Contains(RuntimeLineageDriftKind.UnlinkedChild, Assert.Single(comparison.Drift).Reasons);
+        var unchanged = await client.GetFromJsonAsync<BackendMapGraph>(map + "/orchestration/parent/versions/1?ownerTeam=team");
+        Assert.NotNull(unchanged);
+        Assert.Single(unchanged.Edges);
+    }
+
+    [Fact]
     public async Task PersistedInventoryIsAvailableThroughTheApiAndUnownedReferencesFailExplicitly()
     {
         var builder = WebApplication.CreateBuilder();
