@@ -1,0 +1,133 @@
+using System.Net;
+using System.Net.Http.Json;
+using NativeLibrary = System.Runtime.InteropServices.NativeLibrary;
+using KnOwl.Contracts.Artifacts;
+using KnOwl.Contracts.Registry;
+using KnOwl.ControlPlane.Api;
+using KnOwl.ControlPlane.Api.Contracts;
+using KnOwl.ControlPlane.Design.Core;
+using KnOwl.ControlPlane.Distribution.Core;
+using KnOwl.ControlPlane.Registry;
+using KnOwl.ControlPlane.Storage.EntityFramework;
+using KnOwl.ControlPlane.Storage.EntityFramework.Design.Data;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace KnOwl.Tests;
+
+public sealed class RegistryRelationalRaceTests
+{
+    private static readonly Lazy<bool> SqliteInitialized = new(() =>
+    {
+        if (OperatingSystem.IsLinux())
+            NativeLibrary.SetDllImportResolver(typeof(SQLitePCL.SQLite3Provider_sqlite3).Assembly,
+                (name, _, _) => name == "sqlite3" && NativeLibrary.TryLoad("libsqlite3.so.0", out var handle) ? handle : IntPtr.Zero);
+        SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_sqlite3());
+        return true;
+    });
+
+    [Fact]
+    public async Task ConcurrentUniqueIndexLosersReturnConflictForContextServiceAndContractOwner()
+    {
+        _ = SqliteInitialized.Value;
+        await using var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True");
+        await connection.OpenAsync();
+        var interceptor = new RaceInterceptor();
+        var builder = WebApplication.CreateBuilder(); builder.WebHost.UseTestServer();
+        builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseSqlite(connection).AddInterceptors(interceptor));
+        await using var app = builder.Build(); app.MapKnOwlControlPlaneApi();
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+            await db.Database.EnsureCreatedAsync();
+            db.RuntimeEnvironments.Add(new RuntimeEnvironment { Code = "test", Name = "Test" });
+            db.Events.Add(new KnOwl.ControlPlane.Design.Core.EventDefinition { Key = "stock-adjusted", Versions = [new EventVersion { VersionNumber = "1.0.0" }] });
+            await db.SaveChangesAsync();
+        }
+        await app.StartAsync();
+        using var client = app.GetTestClient(); const string root = "/api/v1/control-plane/registry";
+        interceptor.Mode = "BoundedContextVersion";
+        var response = await client.PostAsJsonAsync(root + "/contexts", new RegisterContextRequest("stock", "1.0.0", "ops", RegistryLifecycle.Active));
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode); Assert.Equal(1, interceptor.UniqueViolations);
+        Guid contextId, environmentId;
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var registry = scope.ServiceProvider.GetRequiredService<IBoundedContextRegistry>();
+            contextId = (await registry.GetBoundedContext("stock", "1.0.0"))!.Id;
+            environmentId = (await scope.ServiceProvider.GetRequiredService<KnOwlDbContext>().RuntimeEnvironments.SingleAsync()).Id;
+        }
+        interceptor.Mode = "ServiceVersion";
+        response = await client.PostAsJsonAsync($"{root}/contexts/{contextId}/services", new RegisterServiceRequest("ledger", "1.0.0", "team", RegistryLifecycle.Active, [environmentId]));
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode); Assert.Equal(2, interceptor.UniqueViolations);
+        Guid serviceId;
+        await using (var scope = app.Services.CreateAsyncScope())
+            serviceId = (await scope.ServiceProvider.GetRequiredService<IBoundedContextRegistry>().GetService(contextId, "ledger", "1.0.0"))!.Id;
+        interceptor.Mode = "ContractOwnerAssignment";
+        response = await client.PostAsJsonAsync(root + "/contracts/event/stock-adjusted/versions/1.0.0/owner", new AssignContractOwnerRequest(contextId, serviceId));
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode); Assert.Equal(3, interceptor.UniqueViolations);
+    }
+
+    [Fact]
+    public async Task ForeignKeyFailureIsNotTranslatedIntoDuplicateConflict()
+    {
+        _ = SqliteInitialized.Value;
+        await using var connection = new SqliteConnection("Data Source=:memory:;Foreign Keys=True"); await connection.OpenAsync();
+        var interceptor = new RaceInterceptor();
+        using var provider = new ServiceCollection().AddKnOwlControlPlaneStorageEntityFramework(o => o.UseSqlite(connection).AddInterceptors(interceptor)).BuildServiceProvider();
+        using var scope = provider.CreateScope(); var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        var environment = new RuntimeEnvironment { Code = "test", Name = "Test" }; db.Add(environment); await db.SaveChangesAsync();
+        var registry = scope.ServiceProvider.GetRequiredService<IBoundedContextRegistryRepository>();
+        var context = await registry.RegisterBoundedContext("stock", "1.0.0", "ops", RegistryLifecycle.Active);
+        interceptor.Mode = "DeleteContext";
+        var error = await Assert.ThrowsAsync<DbUpdateException>(() => registry.RegisterService(context.Id, "ledger", "1.0.0", "team", RegistryLifecycle.Active, [environment.Id]));
+        Assert.Equal(787, Assert.IsType<SqliteException>(error.InnerException).SqliteExtendedErrorCode);
+    }
+
+    private sealed class RaceInterceptor : SaveChangesInterceptor
+    {
+        public string? Mode { get; set; }
+        public int UniqueViolations { get; private set; }
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            var db = eventData.Context!;
+            var type = Mode == "DeleteContext" ? "ServiceVersion" : Mode;
+            var entry = db.ChangeTracker.Entries().SingleOrDefault(x => x.State == EntityState.Added && x.Metadata.ClrType.Name == type);
+            if (entry is null) return result;
+            var mode = Mode; Mode = null;
+            await using var command = db.Database.GetDbConnection().CreateCommand();
+            if (mode == "DeleteContext")
+            {
+                command.CommandText = "DELETE FROM BoundedContextVersions WHERE Id = @context";
+                var parameter = command.CreateParameter(); parameter.ParameterName = "@context"; parameter.Value = entry.Property("BoundedContextId").CurrentValue!; command.Parameters.Add(parameter);
+            }
+            else
+            {
+                var columns = mode switch
+                {
+                    "BoundedContextVersion" => new[] { "Id", "Key", "VersionNumber", "OwnerTeam", "Lifecycle" },
+                    "ServiceVersion" => new[] { "Id", "BoundedContextId", "Key", "VersionNumber", "OwnerTeam", "Lifecycle" },
+                    "ContractOwnerAssignment" => new[] { "Id", "ContractType", "ContractVersionId", "EventVersionId", "CommandVersionId", "BoundedContextId", "ServiceId" },
+                    _ => throw new InvalidOperationException()
+                };
+                var table = mode switch { "BoundedContextVersion" => "BoundedContextVersions", "ServiceVersion" => "ServiceVersions", _ => "ContractOwnerAssignments" };
+                command.CommandText = $"INSERT INTO {table} ({string.Join(",", columns.Select(x => $"[{x}]"))}) VALUES ({string.Join(",", columns.Select((_, i) => $"@p{i}"))})";
+                for (var i = 0; i < columns.Length; i++)
+                {
+                    var value = columns[i] == "Id" ? Guid.NewGuid() : entry.Property(columns[i]).CurrentValue;
+                    if (value is Enum) value = value.ToString();
+                    var parameter = command.CreateParameter(); parameter.ParameterName = $"@p{i}"; parameter.Value = value ?? DBNull.Value; command.Parameters.Add(parameter);
+                }
+                UniqueViolations++;
+            }
+            await command.ExecuteNonQueryAsync(cancellationToken);
+            return result;
+        }
+    }
+}
