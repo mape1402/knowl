@@ -57,6 +57,7 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
         MapEvents(api, authorization);
         MapCommands(api, authorization);
         api.MapKnOwlContractReviews(authorization);
+        api.MapKnOwlRegistry(authorization);
         if (contractCatalog.Enabled)
         {
             MapArtifacts(api, authorization);
