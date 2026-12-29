@@ -22,7 +22,7 @@ namespace KnOwl.Tests;
 
 public sealed class RegistryRelationalRaceTests
 {
-    private static readonly Lazy<bool> SqliteInitialized = new(() =>
+    internal static readonly Lazy<bool> SqliteInitialized = new(() =>
     {
         if (OperatingSystem.IsLinux())
             NativeLibrary.SetDllImportResolver(typeof(SQLitePCL.SQLite3Provider_sqlite3).Assembly,
