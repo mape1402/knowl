@@ -78,13 +78,22 @@ public sealed class BackendMapGraphApiTests
         var service = await registry.RegisterService(context.Id, "orders", "1", "team", RegistryLifecycle.Active, [env.Id]);
         await registry.AssignContractOwner(ContractArtifactType.Command, "reserve", "1", context.Id, service.Id);
         var operations = scope.ServiceProvider.GetRequiredService<IApiOperationRegistryRepository>();
-        var operation = await operations.RegisterOperation(new ApiOperationRegistration(Guid.Empty, service.Id, "create", "1", "http", "POST", "/orders", null, null, null, []));
+        var operation = await operations.RegisterOperation(new ApiOperationRegistration(Guid.Empty, service.Id, "create", "1", "http", "POST", "/orders", null, new ApiOperationContract("command", "reserve", "1"), null, []));
         var apiMap = await client.GetFromJsonAsync<BackendMapGraph>("/api/v1/control-plane/registry/map/api/create/versions/1?ownerTeam=team");
         Assert.NotNull(apiMap);
         Assert.Equal(operation.Id, apiMap.Root.Id.Id);
         var commandMap = await client.GetFromJsonAsync<BackendMapGraph>("/api/v1/control-plane/registry/map/command/reserve/versions/1?ownerTeam=team");
         Assert.NotNull(commandMap);
         Assert.Equal(commandDefinition.Id, commandMap.Root.ContractDefinitionId);
+        Assert.Equal(commandMap.Root.Id, apiMap.Root.RequestContractId);
+        Assert.Contains(apiMap.Edges, edge => edge.From == apiMap.Root.Id &&
+            edge.Relation == BackendMapRelationKind.DependsOn && edge.To == commandMap.Root.Id);
+        await operations.RegisterOperation(new ApiOperationRegistration(Guid.Empty, service.Id, "lookup", "1",
+            "http", "GET", "/orders", null, null, new ApiOperationContract("command", "reserve", "1"), []));
+        var responseOnly = await client.GetFromJsonAsync<BackendMapGraph>("/api/v1/control-plane/registry/map/api/lookup/versions/1?ownerTeam=team");
+        Assert.NotNull(responseOnly);
+        Assert.Null(responseOnly.Root.RequestContractId);
+        Assert.Contains(responseOnly.Edges, edge => edge.From == responseOnly.Root.Id && edge.To == commandMap.Root.Id);
         var caps = scope.ServiceProvider.GetRequiredService<ICapabilityRegistryRepository>();
         var capability = await caps.RegisterCapability("sell", "1", "product", "stable");
         await caps.AddProvider(capability.Id, service.Id);

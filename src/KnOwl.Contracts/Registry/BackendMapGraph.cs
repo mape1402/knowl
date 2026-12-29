@@ -17,6 +17,8 @@ public sealed record BackendMapNode(BackendMapNodeId Id, string Key, string Vers
 {
     /// <summary>Explicit contract definition identity when this node is an event or command version.</summary>
     public Guid? ContractDefinitionId { get; init; }
+    /// <summary>Exact request contract for an API operation. Never inferred from response edges.</summary>
+    public BackendMapNodeId? RequestContractId { get; init; }
     /// <summary>Storage identities, never serialized before documentation authorization.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<Guid> DocumentationVersionIds { get; init; } = [];
