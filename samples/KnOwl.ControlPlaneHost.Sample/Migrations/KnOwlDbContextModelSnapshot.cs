@@ -1392,6 +1392,126 @@ namespace KnOwl.Migrations
                     b.ToTable("BoundedContextVersions", (string)null);
                 });
 
+            modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.CapabilityProvider", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CapabilityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("CapabilityId", "ServiceId")
+                        .IsUnique();
+
+                    b.ToTable("CapabilityProviders", (string)null);
+                });
+
+            modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.CapabilityVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Maturity")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("OwnerTeam")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("VersionNumber")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key", "VersionNumber")
+                        .IsUnique();
+
+                    b.ToTable("CapabilityVersions", (string)null);
+                });
+
+            modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.ContractFlowParticipant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CommandVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContractType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("ContractVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("EventVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("OrchestrationKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("OrchestrationVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid?>("ServiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CommandVersionId");
+
+                    b.HasIndex("EventVersionId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("ContractType", "ContractVersionId")
+                        .IsUnique()
+                        .HasFilter("[Role] = 'Producer'");
+
+                    b.HasIndex("ContractType", "ContractVersionId", "ServiceId")
+                        .IsUnique()
+                        .HasFilter("[Role] = 'ServiceConsumer'");
+
+                    b.HasIndex("ContractType", "ContractVersionId", "OrchestrationKey", "OrchestrationVersion")
+                        .IsUnique()
+                        .HasFilter("[Role] = 'OrchestrationConsumer'");
+
+                    b.ToTable("ContractFlowParticipants", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ContractFlowParticipants_Contract", "([ContractType] = 'Event' AND [EventVersionId] IS NOT NULL AND [EventVersionId] = [ContractVersionId] AND [CommandVersionId] IS NULL) OR ([ContractType] = 'Command' AND [CommandVersionId] IS NOT NULL AND [CommandVersionId] = [ContractVersionId] AND [EventVersionId] IS NULL)");
+
+                            t.HasCheckConstraint("CK_ContractFlowParticipants_Participant", "([Role] IN ('Producer', 'ServiceConsumer') AND [ServiceId] IS NOT NULL AND [OrchestrationKey] IS NULL AND [OrchestrationVersion] IS NULL) OR ([Role] = 'OrchestrationConsumer' AND [ServiceId] IS NULL AND [OrchestrationKey] IS NOT NULL AND [OrchestrationVersion] IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.ContractOwnerAssignment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1676,6 +1796,39 @@ namespace KnOwl.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Environment");
+                });
+
+            modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.CapabilityProvider", b =>
+                {
+                    b.HasOne("KnOwl.ControlPlane.Storage.EntityFramework.Registry.CapabilityVersion", null)
+                        .WithMany()
+                        .HasForeignKey("CapabilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("KnOwl.ControlPlane.Storage.EntityFramework.Registry.ServiceVersion", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.ContractFlowParticipant", b =>
+                {
+                    b.HasOne("KnOwl.ControlPlane.Design.Core.CommandVersion", null)
+                        .WithMany()
+                        .HasForeignKey("CommandVersionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("KnOwl.ControlPlane.Design.Core.EventVersion", null)
+                        .WithMany()
+                        .HasForeignKey("EventVersionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("KnOwl.ControlPlane.Storage.EntityFramework.Registry.ServiceVersion", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("KnOwl.ControlPlane.Storage.EntityFramework.Registry.ContractOwnerAssignment", b =>
