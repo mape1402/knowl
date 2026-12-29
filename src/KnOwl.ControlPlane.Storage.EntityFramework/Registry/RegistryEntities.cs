@@ -70,3 +70,53 @@ internal sealed class ContractFlowParticipant
     public string? OrchestrationKey { get; init; }
     public string? OrchestrationVersion { get; init; }
 }
+
+internal sealed class ApiOperationVersion
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required Guid ServiceId { get; init; }
+    public required string Key { get; init; }
+    public required string VersionNumber { get; init; }
+    public required string Transport { get; init; }
+    public string? HttpMethod { get; init; }
+    public string? HttpPath { get; init; }
+    public string? Rpc { get; init; }
+    public string? RequestContractJson { get; init; }
+    public string? ResponseContractJson { get; init; }
+    public required string AuthenticationRequirementsJson { get; init; }
+}
+
+internal sealed class MessagingEndpointVersion
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required Guid ServiceId { get; init; }
+    public required string Key { get; init; }
+    public required string VersionNumber { get; init; }
+    public required string Role { get; init; }
+    public required string ChannelKind { get; init; }
+    public required string ChannelName { get; init; }
+    public required ContractArtifactType ContractType { get; init; }
+    public required Guid ContractVersionId { get; init; }
+    public Guid? EventVersionId { get; init; }
+    public Guid? CommandVersionId { get; init; }
+    public required string ContractKey { get; init; }
+    public required string ContractVersion { get; init; }
+    public required string DeliverySemantics { get; init; }
+}
+
+internal sealed class InventoryDeprecation
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required string Kind { get; init; }
+    public required Guid VersionId { get; init; }
+    public Guid? ReplacementId { get; init; }
+}
+
+internal sealed class InventoryDependency
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public required string DependentKind { get; init; }
+    public required Guid DependentId { get; init; }
+    public required string TargetKind { get; init; }
+    public required Guid TargetId { get; init; }
+}

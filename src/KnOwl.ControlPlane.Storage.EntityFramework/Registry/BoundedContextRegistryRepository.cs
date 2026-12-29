@@ -7,7 +7,7 @@ using System.Data.Common;
 
 namespace KnOwl.ControlPlane.Storage.EntityFramework.Registry;
 
-internal sealed partial class BoundedContextRegistryRepository(KnOwlDbContext db) : IBoundedContextRegistryRepository, IContractFlowRegistryRepository
+internal sealed partial class BoundedContextRegistryRepository(KnOwlDbContext db) : IBoundedContextRegistryRepository, IContractFlowRegistryRepository, IMessagingInventoryRegistryRepository
 {
     public async Task<BoundedContextRegistration> RegisterBoundedContext(
         string key, string versionNumber, string ownerTeam, RegistryLifecycle lifecycle,
@@ -201,7 +201,7 @@ internal sealed partial class BoundedContextRegistryRepository(KnOwlDbContext db
         }
     }
 
-    private static bool IsUniqueViolation(DbUpdateException error)
+    internal static bool IsUniqueViolation(DbUpdateException error)
     {
         if (error.InnerException is not DbException provider) return false;
         if (provider.SqlState == "23505") return true;
