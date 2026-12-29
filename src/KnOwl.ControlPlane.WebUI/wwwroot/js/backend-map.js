@@ -23,10 +23,12 @@
         return `${node.key} @ ${node.versionNumber} · ${node.ownerTeam}`;
     }
 
+    const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const validId = id => typeof id === 'string' && guid.test(id) && id !== '00000000-0000-0000-0000-000000000000';
+
     function contractLink(node) {
         const template = node.id.kind === 5 ? root.dataset.eventTemplate : node.id.kind === 6 ? root.dataset.commandTemplate : null;
-        const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-        if (!template || !guid.test(node.contractDefinitionId || '') || !guid.test(node.id.id || '')) return null;
+        if (!template || !validId(node.contractDefinitionId) || !validId(node.id.id)) return null;
         const link = textElement('a', 'Open contract version');
         link.href = template.replace('11111111-1111-1111-1111-111111111111', node.contractDefinitionId)
             .replace('22222222-2222-2222-2222-222222222222', node.id.id);
@@ -37,8 +39,7 @@
         const template = root.dataset.documentationTemplate;
         if (!reference || !template) return null;
         const ids = [reference.spaceId, reference.topicId, reference.pageId, reference.versionId];
-        const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-        if (ids.some(id => typeof id !== 'string' || !guid.test(id) || /^0{8}-(0000-){3}0{12}$/.test(id))) return null;
+        if (ids.some(id => !validId(id))) return null;
         const link = textElement('a', reference.title + ' @ ' + reference.versionNumber);
         link.href = template.replace(/([1-4])\1{7}-\1{4}-\1{4}-\1{4}-\1{12}/g, (_, digit) => ids[Number(digit) - 1]);
         return link;
@@ -46,11 +47,24 @@
 
     function validGraph(data) {
         if (!data || !Array.isArray(data.nodes) || !Array.isArray(data.edges)) return false;
-        if (data.nodes.some(node => !node || !node.id || node.id.id == null || node.id.kind == null ||
-            !node.key || !node.versionNumber || !node.ownerTeam)) return false;
-        return data.edges.every(edge => edge && edge.from && edge.to && edge.relation != null &&
-            data.nodes.some(node => node.id.kind === edge.from.kind && node.id.id === edge.from.id) &&
-            data.nodes.some(node => node.id.kind === edge.to.kind && node.id.id === edge.to.id));
+        const exact = value => typeof value === 'string' && value.length > 0 && value.trim() === value;
+        const knownKind = kind => Number.isInteger(kind) && kind >= 0 && kind <= 7;
+        const identities = new Set();
+        for (const node of data.nodes) {
+            if (!knownKind(node?.id?.kind) || !validId(node.id.id) ||
+                ![node.key, node.versionNumber, node.ownerTeam].every(exact)) return false;
+            const identity = node.id.kind + ':' + node.id.id.toLowerCase();
+            if (identities.has(identity)) return false;
+            identities.add(identity);
+        }
+        if (data.root) {
+            const rootNode = data.nodes.find(node => data.root.id && sameId(node.id, data.root.id));
+            if (!rootNode || ['key', 'versionNumber', 'ownerTeam'].some(key => rootNode[key] !== data.root[key])) return false;
+        }
+        return data.edges.every(edge => edge && edge.from && edge.to &&
+            Number.isInteger(edge.relation) && edge.relation >= 0 && edge.relation <= 6 &&
+            data.nodes.some(node => sameId(node.id, edge.from)) &&
+            data.nodes.some(node => sameId(node.id, edge.to)));
     }
 
     function render(data) {
@@ -109,7 +123,8 @@
         let candidates = graph.nodes;
         function narrow(key, kind) {
             if (!key) return true;
-            const matches = candidates.filter(node => node.id.kind === kind && node.key === key);
+            let matches = candidates.filter(node => node.id.kind === kind && node.key === key);
+            if (matches.length > 1 && version) matches = matches.filter(node => node.versionNumber === version);
             if (matches.length !== 1) {
                 status.textContent = matches.length ? 'The filter matches multiple versions; choose an exact root.' : 'No recorded version matches this filter.';
                 return false;
