@@ -60,6 +60,10 @@ def cohort(document):
             or any(receipt.get(key) is not True for key in (
                 'authorizedRead', 'anonymousDenied', 'isolatedConsumerBuild', 'lockedRestore'))):
         raise ValueError('Matching successful private consumption evidence is required.')
+    consumed = receipt.get('packages', [])
+    bindings = lambda rows: {p['id']: (p['version'], p['sha256'], sorted(p['frameworks'])) for p in rows}
+    if len(consumed) != len(packages) or bindings(consumed) != bindings(packages.values()):
+        raise ValueError('Private consumer package scope/hashes differ from the candidate.')
     return packages
 
 

@@ -63,6 +63,7 @@ class PrivateDependencyTests(unittest.TestCase):
     def persist_cohort(self):
         self.document['candidateDigest'] = dependencies.digest(self.document['manifest'])
         self.document['privateConsumption']['candidateDigest'] = self.document['candidateDigest']
+        self.document['privateConsumption']['packages'] = copy.deepcopy(self.document['manifest']['packages'])
         (self.root / 'eng/zoorce-source.json').write_text(json.dumps(self.document))
 
     def persist_inventory(self):
@@ -172,6 +173,19 @@ class PrivateDependencyTests(unittest.TestCase):
         config.write(path)
         with self.assertRaisesRegex(ValueError, 'exclusively'):
             dependencies.load(self.root)
+
+    def test_consumer_package_scope_and_hashes_cannot_differ_from_candidate(self):
+        path = self.root / 'eng/zoorce-source.json'
+        original = path.read_text()
+        for missing in (True, False):
+            document = json.loads(original)
+            if missing:
+                document['privateConsumption']['packages'].pop()
+            else:
+                document['privateConsumption']['packages'][0]['sha256'] = 'f' * 64
+            path.write_text(json.dumps(document))
+            with self.assertRaisesRegex(ValueError, 'scope/hashes'):
+                dependencies.load(self.root)
 
     def test_bare_minimum_version_cannot_replace_exact_private_pin(self):
         path = self.root / 'Directory.Build.props'

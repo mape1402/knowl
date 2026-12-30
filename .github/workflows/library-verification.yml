@@ -26,8 +26,8 @@ jobs:
     timeout-minutes: 30
     env:
       KNOWL_SQLSERVER: Server=localhost,1433;Database=KnOwlTests;User Id=sa;Password=KnOwl_12345!;TrustServerCertificate=True;Encrypt=False
-      NUGET_PACKAGES: ${{ runner.temp }}/knowl-nuget
-      NuGetPackageSourceCredentials_elysium: Username=${{ github.actor }};Password=${{ github.token }};ValidAuthenticationTypes=Basic
+      NUGET_PACKAGES: ${{ github.workspace }}/.ci/nuget-packages
+      NuGetPackageSourceCredentials_elysium: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }};ValidAuthenticationTypes=Basic
       PACKAGE_VERSION: ${{ !inputs.verify-release && format('0.0.0-verify.{0}.{1}', github.run_id, github.run_attempt) || '' }}
     services:
       sqlserver:
