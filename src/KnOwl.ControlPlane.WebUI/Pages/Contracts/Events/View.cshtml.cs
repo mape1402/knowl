@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Events;
 
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.EventDefinition)]
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.events.read")]
 public class ViewModel(
     IEventInteractionService events,

@@ -7,6 +7,7 @@ using KnOwl.Contracts.Authorization;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.MetadataFields;
 
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.MetadataField, AllowUnboundRead = true)]
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.metadata.read")]
 public class IndexModel(IContractFieldMetadataInteractionService metadataFields, KnOwlResourceVisibility visibility) : PageModel
 {

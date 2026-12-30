@@ -627,7 +627,7 @@ public sealed class ButterMorphAdapterTests
                     Name = "Customer Created",
                     Key = "customer.created"
                 }
-            }
+, EventDefinitionId = Guid.NewGuid()            }
         };
         var host = new KnOwlPayloadSchemaDesignerHost(
             events,
@@ -673,7 +673,7 @@ public sealed class ButterMorphAdapterTests
                     Name = "Reserve Customer",
                     Key = "customer.reserve"
                 }
-            }
+, CommandDefinitionId = Guid.NewGuid()            }
         };
         var host = new KnOwlPayloadSchemaDesignerHost(
             new EventInteractionStub(),
@@ -731,7 +731,7 @@ public sealed class ButterMorphAdapterTests
                         VersionNumber = "1.0.0",
                         PayloadSchemaJson = payloadJson,
                         EventDefinition = new EventDefinition { Id = eventId, Name = "Customer Created", Key = "customer.created" }
-                    }
+, EventDefinitionId = eventId                    }
                 ]
             },
             Version = new EventVersion
@@ -741,7 +741,7 @@ public sealed class ButterMorphAdapterTests
                 Comment = "Draft edit",
                 PayloadSchemaJson = payloadJson,
                 EventDefinition = new EventDefinition { Id = eventId, Name = "Customer Created", Key = "customer.created" }
-            }
+, EventDefinitionId = eventId            }
         };
         var commands = new CommandInteractionStub
         {
@@ -760,7 +760,7 @@ public sealed class ButterMorphAdapterTests
                         PayloadSchemaJson = payloadJson,
                         ReplyPayloadSchemaJson = payloadJson,
                         CommandDefinition = new CommandDefinition { Id = commandId, Name = "Create Customer", Key = "customer.create" }
-                    }
+, CommandDefinitionId = commandId                    }
                 ]
             },
             Version = new CommandVersion
@@ -771,7 +771,7 @@ public sealed class ButterMorphAdapterTests
                 PayloadSchemaJson = payloadJson,
                 ReplyPayloadSchemaJson = payloadJson,
                 CommandDefinition = new CommandDefinition { Id = commandId, Name = "Create Customer", Key = "customer.create" }
-            }
+, CommandDefinitionId = commandId            }
         };
         var host = new KnOwlPayloadSchemaDesignerHost(
             events,
@@ -805,7 +805,7 @@ public sealed class ButterMorphAdapterTests
         var events = new EventInteractionStub
         {
             Entity = new EventDefinition { Id = eventId, Name = "Customer Created", Key = "customer.created" },
-            Version = new EventVersion { Id = eventVersionId, Status = ContractVersionStatus.Draft }
+            Version = new EventVersion { Id = eventVersionId, Status = ContractVersionStatus.Draft , EventDefinitionId = eventId}
         };
         var commands = new CommandInteractionStub
         {
@@ -816,7 +816,7 @@ public sealed class ButterMorphAdapterTests
                 Status = ContractVersionStatus.Draft,
                 PayloadSchemaJson = "{}",
                 ReplyPayloadSchemaJson = "{}"
-            }
+, CommandDefinitionId = commandId            }
         };
         var store = new KnOwlButterMorphDraftStore();
         var host = new KnOwlPayloadSchemaDesignerHost(
@@ -1232,7 +1232,7 @@ public sealed class ButterMorphAdapterTests
                     VersionNumber = "preview",
                     PayloadSchemaJson = "{}",
                     CreatedAtUtc = DateTime.UtcNow
-                }
+, EventDefinitionId = eventId                }
             ]
         };
         var commandDefinition = new CommandDefinition
@@ -1249,7 +1249,7 @@ public sealed class ButterMorphAdapterTests
                     PayloadSchemaJson = "{}",
                     ReplyPayloadSchemaJson = "{}",
                     CreatedAtUtc = DateTime.UtcNow
-                }
+, CommandDefinitionId = commandId                }
             ]
         };
         var dateType = new KnOwlSchemaTypeDefinition
@@ -1298,7 +1298,7 @@ public sealed class ButterMorphAdapterTests
                     VersionNumber = "preview",
                     PayloadSchemaJson = "{not-json",
                     EventDefinition = eventDefinition
-                }
+, EventDefinitionId = eventId                }
             },
             new CommandInteractionStub
             {
@@ -1310,7 +1310,7 @@ public sealed class ButterMorphAdapterTests
                     PayloadSchemaJson = string.Empty,
                     ReplyPayloadSchemaJson = string.Empty,
                     CommandDefinition = commandDefinition
-                }
+, CommandDefinitionId = commandId                }
             },
             schemaTypes,
             new MetadataInteractionStub(),
@@ -1359,7 +1359,7 @@ public sealed class ButterMorphAdapterTests
                     Status = ContractVersionStatus.Approved,
                     PayloadSchemaJson = "{}",
                     ReplyPayloadSchemaJson = "{}"
-                }
+, CommandDefinitionId = Guid.NewGuid()                }
             },
             new SchemaTypeInteractionStub(),
             new MetadataInteractionStub(),
@@ -1625,12 +1625,13 @@ public sealed class ButterMorphAdapterTests
         ContractArtifact artifact = new()
         {
             Id = artifactId,
+            DefinitionId = Guid.NewGuid(),
             ArtifactType = ContractArtifactType.Command,
             PayloadSchemaJson = CommandArtifactPayloadDocument.Compose(requestJson, replyJson)
         };
         var host = new KnOwlPayloadSchemaViewerHost(
-            new EventInteractionStub { Version = new EventVersion { Id = eventVersionId, PayloadSchemaJson = eventJson } },
-            new CommandInteractionStub { Version = new CommandVersion { Id = commandVersionId, PayloadSchemaJson = requestJson, ReplyPayloadSchemaJson = replyJson } },
+            new EventInteractionStub { Version = new EventVersion { Id = eventVersionId, PayloadSchemaJson = eventJson , EventDefinitionId = Guid.NewGuid()} },
+            new CommandInteractionStub { Version = new CommandVersion { Id = commandVersionId, PayloadSchemaJson = requestJson, ReplyPayloadSchemaJson = replyJson , CommandDefinitionId = Guid.NewGuid()} },
             new ContractArtifactRepositoryStub([artifact]), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var eventResult = await host.Load(new ButterMorphPayloadSchemaViewerLoadRequest { ContextKey = KnOwlButterMorphContext.ViewEventVersion(eventVersionId) });

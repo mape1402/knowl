@@ -35,7 +35,7 @@ public sealed class KnOwlControlPlaneAuthorizationFilter(IKnOwlAuthorizer? autho
             cancellationToken.ThrowIfCancellationRequested();
             var endpoint = context.GetEndpoint();
             // ASP.NET Core requires its authorization middleware before executing an endpoint carrying this metadata.
-            var explicitlyAuthorized = endpoint?.Metadata.GetMetadata<IAllowAnonymous>() is null &&
+            var explicitlyAuthorized = request.ResourceKey is null && endpoint?.Metadata.GetMetadata<IAllowAnonymous>() is null &&
                 endpoint?.Metadata.GetOrderedMetadata<IAuthorizeData>().Count > 0;
             return ValueTask.FromResult(new KnOwlAuthorizationDecision { IsAllowed = explicitlyAuthorized,
                 Reason = explicitlyAuthorized ? "explicit-host-policy" : "authorization-not-configured",

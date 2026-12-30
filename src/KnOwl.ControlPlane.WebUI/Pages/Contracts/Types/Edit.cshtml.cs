@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Types;
 
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.SchemaType, BoundPropertyName = "Id")]
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.read")]
 public class EditModel(ISchemaTypeInteractionService schemaTypes) : PageModel
 {

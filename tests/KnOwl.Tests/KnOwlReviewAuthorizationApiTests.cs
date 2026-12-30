@@ -254,6 +254,78 @@ public sealed class KnOwlReviewAuthorizationApiTests
         Assert.Empty(await audit.GetRecentAsync());
     }
 
+    /// <summary>Razor ownership uses the authoritative bound handler or form identifier before reading or writing.</summary>
+    [Theory]
+    [InlineData("GET", true)]
+    [InlineData("GET", false)]
+    [InlineData("POST", true)]
+    [InlineData("POST", false)]
+    public async Task EventPageEnforcesOwnershipForRouteAndForm(string method, bool isOwner)
+    {
+        var id = Guid.NewGuid();
+        var key = new KnOwlResourceKeyFactory().Create(KnOwlResourceKind.EventDefinition, id);
+        var (authorizer, audit) = Authorizer("contributor", ownsResource: isOwner, resourceKey: key);
+        var events = DispatchProxy.Create<IEventInteractionService, ApplicationProbe>();
+        var model = new KnOwl.ControlPlane.WebUI.Pages.Contracts.Events.EditModel(events) { Id = id };
+        var page = new Microsoft.AspNetCore.Mvc.RazorPages.PageContext
+        {
+            HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext(),
+            RouteData = new Microsoft.AspNetCore.Routing.RouteData(),
+            ActionDescriptor = new Microsoft.AspNetCore.Mvc.RazorPages.CompiledPageActionDescriptor { EndpointMetadata = [] }
+        };
+        page.HttpContext.Request.Method = method;
+        var descriptor = new Microsoft.AspNetCore.Mvc.RazorPages.Infrastructure.HandlerMethodDescriptor
+        { MethodInfo = model.GetType().GetMethod(method == "GET" ? "OnGetAsync" : "OnPostAsync"), HttpMethod = method };
+        var context = new Microsoft.AspNetCore.Mvc.Filters.PageHandlerExecutingContext(page, [], descriptor,
+            method == "GET" ? new Dictionary<string, object?> { ["id"] = id } : new Dictionary<string, object?>(), model);
+        var called = false;
+        await new KnOwl.WebUI.Shell.KnOwlPageAuthorizationFilter(authorizer).OnPageHandlerExecutionAsync(context, () =>
+        {
+            called = true;
+            return Task.FromResult(new Microsoft.AspNetCore.Mvc.Filters.PageHandlerExecutedContext(page, [], descriptor, model));
+        });
+        Assert.Equal(isOwner, called);
+        Assert.Equal(0, ((ApplicationProbe)(object)events).Calls);
+        if (!isOwner)
+        {
+            Assert.Equal(403, Assert.IsType<Microsoft.AspNetCore.Mvc.ObjectResult>(context.Result).StatusCode);
+            Assert.Equal(key, Assert.Single(await audit.GetRecentAsync()).Metadata["resourceKey"]);
+        }
+    }
+
+    /// <summary>Direct designer saves cannot bypass ownership through the adapter rather than an HTTP route.</summary>
+    [Fact]
+    public async Task DirectDesignerSaveDeniesNonOwnerBeforeDataAccess()
+    {
+        var id = Guid.NewGuid();
+        var key = new KnOwlResourceKeyFactory().Create(KnOwlResourceKind.SchemaType, id);
+        var (authorizer, audit) = Authorizer("contributor", ownsResource: false, resourceKey: key);
+        var types = DispatchProxy.Create<ISchemaTypeInteractionService, ApplicationProbe>();
+        var designer = new KnOwl.ControlPlane.WebUI.ButterMorph.KnOwlSchemaTypeDesignerHost(types, authorizer);
+        await Assert.ThrowsAsync<KnOwlAuthorizationException>(() => designer.Save(new()
+        {
+            ContextKey = $"type-version:new:{id}", Definition = new() { Key = "owned", Name = "Owned" }
+        }));
+        Assert.Equal(0, ((ApplicationProbe)(object)types).Calls);
+        Assert.Equal(key, Assert.Single(await audit.GetRecentAsync()).Metadata["resourceKey"]);
+    }
+
+    /// <summary>A direct version viewer resolves the stored parent rather than trusting a caller-supplied owner.</summary>
+    [Fact]
+    public async Task VersionViewerDeniesNonOwnerOfActualParent()
+    {
+        var parent = Guid.NewGuid();
+        var version = new EventVersion { EventDefinitionId = parent, PayloadSchemaJson = "{\"secret\":true}" };
+        var key = new KnOwlResourceKeyFactory().Create(KnOwlResourceKind.EventDefinition, parent);
+        var (authorizer, audit) = Authorizer("contributor", ownsResource: false, resourceKey: key);
+        var events = DispatchProxy.Create<IEventInteractionService, ApplicationProbe>();
+        ((ApplicationProbe)(object)events).EventVersion = version;
+        var viewer = new KnOwl.ControlPlane.WebUI.ButterMorph.KnOwlPayloadSchemaViewerHost(events, null!, null!, authorizer: authorizer);
+        await Assert.ThrowsAsync<KnOwlAuthorizationException>(() => viewer.Load(new() { ContextKey = $"event-version:view:{version.Id}" }));
+        Assert.Equal(1, ((ApplicationProbe)(object)events).Calls);
+        Assert.Equal(key, Assert.Single(await audit.GetRecentAsync()).Metadata["resourceKey"]);
+    }
+
     /// <summary>Documentation import publishes immediately and therefore requires publication, rather than edit, permission.</summary>
     [Theory]
     [InlineData("viewer", false)]
@@ -338,6 +410,8 @@ public sealed class KnOwlReviewAuthorizationApiTests
         public IReadOnlyList<EventDefinition> EventRows { get; set; } = [];
         /// <summary>Gets or sets the fixture's unfiltered command definitions.</summary>
         public IReadOnlyList<CommandDefinition> CommandRows { get; set; } = [];
+        /// <summary>Gets or sets a stored event version for authoritative-parent lookup tests.</summary>
+        public EventVersion? EventVersion { get; set; }
         /// <summary>Gets the number of application calls made after authorization.</summary>
         public int Calls { get; private set; }
 
@@ -349,6 +423,8 @@ public sealed class KnOwlReviewAuthorizationApiTests
                 return Task.FromResult(EventRows);
             if (targetMethod?.DeclaringType == typeof(ICommandInteractionService) && targetMethod.Name == "GetAll")
                 return Task.FromResult(CommandRows);
+            if (targetMethod?.DeclaringType == typeof(IEventInteractionService) && targetMethod.Name == "GetVersionById")
+                return Task.FromResult(EventVersion?.Id == (Guid)args![0]! ? EventVersion : null);
             if (targetMethod?.DeclaringType == typeof(IRuntimeDesignNodeRepository) && targetMethod.Name == "GetById")
                 return Task.FromResult<RuntimeDesignNode?>(null);
             if (targetMethod?.DeclaringType == typeof(IEventInteractionService) && targetMethod.Name == "GetById")

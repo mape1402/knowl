@@ -94,7 +94,7 @@ public sealed class ContractReviewViewerTests
         services.AddKnOwlControlPlaneApplication(); services.AddKnOwlControlPlaneDistributionApplication();
         using var provider = services.BuildServiceProvider(); using var scope = provider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
-        var review = new ContractReview { Kind = kind, PayloadSchemaJson = kind == ContractArtifactType.Event ? request : CommandArtifactPayloadDocument.Compose(request, reply) };
+        var review = new ContractReview { Kind = kind, DefinitionId = Guid.NewGuid(), PayloadSchemaJson = kind == ContractArtifactType.Event ? request : CommandArtifactPayloadDocument.Compose(request, reply) };
         db.ContractReviews.Add(review); await db.SaveChangesAsync();
         var viewer = new KnOwlPayloadSchemaViewerHost(scope.ServiceProvider.GetRequiredService<IEventInteractionService>(),
             scope.ServiceProvider.GetRequiredService<ICommandInteractionService>(), scope.ServiceProvider.GetRequiredService<IContractArtifactRepository>(),

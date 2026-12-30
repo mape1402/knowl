@@ -6,6 +6,7 @@ using KnOwl.Contracts.Authorization;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Events;
 
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.EventDefinition, AllowUnboundRead = true)]
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.events.read")]
 public class IndexModel(IEventInteractionService events, KnOwlResourceVisibility visibility) : PageModel
 {

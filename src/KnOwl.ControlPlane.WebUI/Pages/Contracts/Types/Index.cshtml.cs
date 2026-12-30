@@ -6,6 +6,7 @@ using KnOwl.Contracts.Authorization;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Types;
 
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.SchemaType, AllowUnboundRead = true)]
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.read")]
 public class IndexModel(ISchemaTypeInteractionService schemaTypes, KnOwlResourceVisibility visibility) : PageModel
 {

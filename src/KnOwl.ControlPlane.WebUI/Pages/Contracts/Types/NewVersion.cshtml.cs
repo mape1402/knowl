@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Types;
 
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.SchemaType, BoundPropertyName = "TypeId")]
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.read")]
 public class NewVersionModel(ISchemaTypeInteractionService schemaTypes) : PageModel
 {

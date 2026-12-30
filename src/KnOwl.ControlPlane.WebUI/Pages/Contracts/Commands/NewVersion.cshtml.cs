@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Commands;
 
 /// <summary>Creates an unnumbered editable contract draft.</summary>
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.CommandDefinition, BoundPropertyName = "CommandId")]
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.commands.read")]
 public class NewVersionModel(
     ICommandInteractionService commands,

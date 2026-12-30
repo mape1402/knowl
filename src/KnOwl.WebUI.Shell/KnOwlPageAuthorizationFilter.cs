@@ -28,9 +28,21 @@ public sealed class KnOwlPageAuthorizationFilter(IKnOwlAuthorizer? authorizer = 
         if (pagePermissions.Length == 0 || !isRead && handlerPermissions.Length == 0)
         { context.Result = Denied(); return; }
 
+        var ownership = type.GetCustomAttribute<KnOwlPageResourceAttribute>(true);
+        string? resourceKey = null;
+        if (ownership is not null)
+        {
+            var value = context.HandlerArguments.TryGetValue(ownership.ParameterName, out var argument) ? argument :
+                ownership.BoundPropertyName is { } name ? type.GetProperty(name)?.GetValue(context.HandlerInstance) : null;
+            if (value is Guid id && id != Guid.Empty)
+                resourceKey = new KnOwlResourceKeyFactory().Create(ownership.Kind, id);
+            else if (!isRead || !ownership.AllowUnboundRead)
+            { context.Result = Denied(); return; }
+        }
         var requirements = pagePermissions.Concat(handlerPermissions).Select(permission =>
             new KnOwlOperationRequirement(permission.ReviewAction ? ReviewPermission(context.HandlerArguments) :
-                permission.LifecycleTransition ? TransitionPermission(context.HandlerArguments) : permission.PermissionKey));
+                permission.LifecycleTransition ? TransitionPermission(context.HandlerArguments) : permission.PermissionKey)
+                .WithResource(_ => resourceKey));
         var effectiveAuthorizer = authorizer ?? new ExplicitHostAuthorizer(context);
         var decision = await new KnOwlAuthorizationGuard(effectiveAuthorizer)
             .CheckAsync(requirements, context.HandlerArguments.Values, context.HttpContext.RequestAborted);
@@ -67,7 +79,7 @@ public sealed class KnOwlPageAuthorizationFilter(IKnOwlAuthorizer? authorizer = 
         public ValueTask<KnOwlAuthorizationDecision> AuthorizeAsync(KnOwlAuthorizationRequest request, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var configured = context.ActionDescriptor.EndpointMetadata.OfType<IAuthorizeData>().Any();
+            var configured = request.ResourceKey is null && context.ActionDescriptor.EndpointMetadata.OfType<IAuthorizeData>().Any();
             return ValueTask.FromResult(new KnOwlAuthorizationDecision { IsAllowed = configured,
                 Reason = configured ? "explicit-host-policy" : "authorization-not-configured", PolicyVersion = "host-policy" });
         }

@@ -10,6 +10,16 @@ public sealed class KnOwlAuthorizationGuard(IKnOwlAuthorizer authorizer)
         if (!decision.IsAllowed) throw new KnOwlAuthorizationException();
     }
 
+    /// <summary>Checks a canonical owning root before a direct adapter exposes or changes its content.</summary>
+    public async ValueTask RequireResourceAsync(string permissionKey, KnOwlResourceKind kind, Guid rootId,
+        CancellationToken cancellationToken = default)
+    {
+        if (rootId == Guid.Empty) throw new KnOwlAuthorizationException();
+        var key = new KnOwlResourceKeyFactory().Create(kind, rootId);
+        var decision = await CheckAsync([new KnOwlOperationRequirement(permissionKey).WithResource(_ => key)], [], cancellationToken);
+        if (!decision.IsAllowed) throw new KnOwlAuthorizationException();
+    }
+
     /// <summary>Returns the first denial and fails closed on missing metadata or provider failure.</summary>
     public async ValueTask<KnOwlAuthorizationDecision> CheckAsync(IEnumerable<KnOwlOperationRequirement> requirements,
         IEnumerable<object?> arguments, CancellationToken cancellationToken = default)

@@ -21,6 +21,8 @@ public sealed class KnOwlFieldMetadataDesignerHost(IContractFieldMetadataInterac
 
         if (KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "metadata-field-version:new:", out var id))
         {
+            await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                .RequireResourceAsync("knowl.metadata.read", KnOwlResourceKind.MetadataField, id);
             var entity = await LoadMetadataFieldAsync(id);
             if (entity is not null)
             {
@@ -30,6 +32,8 @@ public sealed class KnOwlFieldMetadataDesignerHost(IContractFieldMetadataInterac
         }
         else if (KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "metadata-field:", out id))
         {
+            await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                .RequireResourceAsync("knowl.metadata.read", KnOwlResourceKind.MetadataField, id);
             var entity = await LoadMetadataFieldAsync(id);
             if (entity is not null)
             {
@@ -60,6 +64,10 @@ public sealed class KnOwlFieldMetadataDesignerHost(IContractFieldMetadataInterac
 
     private async Task<ButterMorphFieldMetadataDesignerSaveResult> SaveMetadataFieldAsync(ButterMorphFieldMetadataDesignerSaveRequest request)
     {
+        if (KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "metadata-field-version:new:", out var ownerId) ||
+            KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "metadata-field:", out ownerId))
+            await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                .RequireResourceAsync("knowl.metadata.write", KnOwlResourceKind.MetadataField, ownerId);
         var definition = request.Definition;
         var now = DateTime.UtcNow;
         var definitionJson = KnOwlButterMorphDefinitionMapper.SerializeCustomFieldDefinition(definition);

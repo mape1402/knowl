@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Events;
 
 /// <summary>Displays contract version content and its guarded review entry points.</summary>
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.EventDefinition)]
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.events.read")]
 public class VersionModel(
     IEventInteractionService events,

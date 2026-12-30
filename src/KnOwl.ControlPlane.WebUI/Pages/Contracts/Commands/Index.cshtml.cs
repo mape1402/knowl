@@ -6,6 +6,7 @@ using KnOwl.Contracts.Authorization;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Commands;
 
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.CommandDefinition, AllowUnboundRead = true)]
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.commands.read")]
 public class IndexModel(ICommandInteractionService commands, KnOwlResourceVisibility visibility) : PageModel
 {

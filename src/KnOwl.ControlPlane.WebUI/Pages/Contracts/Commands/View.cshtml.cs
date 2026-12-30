@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Commands;
 
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.CommandDefinition)]
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.commands.read")]
 public class ViewModel(
     ICommandInteractionService commands,

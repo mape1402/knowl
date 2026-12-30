@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.MetadataFields;
 
 /// <summary>Loads the selected custom field version for its read-only ButterMorph viewer.</summary>
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.MetadataField)]
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.metadata.read")]
 public class VersionModel(IContractFieldMetadataInteractionService metadataFields) : PageModel
 {
