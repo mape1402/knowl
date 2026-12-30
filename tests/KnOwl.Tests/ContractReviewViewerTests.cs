@@ -77,7 +77,8 @@ public sealed class ContractReviewViewerTests
         var review = new ContractReview { Kind = ContractArtifactType.Event, Name = "Retained contract", VersionId = Guid.NewGuid(), PayloadSchemaJson = "{\"type\":\"object\"}" };
         db.ContractReviews.Add(review); await db.SaveChangesAsync();
         var model = new KnOwl.ControlPlane.WebUI.Pages.Contracts.Reviews.DetailsModel(
-            scope.ServiceProvider.GetRequiredService<IContractReviewService>(), scope.ServiceProvider.GetRequiredService<IContractReviewRepository>());
+            scope.ServiceProvider.GetRequiredService<IContractReviewService>(), scope.ServiceProvider.GetRequiredService<IContractReviewRepository>(),
+            authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
         Assert.IsType<Microsoft.AspNetCore.Mvc.RazorPages.PageResult>(await model.OnGetAsync(review.Id, CancellationToken.None));
         Assert.False(model.SourceAvailable); Assert.Equal(review.PayloadSchemaJson, model.Review.PayloadSchemaJson);
     }

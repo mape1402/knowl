@@ -46,7 +46,8 @@ public sealed class KnOwlReviewAuthorizationApiTests
     public async Task ReviewActionsAreCheckedBeforeMutation(string role, string action, bool allowed)
     {
         var reviews = new Reviews();
-        var (authorizer, audit) = Authorizer(role);
+        var key = new KnOwlResourceKeyFactory().Create(reviews.Item.Kind, reviews.Item.DefinitionId);
+        var (authorizer, audit) = Authorizer(role, ownsResource: true, resourceKey: key);
         using var server = Server(reviews, authorizer);
         using var client = server.GetTestClient();
         var response = await client.PostAsJsonAsync($"/api/v1/control-plane/reviews/{reviews.Item.Id}/actions",
@@ -65,13 +66,54 @@ public sealed class KnOwlReviewAuthorizationApiTests
     public async Task ContributorCanSubmitButCannotApprove()
     {
         var reviews = new Reviews();
-        using var server = Server(reviews, Authorizer("contributor").Authorizer);
+        var key = new KnOwlResourceKeyFactory().Create(reviews.Item.Kind, reviews.Item.DefinitionId);
+        using var server = Server(reviews, Authorizer("contributor", ownsResource: true, resourceKey: key).Authorizer);
         using var client = server.GetTestClient();
-        using var response = await client.PostAsJsonAsync($"/api/v1/control-plane/reviews/events/{Guid.NewGuid()}",
+        using var response = await client.PostAsJsonAsync($"/api/v1/control-plane/reviews/events/{reviews.Item.VersionId}",
             new RequestContractReview(ContractReviewOperation.Publish));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(1, reviews.Submissions);
         Assert.Equal(0, reviews.Mutations);
+    }
+
+    /// <summary>A review snapshot does not grant its non-owning Reviewer permission to view or decide the source contract.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReviewReferenceCannotBypassDefinitionOwnership(bool act)
+    {
+        var reviews = new Reviews();
+        var key = new KnOwlResourceKeyFactory().Create(reviews.Item.Kind, reviews.Item.DefinitionId);
+        var (authorizer, audit) = Authorizer("reviewer", ownsResource: false, resourceKey: key);
+        using var server = Server(reviews, authorizer);
+        using var client = server.GetTestClient();
+        using var response = act
+            ? await client.PostAsJsonAsync($"/api/v1/control-plane/reviews/{reviews.Item.Id}/actions", new ActOnContractReview(1, "approve"))
+            : await client.GetAsync($"/api/v1/control-plane/reviews/{reviews.Item.Id}");
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(0, reviews.Mutations);
+        Assert.Equal(ContractReviewDecision.Pending, reviews.Item.Decision);
+        Assert.Equal(key, Assert.Single(await audit.GetRecentAsync()).Metadata["resourceKey"]);
+    }
+
+    /// <summary>Review paging totals and rows describe only owned definitions rather than leaking the complete catalog count.</summary>
+    [Fact]
+    public async Task ReviewCatalogFiltersBeforePagingAndCount()
+    {
+        var reviews = new Reviews();
+        var ownRoot = reviews.Item.DefinitionId;
+        var key = new KnOwlResourceKeyFactory().Create(ContractArtifactType.Event, ownRoot);
+        var (authorizer, audit) = Authorizer("contributor", ownsResource: true, resourceKey: key);
+        foreach (var root in new[] { Guid.NewGuid(), ownRoot })
+            reviews.Summaries.Add(new(Guid.NewGuid(), ContractArtifactType.Event, root, Guid.NewGuid(), "key", "Name", "1.0.0",
+                ContractReviewOperation.Publish, ContractReviewDecision.Pending, default, "author", DateTime.UtcNow, null));
+        using var server = Server(reviews, authorizer);
+        using var response = await server.GetTestClient().GetAsync("/api/v1/control-plane/reviews?PageSize=1");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var payload = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(1, payload.RootElement.GetProperty("total").GetInt32());
+        Assert.Equal(ownRoot, Assert.Single(payload.RootElement.GetProperty("items").EnumerateArray()).GetProperty("definitionId").GetGuid());
+        Assert.Empty(await audit.GetRecentAsync());
     }
 
     /// <summary>Missing authorizers do not silently allow a bare host to approve a contract.</summary>
@@ -93,7 +135,7 @@ public sealed class KnOwlReviewAuthorizationApiTests
     public async Task ExplicitHostPolicyIsPreserved(bool allowed)
     {
         var reviews = new Reviews();
-        using var server = Server(reviews, null, allowed);
+        using var server = Server(reviews, new KnOwlDevelopmentAuthorizer("Testing"), allowed);
         using var response = await server.GetTestClient().PostAsJsonAsync($"/api/v1/control-plane/reviews/{reviews.Item.Id}/actions",
             new ActOnContractReview(1, "approve"));
         Assert.Equal(allowed ? HttpStatusCode.OK : HttpStatusCode.Forbidden, response.StatusCode);
@@ -614,6 +656,10 @@ public sealed class KnOwlReviewAuthorizationApiTests
             services.AddAuthentication("test").AddScheme<AuthenticationSchemeOptions, Authentication>("test", _ => { });
             services.AddAuthorization(options => options.AddPolicy("legacy-review", policy => policy.RequireAssertion(_ => hostPolicy == true)));
             services.AddSingleton<IContractReviewService>(reviews);
+            var events = DispatchProxy.Create<IEventInteractionService, ApplicationProbe>();
+            ((ApplicationProbe)(object)events).EventVersion = new()
+            { Id = reviews.Item.VersionId, EventDefinitionId = reviews.Item.DefinitionId };
+            services.AddSingleton(events);
             if (authorizer is not null) services.AddSingleton(authorizer);
         })
         .Configure(app =>
@@ -639,7 +685,9 @@ public sealed class KnOwlReviewAuthorizationApiTests
     }
     private sealed class Reviews : IContractReviewService
     {
-        public ContractReview Item { get; } = new() { Decision = ContractReviewDecision.Pending, Revision = 1 };
+        public ContractReview Item { get; } = new() { Kind = ContractArtifactType.Event, DefinitionId = Guid.NewGuid(),
+            VersionId = Guid.NewGuid(), Decision = ContractReviewDecision.Pending, Revision = 1 };
+        public List<ContractReviewSummary> Summaries { get; } = [];
         public int Mutations { get; private set; }
         public int Submissions { get; private set; }
         public Task<ContractReview> Request(ContractArtifactType kind, Guid versionId, ContractReviewOperation operation,
@@ -648,6 +696,8 @@ public sealed class KnOwlReviewAuthorizationApiTests
             CancellationToken cancellationToken = default, string? deploymentVersion = null)
         { Mutations++; Item.Decision = ContractReviewDecision.Approved; return Task.FromResult(Item); }
         public Task<ContractReview?> Get(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<ContractReview?>(Item);
-        public Task<ContractReviewPage> Query(ContractReviewQuery query, CancellationToken cancellationToken = default) => Task.FromResult(new ContractReviewPage([], 0, 1, 20));
+        public Task<ContractReviewPage> Query(ContractReviewQuery query, CancellationToken cancellationToken = default)
+            => Task.FromResult(new ContractReviewPage(Summaries.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToArray(),
+                Summaries.Count, query.Page, query.PageSize));
     }
 }

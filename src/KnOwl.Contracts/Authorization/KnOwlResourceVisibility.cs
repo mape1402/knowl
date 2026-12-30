@@ -6,9 +6,13 @@ public sealed class KnOwlResourceVisibility(IKnOwlAuthorizer? authorizer = null)
     /// <summary>Returns only roots whose canonical read permission and ownership are allowed.</summary>
     public async ValueTask<IReadOnlyList<T>> FilterAsync<T>(IEnumerable<T> source, KnOwlResourceKind kind,
         string permissionKey, Func<T, Guid> rootId, CancellationToken cancellationToken = default)
+        => await FilterAsync(source, permissionKey, item => new KnOwlResourceKeyFactory().Create(kind, rootId(item)), cancellationToken);
+
+    /// <summary>Filters mixed event/command projections through their server-selected owning keys.</summary>
+    public async ValueTask<IReadOnlyList<T>> FilterAsync<T>(IEnumerable<T> source, string permissionKey,
+        Func<T, string> resourceKey, CancellationToken cancellationToken = default)
     {
         var visible = new List<T>();
-        var keys = new KnOwlResourceKeyFactory();
         foreach (var item in source)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -16,7 +20,7 @@ public sealed class KnOwlResourceVisibility(IKnOwlAuthorizer? authorizer = null)
             {
                 var decision = await (authorizer ?? new KnOwlDenyAuthorizer()).AuthorizeAsync(new()
                 {
-                    PermissionKey = permissionKey, ResourceKey = keys.Create(kind, rootId(item)), RecordAttempt = false
+                    PermissionKey = permissionKey, ResourceKey = resourceKey(item), RecordAttempt = false
                 }, cancellationToken);
                 if (decision is { IsAllowed: true } && !string.IsNullOrWhiteSpace(decision.Reason)) visible.Add(item);
             }

@@ -18,22 +18,27 @@ public static class ContractReviewEndpointExtensions
         var group = api.MapGroup("/reviews").WithTags("KnOwl Contract Reviews")
             .AddEndpointFilter<KnOwlControlPlaneAuthorizationFilter>();
         ReadPolicy(group.MapGet("/", async ([AsParameters] ContractReviewQuery query,
-            [FromServices] IContractReviewService service, CancellationToken cancellationToken) => Results.Ok(await service.Query(query, cancellationToken))), authorization);
+            [FromServices] IContractReviewService service, CancellationToken cancellationToken, [FromServices] IKnOwlAuthorizer? authorizer = null)
+            => Results.Ok(await new KnOwlOwnedReviewCatalog(service, authorizer).QueryAsync(query, cancellationToken))), authorization);
         ReadPolicy(group.MapGet("/{id:guid}", async (Guid id, [FromServices] IContractReviewService service, CancellationToken cancellationToken)
-            => await service.Get(id, cancellationToken) is { } review ? Results.Ok(review) : Results.NotFound()), authorization);
+            => await service.Get(id, cancellationToken) is { } review ? Results.Ok(review) : Results.NotFound())
+            .WithMetadata(new KnOwlOwnedReferenceRequirement(KnOwlOwnedReferenceKind.Review)), authorization);
         WritePolicy(group.MapPost("/{id:guid}/actions", async (Guid id, ActOnContractReview request,
             HttpContext context, [FromServices] IContractReviewService service, CancellationToken cancellationToken)
-            => await Execute(() => service.Act(id, request.Revision, request.Action, Actor(context), request.Reason, cancellationToken, request.DeploymentVersion))), authorization);
+            => await Execute(() => service.Act(id, request.Revision, request.Action, Actor(context), request.Reason, cancellationToken, request.DeploymentVersion)))
+            .WithMetadata(new KnOwlOwnedReferenceRequirement(KnOwlOwnedReferenceKind.Review)), authorization);
         var events = group.MapPost("/events/{versionId:guid}", async (Guid versionId, RequestContractReview request,
             HttpContext context, [FromServices] IContractReviewService service, CancellationToken cancellationToken)
             => await Execute(() => service.Request(ContractArtifactType.Event, versionId, request.Operation, Actor(context), cancellationToken)));
-        events.WithMetadata(new KnOwlOperationRequirement("knowl.contract-versions.submit"));
+        events.WithMetadata(new KnOwlOperationRequirement("knowl.contract-versions.submit"),
+            new KnOwlOwnedReferenceRequirement(KnOwlOwnedReferenceKind.EventVersion, "versionId"));
         Require(events, authorization.GetHostPolicy(authorization.ReviewsWritePolicy is not null
             ? nameof(authorization.ReviewsWritePolicy) : nameof(authorization.EventsWritePolicy)));
         var commands = group.MapPost("/commands/{versionId:guid}", async (Guid versionId, RequestContractReview request,
             HttpContext context, [FromServices] IContractReviewService service, CancellationToken cancellationToken)
             => await Execute(() => service.Request(ContractArtifactType.Command, versionId, request.Operation, Actor(context), cancellationToken)));
-        commands.WithMetadata(new KnOwlOperationRequirement("knowl.contract-versions.submit"));
+        commands.WithMetadata(new KnOwlOperationRequirement("knowl.contract-versions.submit"),
+            new KnOwlOwnedReferenceRequirement(KnOwlOwnedReferenceKind.CommandVersion, "versionId"));
         Require(commands, authorization.GetHostPolicy(authorization.ReviewsWritePolicy is not null
             ? nameof(authorization.ReviewsWritePolicy) : nameof(authorization.CommandsWritePolicy)));
     }
