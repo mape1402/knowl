@@ -21,6 +21,7 @@ public sealed class BackendMapDocumentationApiTests
     public async Task ExplicitExistingDocumentationVersionIsLinkedWithoutGuessing()
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddKnOwlFixtureAuthorization();
         builder.WebHost.UseTestServer();
         var mapDbName = Guid.NewGuid().ToString();
         builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseInMemoryDatabase(mapDbName));
@@ -77,7 +78,8 @@ public sealed class BackendMapDocumentationApiTests
     [Fact]
     public async Task MissingDocumentationProviderDoesNotCreateAnUnverifiedAssociation()
     {
-        var builder = WebApplication.CreateBuilder(); builder.WebHost.UseTestServer();
+        var builder = WebApplication.CreateBuilder();         builder.Services.AddKnOwlFixtureAuthorization();
+builder.WebHost.UseTestServer();
         builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseInMemoryDatabase(Guid.NewGuid().ToString()));
         await using var app = builder.Build(); app.MapKnOwlControlPlaneApi(); await app.StartAsync();
         var request = new LinkBackendMapDocumentationRequest(new(BackendMapNodeKind.Orchestration, "orders", "1", "team"), Guid.NewGuid());

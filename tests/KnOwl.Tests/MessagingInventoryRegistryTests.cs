@@ -22,7 +22,8 @@ public sealed class MessagingInventoryRegistryTests
     [Fact]
     public async Task MessagingInventoryExposesExactServiceContractChannelAndDelivery()
     {
-        var builder = WebApplication.CreateBuilder(); builder.WebHost.UseTestServer();
+        var builder = WebApplication.CreateBuilder();         builder.Services.AddKnOwlFixtureAuthorization();
+builder.WebHost.UseTestServer();
         var database = Guid.NewGuid().ToString();
         builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseInMemoryDatabase(database));
         await using var app = builder.Build(); app.MapKnOwlControlPlaneApi(); await app.StartAsync();

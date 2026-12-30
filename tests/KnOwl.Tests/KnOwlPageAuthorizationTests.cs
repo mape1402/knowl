@@ -14,12 +14,36 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using KnOwl.WolfAuth;
 
 namespace KnOwl.Tests;
 
 /// <summary>Checks page-handler authorization and rendering-only action visibility independently of business behavior.</summary>
 public sealed class KnOwlPageAuthorizationTests
 {
+    /// <summary>Every module page and mutating handler uses a registered canonical permission.</summary>
+    [Fact]
+    public void PageAndHandlerPermissionsBelongToCatalog()
+    {
+        var catalog = new KnOwlPermissionCatalog().Permissions.Select(permission => permission.Key.Value).ToHashSet(StringComparer.Ordinal);
+        Assembly[] modules = [typeof(KnOwl.ControlPlane.WebUI.Pages.Contracts.Reviews.DetailsModel).Assembly,
+            typeof(KnOwl.Runtime.WebUI.Pages.ControlPlanes.IndexModel).Assembly,
+            typeof(KnOwl.Documentation.WebUI.Pages.Documentation.IndexModel).Assembly];
+        foreach (var type in modules.SelectMany(module => module.GetExportedTypes()).Where(type => typeof(PageModel).IsAssignableFrom(type)))
+        {
+            var declared = type.GetCustomAttributes<KnOwlPagePermissionAttribute>().ToArray();
+            if (type.IsDefined(typeof(Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute), true)) continue;
+            Assert.NotEmpty(declared);
+            foreach (var permission in declared) Assert.Contains(permission.PermissionKey, catalog);
+            foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            {
+                var actions = method.GetCustomAttributes<KnOwlPagePermissionAttribute>().ToArray();
+                if (method.Name.StartsWith("OnPost", StringComparison.Ordinal)) Assert.NotEmpty(actions);
+                foreach (var permission in actions) Assert.Contains(permission.PermissionKey, catalog);
+            }
+        }
+    }
+
     /// <summary>A readable page does not grant approval, apply, rejection or submission through a direct POST.</summary>
     [Theory]
     [InlineData("approve", "knowl.contract-versions.approve")]

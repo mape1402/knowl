@@ -321,7 +321,7 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
             };
             await service.AddVersion(id, version, cancellationToken);
             return Results.Created($"/api/v1/control-plane/events/{id}/versions/{version.Id}", version.ToResponse());
-        }).RequireKnOwlOperation(authorization, nameof(authorization.EventsWritePolicy), "knowl.events.write");
+        }).RequireKnOwlOperation(authorization, nameof(authorization.EventsWritePolicy), "knowl.contract-versions.create");
 
         group.MapPost("/{id:guid}/versions/{versionId:guid}/transition", async (Guid id, Guid versionId, [FromBody] TransitionVersionRequest request, [FromServices] IEventInteractionService events, [FromServices] IContractVersionPromotionService promotion, CancellationToken cancellationToken) =>
         {
@@ -412,7 +412,7 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
             };
             await service.AddVersion(id, version, cancellationToken);
             return Results.Created($"/api/v1/control-plane/commands/{id}/versions/{version.Id}", version.ToResponse());
-        }).RequireKnOwlOperation(authorization, nameof(authorization.CommandsWritePolicy), "knowl.commands.write");
+        }).RequireKnOwlOperation(authorization, nameof(authorization.CommandsWritePolicy), "knowl.contract-versions.create");
 
         group.MapPost("/{id:guid}/versions/{versionId:guid}/transition", async (Guid id, Guid versionId, [FromBody] TransitionVersionRequest request, [FromServices] ICommandInteractionService commands, [FromServices] IContractVersionPromotionService promotion, CancellationToken cancellationToken) =>
         {

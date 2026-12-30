@@ -144,6 +144,33 @@ public sealed class KnOwlReviewAuthorizationApiTests
         Assert.False(Assert.Single(await audit.GetRecentAsync()).Succeeded);
     }
 
+    /// <summary>Editing event or command metadata does not grant the separate contract-version creation action.</summary>
+    [Theory]
+    [InlineData("events", "knowl.events.write")]
+    [InlineData("commands", "knowl.commands.write")]
+    public async Task DomainWriteDoesNotCreateContractVersions(string kind, string domainPermission)
+    {
+        var (authorizer, audit) = Authorizer("unused", domainPermission);
+        Assert.True((await authorizer.AuthorizeAsync(new() { PermissionKey = domainPermission, RecordAttempt = false })).IsAllowed);
+        var events = DispatchProxy.Create<IEventInteractionService, ApplicationProbe>();
+        var commands = DispatchProxy.Create<ICommandInteractionService, ApplicationProbe>();
+        using var server = new HostBuilder().ConfigureWebHost(builder => builder.UseTestServer()
+            .ConfigureServices(services =>
+            {
+                services.AddRouting(); services.AddLogging(); services.AddSingleton(authorizer);
+                services.AddSingleton(events); services.AddSingleton(commands);
+            }).Configure(app =>
+            {
+                app.UseRouting();
+                app.UseEndpoints(endpoints => endpoints.MapKnOwlControlPlaneApi(new KnOwlApiAuthorizationOptions()));
+            })).Start();
+        using var response = await server.GetTestClient().PostAsJsonAsync($"/api/v1/control-plane/{kind}/{Guid.NewGuid()}/versions",
+            new { payloadSchemaJson = "{}", requestDefinitionJson = "{}", comment = "draft" });
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(0, ((ApplicationProbe)(object)events).Calls + ((ApplicationProbe)(object)commands).Calls);
+        Assert.False(Assert.Single(await audit.GetRecentAsync()).Succeeded);
+    }
+
     /// <summary>Documentation import publishes immediately and therefore requires publication, rather than edit, permission.</summary>
     [Theory]
     [InlineData("viewer", false)]
@@ -237,13 +264,15 @@ public sealed class KnOwlReviewAuthorizationApiTests
         }
     }
 
-    private (IKnOwlAuthorizer Authorizer, WolfAuthInMemoryPersistenceStore Store) Authorizer(string role)
+    private (IKnOwlAuthorizer Authorizer, WolfAuthInMemoryPersistenceStore Store) Authorizer(string role, string? onlyPermission = null)
     {
         var actor = new WolfAuthSubject { SubjectId = "actual-actor", Provider = "test", ExternalUserId = "actual-actor" };
         var registry = new WolfAuthPermissionRegistryBuilder().AddKnOwlPermissions().Build();
         var store = new WolfAuthInMemoryPersistenceStore([new() { Subject = actor }], [new()
         { AssignmentId = "role", TargetKind = WolfAuthAssignmentTargetKind.Subject, SubjectId = actor.SubjectId,
-            GrantKind = WolfAuthAssignmentGrantKind.Role, RoleKey = new("knowl." + role) }]);
+            GrantKind = onlyPermission is null ? WolfAuthAssignmentGrantKind.Role : WolfAuthAssignmentGrantKind.Permission,
+            RoleKey = onlyPermission is null ? new("knowl." + role) : null,
+            PermissionKey = onlyPermission is null ? null : new(onlyPermission) }]);
         var evaluator = new WolfAuthEvaluator(registry, new WolfAuthEffectiveAccessResolver(store, registry));
         return (new KnOwlWolfAuthAuthorizer(evaluator, new Actors(actor), registry, new() { PolicyVersion = "v1" },
             store, store, NullLogger<KnOwlWolfAuthAuthorizer>.Instance), store);

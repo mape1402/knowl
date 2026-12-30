@@ -22,7 +22,8 @@ public sealed class BackendMapGraphApiTests
     [Fact]
     public async Task RegisteredChildCallsReconcileWithoutChangingTheDesign()
     {
-        var builder = WebApplication.CreateBuilder(); builder.WebHost.UseTestServer();
+        var builder = WebApplication.CreateBuilder();         builder.Services.AddKnOwlFixtureAuthorization();
+builder.WebHost.UseTestServer();
         var database = Guid.NewGuid().ToString();
         builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseInMemoryDatabase(database));
         await using var app = builder.Build(); app.MapKnOwlControlPlaneApi(); await app.StartAsync();
@@ -57,6 +58,7 @@ public sealed class BackendMapGraphApiTests
     public async Task PersistedInventoryIsAvailableThroughTheApiAndUnownedReferencesFailExplicitly()
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddKnOwlFixtureAuthorization();
         builder.WebHost.UseTestServer();
         var database = Guid.NewGuid().ToString();
         builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseInMemoryDatabase(database));
@@ -151,6 +153,7 @@ public sealed class BackendMapGraphApiTests
     public async Task GraphApiRequiresExplicitOwnershipAndPreservesErrorSemantics()
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddKnOwlFixtureAuthorization();
         builder.WebHost.UseTestServer();
         builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseInMemoryDatabase(Guid.NewGuid().ToString()));
         var graph = new TestGraph();

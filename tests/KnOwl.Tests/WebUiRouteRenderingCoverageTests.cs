@@ -723,6 +723,7 @@ public sealed class WebUiRouteRenderingCoverageTests
             Action<KnOwlControlPlaneHomeOptions>? configureHome = null)
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+        builder.Services.AddKnOwlFixtureAuthorization();
             builder.WebHost.UseTestServer();
             builder.Services.AddRazorPages().AddApplicationPart(typeof(ControlPlaneHomeModel).Assembly);
             builder.Services.AddKnOwlControlPlaneWebUI(configureHome: configureHome);
@@ -787,6 +788,7 @@ public sealed class WebUiRouteRenderingCoverageTests
             Action<KnOwlRuntimeHomeOptions>? configureHome = null)
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+        builder.Services.AddKnOwlFixtureAuthorization();
             builder.WebHost.UseTestServer();
             builder.Services.AddRazorPages().AddApplicationPart(typeof(RuntimeHomeModel).Assembly);
             builder.Services.AddKnOwlRuntimeWebUI(configureHome: configureHome);
@@ -849,6 +851,7 @@ public sealed class WebUiRouteRenderingCoverageTests
         public static async Task<DocumentationWebUiFixture> Start()
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+        builder.Services.AddKnOwlFixtureAuthorization();
             builder.WebHost.UseTestServer();
             builder.Services.AddRazorPages().AddApplicationPart(typeof(DocumentationIndexModel).Assembly);
             builder.Services.AddKnOwlDocumentationWebUI();

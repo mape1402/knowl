@@ -54,6 +54,7 @@ public sealed class ControlPlaneApiEndpointTests
     private static async Task<WebApplication> CreateApp(ICommandInteractionService commands)
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddKnOwlFixtureAuthorization();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddSingleton(commands);
 

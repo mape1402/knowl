@@ -60,6 +60,7 @@ public sealed class DocumentationApiEndpointTests
     private static async Task<WebApplication> CreateApp(IDocumentationInteractionService documentation)
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddKnOwlFixtureAuthorization();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddSingleton(documentation);
 

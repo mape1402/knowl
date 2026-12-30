@@ -205,6 +205,7 @@ public sealed class ControlPlaneApiEndpointCoverageTests
             bool contractCatalogEnabled = true)
         {
             var builder = WebApplication.CreateBuilder();
+        builder.Services.AddKnOwlFixtureAuthorization();
             builder.WebHost.UseTestServer();
             if (!string.IsNullOrWhiteSpace(fallbackPolicy))
             {
