@@ -24,23 +24,22 @@
     <script src="/knowl-catalog.js" defer></script>
     <script>
         window.measureGeometry = () => {
-            const workspace = document.querySelector('.knowl-workspace');
+            const grid = document.querySelector('.knowl-catalog-grid').getBoundingClientRect();
             const action = document.querySelector('.fixture-row-action').getBoundingClientRect();
             const floating = document.querySelector('.knowl-create-floating');
             const fab = floating.getBoundingClientRect();
-            const overlap = action.left < fab.right && action.right > fab.left &&
-                action.top < fab.bottom && action.bottom > fab.top;
-            const shortViewport = innerHeight <= 450;
-            const constrained = workspace.classList.contains('knowl-catalog-constrained');
             const position = getComputedStyle(floating).position;
             return {
                 viewport: `${innerWidth}x${innerHeight}`,
+                firstPaint: window.initialCatalogVisibility,
+                grid: { top: grid.top, bottom: grid.bottom, right: grid.right },
                 action: { top: action.top, bottom: action.bottom },
                 fab: { top: fab.top, bottom: fab.bottom },
-                constrained,
                 position,
-                pass: !overlap && action.bottom <= innerHeight &&
-                    (shortViewport ? constrained && position === 'static' : !constrained && position === 'fixed')
+                pass: window.initialCatalogVisibility.grid && !window.initialCatalogVisibility.cards &&
+                    position === 'fixed' && grid.bottom >= innerHeight - 2 &&
+                    grid.right <= innerWidth && action.right <= grid.right &&
+                    fab.top < grid.bottom && fab.right <= innerWidth
             };
         };
         window.measureCardGeometry = () => {
@@ -53,7 +52,7 @@
             return { viewport: `${innerWidth}x${innerHeight}`, scrollY, action: { top: action.top, bottom: action.bottom },
                 fab: { top: fab.top, bottom: fab.bottom }, position, overlap,
                 pass: document.querySelector('[data-knowl-catalog]').dataset.catalogViewMode === 'cards' &&
-                    position === 'static' && !overlap };
+                    position === 'fixed' && fab.bottom <= innerHeight && fab.right <= innerWidth };
         };
         window.addEventListener('load', () => {
             requestAnimationFrame(() => { document.getElementById('geometry-result').textContent = JSON.stringify(window.measureGeometry()); });
@@ -86,5 +85,11 @@
         </section>
         <output id="geometry-result" style="position:fixed;left:0;top:0;z-index:100"></output>
     </main>
+    <script>
+        window.initialCatalogVisibility = {
+            grid: getComputedStyle(document.querySelector('[data-catalog-grid]')).display !== 'none',
+            cards: getComputedStyle(document.querySelector('[data-catalog-cards]')).display !== 'none'
+        };
+    </script>
 </body>
 </html>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>EC-335 actual grid fixture</title>
+    <link rel="stylesheet" href="/knowl-catalog.css" />
+    <style>
+        html, body { margin: 0; }
+        .knowl-workspace { box-sizing: border-box; height: 100vh; padding: 0 15px; overflow: auto; }
+        .fixture-header { height: 70px; }
+        .knowl-create-floating .z-fab { height: 40px; width: 40px; }
+    </style>
+    <script src="/ag-grid.js"></script>
+    <script src="/knowl-catalog-order.js"></script>
+    <script src="/knowl-catalog.js" defer></script>
+</head>
+<body>
+    <main class="knowl-workspace">
+        <header class="fixture-header"><div class="knowl-create-floating"><button class="z-fab" type="button">+</button></div></header>
+        <section id="fixture-actual" class="knowl-catalog" data-knowl-catalog data-catalog-view-mode="grid" data-catalog-icon="list" data-catalog-label="records">
+            <div data-catalog-toolbar><input data-catalog-search type="search" /><span data-catalog-summary></span><button data-catalog-view="grid" type="button">Grid</button><button data-catalog-view="cards" type="button">Cards</button></div>
+            <p data-catalog-loading>Loading.</p>
+            <div class="knowl-catalog-grid" data-catalog-grid></div>
+            <div data-catalog-cards><article class="knowl-catalog-item" data-catalog-name="Fixture record" data-catalog-key="fixture" data-catalog-status="Active" data-catalog-created="2026-12-29" data-open-url="#fixture"><h2>Fixture record</h2></article></div>
+            <p data-catalog-empty hidden>No matching records.</p>
+            <div data-catalog-sentinel></div><button data-catalog-more hidden type="button">More</button>
+            <script type="application/json" data-knowl-catalog-columns>["Name","Key","Status","Created"]</script>
+        </section>
+    </main>
+    <script>
+        document.documentElement.dataset.firstPaintGrid = String(getComputedStyle(document.querySelector('[data-catalog-grid]')).display !== 'none');
+        document.documentElement.dataset.firstPaintCards = String(getComputedStyle(document.querySelector('[data-catalog-cards]')).display !== 'none');
+    </script>
+</body>
+</html>

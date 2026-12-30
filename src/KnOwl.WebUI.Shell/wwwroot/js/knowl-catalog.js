@@ -117,21 +117,12 @@
         };
         const fitGrid = () => {
             const workspace = root.closest('.knowl-workspace');
-            if (!workspace) return;
-            if (mode !== 'grid') { workspace.classList.remove('knowl-catalog-constrained'); return; }
-            const floating = workspace.querySelector('.knowl-create-floating');
-            const gridTop = gridHost.getBoundingClientRect().top;
-            if (floating && !workspace.classList.contains('knowl-catalog-constrained') &&
-                floating.getBoundingClientRect().top - gridTop - 12 < 80)
-                workspace.classList.add('knowl-catalog-constrained');
-            const constrained = workspace.classList.contains('knowl-catalog-constrained');
-            const bottom = constrained
-                ? Math.min(workspace.getBoundingClientRect().bottom, window.innerHeight)
-                : floating?.getBoundingClientRect().top || workspace.getBoundingClientRect().bottom;
-            const available = bottom - gridHost.getBoundingClientRect().top - (floating && !constrained ? 12 : 1);
-            gridHost.style.setProperty('--knowl-grid-height', `${Math.max(80, Math.floor(available - 1))}px`);
+            if (!workspace || mode !== 'grid') return;
+            const bottom = Math.min(workspace.getBoundingClientRect().bottom, window.innerHeight);
+            const available = bottom - gridHost.getBoundingClientRect().top;
+            gridHost.style.setProperty('--knowl-grid-height', `${Math.max(80, Math.floor(available))}px`);
         };
-        const refitGrid = () => { root.closest('.knowl-workspace')?.classList.remove('knowl-catalog-constrained'); fitGrid(); };
+        const refitGrid = () => fitGrid();
         window.addEventListener('resize', refitGrid);
         root.closest('.knowl-workspace')?.addEventListener('toggle', refitGrid, true);
         if (window.ResizeObserver) {
@@ -235,7 +226,7 @@
                         span.textContent = params.value || '—'; span.title = params.value || '';
                         if (['Status','Decision','Application','Type','Contract'].includes(field)) { const native = [...params.data.card.querySelectorAll('.z-badge')].find(badge => badge.textContent.trim() === params.value); span.className = 'knowl-grid-status ' + (native?.className || 'z-badge'); }
                         return span;
-                    } })), { colId:'actions', headerName:'Actions', width:88, minWidth:88, maxWidth:88, sortable:false, cellRenderer:CatalogActionsRenderer }],
+                    } })), { colId:'actions', headerName:'Actions', width:88, minWidth:88, maxWidth:88, pinned:'right', sortable:false, cellRenderer:CatalogActionsRenderer }],
                 onSortChanged: event => {
                     const selected = event.api.getColumnState().find(column => column.sort);
                     sortField = versionOrder ? 'Version' : selected?.colId || defaultSortField;
