@@ -69,14 +69,23 @@ def test(version):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('stage', choices=['restore', 'build', 'test', 'analyzers'])
+    parser.add_argument('stage', choices=['provider-input', 'restore', 'build', 'test', 'analyzers'])
     stage = parser.parse_args().stage
     selected, config, private = dependency_settings(os.environ)
     version = [*version_arguments(), '-p:ZoorceWebUiVersion=' + selected]
-    if stage == 'restore':
+    qualification_audit = ['-p:NuGetAudit=true', '-p:NuGetAuditMode=all',
+                           '-p:NuGetAuditLevel=low', '-warnaserror:NU1900;NU1901;NU1902;NU1903;NU1904;NU1905']
+    if stage == 'provider-input':
+        # This existing console/provider project has no Zoorce/UI dependency.
+        # Its focused build never substitutes for complete solution verification.
+        project = 'tests/KnOwl.ReviewProviderChecks/KnOwl.ReviewProviderChecks.csproj'
+        command = ['dotnet', 'restore', project, '--configfile', str(ROOT / 'NuGet.Stable.Config'),
+                   '-p:RestorePackagesWithLockFile=true', *qualification_audit, *version]
+        run(command)
+        run([*command, '--locked-mode'])
+        run(['dotnet', 'build', project, '--no-restore', '-c', 'Release', *version])
+    elif stage == 'restore':
         (ROOT / 'artifacts/security/zoorce-dependencies.json').unlink(missing_ok=True)
-        qualification_audit = ['-p:NuGetAudit=true', '-p:NuGetAuditMode=all',
-                               '-p:NuGetAuditLevel=low', '-warnaserror:NU1900;NU1901;NU1902;NU1903;NU1904;NU1905']
         command = ['dotnet', 'restore', SOLUTION, '--configfile', str(config),
                    '-p:RestorePackagesWithLockFile=true', *qualification_audit, *version]
         run(command)

@@ -64,6 +64,9 @@ jobs:
         run: dotnet --info
       - name: Verify read-only release guard
         run: python -B -m unittest discover -s eng/tests -v
+      - name: Build the existing provider verification input with strict audit
+        if: ${{ !inputs.verify-release }}
+        run: python eng/verify.py provider-input
       - name: Restore
         if: ${{ !inputs.verify-release }}
         run: python eng/verify.py restore
