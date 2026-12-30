@@ -8,21 +8,23 @@ const source = fs.readFileSync(path.join(__dirname, '../../src/KnOwl.ControlPlan
 
 function node(tag) {
   return { tag, textContent: '', children: [], events: {}, append(...children) { this.children.push(...children); },
-    replaceChildren(...children) { this.children = children; }, addEventListener(name, cb) { this.events[name] = cb; } };
+    replaceChildren(...children) { this.children = children; this.textContent = ""; }, addEventListener(name, cb) { this.events[name] = cb; } };
 }
 function setup(fetch) {
   const form = node('form');
   form.elements = Object.fromEntries(Object.entries({ kind: 'service', key: 'a & b', version: '1', owner: 'team' }).map(([k, value]) => [k, { value }]));
   const status = node('p'), results = node('div'), detail = node('div'), button = node('button');
+  const comparison = node('form'), compareButton = node('button'), report = node('div');
+  comparison.elements = { observations: { value: '[]' } };
   const filters = node('form');
   filters.elements = { context: { value: '' }, service: { value: '' }, version: { value: '' } };
-  const elements = { '[data-map-query]': form, '[data-map-filter]': filters, '[data-map-status]': status, '[data-map-results]': results, '[data-map-detail]': detail, '[data-map-export]': button };
+  const elements = { '[data-map-reconcile]': comparison, '[data-map-compare]': compareButton, '[data-map-reconciliation]': report, '[data-map-query]': form, '[data-map-filter]': filters, '[data-map-status]': status, '[data-map-results]': results, '[data-map-detail]': detail, '[data-map-export]': button };
   const root = { dataset: { registryBase: '/prefix/api/v1/control-plane/registry', documentationTemplate: '/prefix/documentation/spaces/11111111-1111-1111-1111-111111111111/topics/22222222-2222-2222-2222-222222222222/pages/33333333-3333-3333-3333-333333333333/versions/44444444-4444-4444-4444-444444444444/view', eventTemplate: '/prefix/Contracts/Events/Version/11111111-1111-1111-1111-111111111111/versions/22222222-2222-2222-2222-222222222222' }, querySelector: selector => elements[selector] };
   let exported;
   const document = { querySelector: () => root, createElement: tag => ({ ...node(tag), click() {} }) };
   const URL = { createObjectURL(blob) { exported = blob; return 'blob:test'; }, revokeObjectURL() {} };
   vm.runInNewContext(source, { document, fetch, encodeURIComponent, Blob, URL });
-  return { exported: () => exported, form, filters, status, results, detail, button, submit: () => form.events.submit({ preventDefault() {} }), filter: () => filters.events.submit({ preventDefault() {} }) };
+  return { comparison, compareButton, report, compare: () => comparison.events.submit({ preventDefault() {} }), exported: () => exported, form, filters, status, results, detail, button, submit: () => form.events.submit({ preventDefault() {} }), filter: () => filters.events.submit({ preventDefault() {} }) };
 }
 const item = { id: { kind: 1, id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1' }, key: '<script>', versionNumber: '1', ownerTeam: 'team' };
 
@@ -169,4 +171,78 @@ test('a version filter disambiguates a service without choosing a default versio
   assert.equal(page.button.disabled, false);
   page.button.events.click();
   assert.deepEqual(JSON.parse(await page.exported().text()).nodes, [second]);
+});
+
+const observedChild = {
+  from: { kind: 7, id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1' }, relation: 6,
+  to: { kind: 7, id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb2' }
+};
+
+test('comparison surfaces unknown children and preserves the designed map', async () => {
+  let posted;
+  const original = { nodes: [item], edges: [] };
+  const page = setup(async (url, request) => {
+    if (!request.method) return { ok: true, json: async () => original };
+    assert.equal(url, '/prefix/api/v1/control-plane/registry/map/reconcile');
+    posted = JSON.parse(request.body);
+    return { ok: true, json: async () => ({ matched: [], drift: [{ observation: observedChild, reasons: [1, 3] }] }) };
+  });
+  await page.submit();
+  page.comparison.elements.observations.value = JSON.stringify([observedChild]);
+  await page.compare();
+  assert.deepEqual(posted.query, { kind: 1, key: 'a & b', versionNumber: '1', ownerTeam: 'team' });
+  assert.match(page.report.children[0].textContent, /1 observed relationships need attention/);
+  assert.match(page.report.children[1].children[0].textContent, /Unknown target version, Unlinked child/);
+  page.button.events.click();
+  assert.deepEqual(JSON.parse(await page.exported().text()), original);
+});
+
+test('comparison does not treat missing observations as proof of no drift', async () => {
+  const page = setup(async (_, request) => ({ ok: true, json: async () => request.method ? { matched: [], drift: [] } : { nodes: [item], edges: [] } }));
+  await page.submit();
+  await page.compare();
+  assert.equal(page.report.children[0].textContent, 'No runtime observations supplied.');
+});
+
+test('comparison rejects missing or invented observations in a response', async () => {
+  for (const report of [{ matched: [], drift: [] }, { matched: [observedChild, observedChild], drift: [] },
+    { matched: [], drift: [{ observation: observedChild, reasons: [] }] }]) {
+    const page = setup(async (_, request) => ({ ok: true, json: async () => request.method ? report : { nodes: [item], edges: [] } }));
+    await page.submit();
+    page.comparison.elements.observations.value = JSON.stringify([observedChild]);
+    await page.compare();
+    assert.match(page.report.textContent, /Provide valid observations/);
+  }
+});
+
+test('editing the loaded identity invalidates an in-flight comparison', async () => {
+  let release;
+  const page = setup(async (_, request) => {
+    if (!request.method) return { ok: true, json: async () => ({ nodes: [item], edges: [] }) };
+    return new Promise(resolve => { release = resolve; });
+  });
+  await page.submit();
+  const pending = page.compare();
+  page.form.events.input();
+  release({ ok: true, json: async () => ({ matched: [], drift: [] }) });
+  await pending;
+  assert.equal(page.report.children.length, 0);
+  assert.equal(page.report.textContent, '');
+  assert.equal(page.compareButton.disabled, true);
+});
+
+test('comparison denies invalid identities before sending and reports denied access', async () => {
+  let posts = 0;
+  const page = setup(async (_, request) => {
+    if (!request.method) return { ok: true, json: async () => ({ nodes: [item], edges: [] }) };
+    posts++;
+    return { ok: false, status: 403 };
+  });
+  await page.submit();
+  page.comparison.elements.observations.value = JSON.stringify([{ ...observedChild, from: { kind: 7, id: '' } }]);
+  await page.compare();
+  assert.equal(posts, 0);
+  page.comparison.elements.observations.value = JSON.stringify([observedChild]);
+  await page.compare();
+  assert.match(page.report.textContent, /do not have access/);
 });

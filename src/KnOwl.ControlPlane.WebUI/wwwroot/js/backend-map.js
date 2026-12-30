@@ -7,11 +7,28 @@
     const results = root.querySelector('[data-map-results]');
     const detail = root.querySelector('[data-map-detail]');
     const exportButton = root.querySelector('[data-map-export]');
+    const reconciliationForm = root.querySelector('[data-map-reconcile]');
+    const compareButton = root.querySelector('[data-map-compare]');
+    const reconciliation = root.querySelector('[data-map-reconciliation]');
     const base = root.dataset.registryBase.replace(/\/$/, '');
     const segment = value => encodeURIComponent(value);
     let graph = null;
     let displayed = null;
     let requestNumber = 0;
+    let comparisonNumber = 0;
+    let loadedQuery = null;
+
+    function clearComparison() {
+        comparisonNumber++;
+        reconciliation?.replaceChildren();
+    }
+
+    form.addEventListener('input', () => {
+        requestNumber++;
+        loadedQuery = null;
+        clearComparison();
+        if (compareButton) compareButton.disabled = true;
+    });
 
     function textElement(tag, text) {
         const node = document.createElement(tag);
@@ -159,6 +176,9 @@
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const serial = ++requestNumber;
+        loadedQuery = null;
+        clearComparison();
+        if (compareButton) compareButton.disabled = true;
         graph = null;
         displayed = null;
         exportButton.disabled = true;
@@ -185,12 +205,71 @@
             if (serial !== requestNumber) return;
             if (!validGraph(data)) throw new Error('Invalid graph');
             graph = data;
+            loadedQuery = { kind: { service: 1, capability: 2, api: 3, event: 5, command: 6, orchestration: 7 }[values[0]],
+                key: values[1], versionNumber: values[2], ownerTeam: values[3] };
+            if (compareButton) compareButton.disabled = false;
             displayed = data;
             render(data);
             status.textContent = data.nodes.length === 1 && data.edges.length === 0 ? 'No relationships recorded for this version.' : 'Showing recorded relationships.';
             exportButton.disabled = false;
         } catch {
             if (serial === requestNumber) status.textContent = 'The map could not be loaded.';
+        }
+    });
+
+    const knownIdentity = id => id && Number.isInteger(id.kind) && id.kind >= 0 && id.kind <= 7 && validId(id.id);
+    const validObservation = edge => edge && knownIdentity(edge.from) && knownIdentity(edge.to) &&
+        Number.isInteger(edge.relation) && edge.relation >= 0 && edge.relation <= 6 &&
+        (edge.relation !== 6 || (edge.from.kind === 7 && edge.to.kind === 7));
+    const edgeKey = edge => JSON.stringify([edge.from.kind, edge.from.id.toLowerCase(), edge.relation,
+        edge.to.kind, edge.to.id.toLowerCase()]);
+    reconciliationForm?.addEventListener('input', clearComparison);
+    reconciliationForm?.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!loadedQuery || !graph) return;
+        const query = loadedQuery;
+        const serial = ++comparisonNumber;
+        reconciliation.replaceChildren();
+        try {
+            const observations = JSON.parse(reconciliationForm.elements.observations.value);
+            if (!Array.isArray(observations) || !observations.every(validObservation)) throw new Error('Invalid observations');
+            const expected = new Set(observations.map(edgeKey));
+            reconciliation.textContent = 'Comparing runtime observations…';
+            const response = await fetch(`${base}/map/reconcile`, {
+                method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+                body: JSON.stringify({ query, observations })
+            });
+            if (serial !== comparisonNumber || query !== loadedQuery) return;
+            if (!response.ok) {
+                reconciliation.textContent = response.status === 401 || response.status === 403 ? 'You do not have access to compare observations.' :
+                    response.status === 404 ? 'The loaded inventory version is no longer available.' :
+                    response.status === 409 ? 'The inventory version is ambiguous or incomplete.' : 'The observations could not be compared.';
+                return;
+            }
+            const report = await response.json();
+            if (serial !== comparisonNumber || query !== loadedQuery) return;
+            if (!Array.isArray(report?.matched) || !Array.isArray(report.drift) ||
+                !report.matched.every(validObservation) || report.drift.some(item => !validObservation(item?.observation) ||
+                    !Array.isArray(item.reasons) || !item.reasons.length || item.reasons.some(r => !Number.isInteger(r) || r < 0 || r > 3)))
+                throw new Error('Incomplete comparison');
+            const returned = [...report.matched, ...report.drift.map(item => item.observation)].map(edgeKey);
+            if (returned.length !== expected.size || new Set(returned).size !== returned.length || returned.some(key => !expected.has(key)))
+                throw new Error('Inconsistent observations');
+            const reasons = ['Unknown source version', 'Unknown target version', 'Undeclared relationship', 'Unlinked child'];
+            const identity = id => {
+                const node = graph.nodes.find(node => sameId(node.id, id));
+                return node ? describe(node) : `Unknown version ${id.id}`;
+            };
+            const rows = report.drift.map(item => textElement('li',
+                `${identity(item.observation.from)} → ${identity(item.observation.to)} · ${item.reasons.map(r => reasons[r]).join(', ')}`));
+            const list = document.createElement('ul');
+            list.append(...rows);
+            reconciliation.replaceChildren(textElement('p', observations.length ?
+                `${report.matched.length} matched observations. ${report.drift.length} observed relationships need attention.` :
+                'No runtime observations supplied.'), list);
+        } catch {
+            if (serial === comparisonNumber && query === loadedQuery)
+                reconciliation.textContent = 'Provide valid observations with explicit version identities, or retry the comparison.';
         }
     });
 

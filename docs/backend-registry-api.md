@@ -34,3 +34,11 @@ For an existing contract version, `POST .../producer` accepts a registered `serv
 `POST /services/{serviceId}/messaging` registers `key`, `versionNumber`, `role` (`producer` or `consumer`), `channelKind` (`topic` or `queue`), `channelName`, `contractType` (`event` or `command`), `contractKey`, `contractVersion` and `deliverySemantics`. The service and exact contract version must exist; ambiguous, missing or duplicate identities return 409. Invalid input returns 400. No contract or delivery guarantee is inferred.
 
 `POST /lineage/{kind}/{versionId}/deprecate` records an optional `replacement` identity of the same kind. `GET /lineage/{kind}/{versionId}` reads the explicit replacement chain. `POST /dependencies` registers explicit `dependent` and `target` identities, and `GET /impact/{kind}/{versionId}` traverses registered relationships as well as known service/API, service/consumer, and contract consumer links already in the inventory. Identity objects contain `kind` (`service`, `api`, `consumer`, `event`, or `command`) and `id`. Referenced versions and their owners must exist. Missing, ambiguous, duplicate or cyclic relationships return 409; malformed identity or mismatched replacement kind returns 400. Orchestrations without local inventory identities are returned separately by key and version. `knownRelationshipsOnly` is always true: the result is not a claim that all real-world users have been discovered.
+
+## Compare observed runtime relationships
+
+Load an exact version in `/registry/map`, then open the runtime comparison panel. Supply an exported JSON array of observations. The panel shows matching observations and the reasons for each reported drift, including unlinked children. Empty input data supplies no evidence of a relationship or its absence.
+
+The comparison is tied to the loaded query. Editing that query invalidates a pending comparison. Malformed or incomplete responses are rejected. Exporting the graph continues to export the recorded design.
+
+Krackend hosts can obtain verified child-call observations through the optional `Krackend.Sagas.Orchestrations.Runtime.KnOwl` integration. Its report uses durable parent references and pinned runtime artifacts with explicitly supplied owner teams.
