@@ -7,6 +7,7 @@ using KnOwl.Runtime.Application.ArtifactDelivery;
 using KnOwl.Runtime.Application.Catalog;
 using KnOwl.Runtime.Application.Security;
 using KnOwl.Runtime.Storage;
+using KnOwl.Runtime.Core;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -64,19 +65,29 @@ public static class KnOwlRuntimeApiEndpointRouteBuilderExtensions
     {
         var group = api.MapGroup("/artifacts").WithTags("KnOwl Runtime Artifacts").AddEndpointFilter<KnOwlRuntimeAuthorizationFilter>();
 
-        group.MapGet("/", async ([FromServices] IRuntimeContractCatalogService catalog, CancellationToken cancellationToken)
-            => Results.Ok((await catalog.GetAll(cancellationToken)).Select(x => x.ToResponse())))
+        group.MapGet("/", async ([FromServices] IRuntimeContractCatalogService catalog, CancellationToken cancellationToken,
+            [FromServices] IKnOwlAuthorizer? authorizer = null)
+            => Results.Ok((await new KnOwlResourceVisibility(authorizer).FilterAsync(await catalog.GetAll(cancellationToken),
+                "knowl.runtime-artifacts.read", item => new KnOwlResourceKeyFactory().Create(item.ArtifactType, item.DefinitionId), cancellationToken)).Select(x => x.ToResponse())))
             .RequireKnOwlOperation(authorization, nameof(authorization.RuntimeArtifactsReadPolicy), "knowl.runtime-artifacts.read");
 
-        group.MapGet("/events/{eventKey}/versions/{versionNumber}", async (string eventKey, string versionNumber, [FromServices] IRuntimeContractCatalogService catalog, CancellationToken cancellationToken)
-            => await catalog.GetEvent(eventKey, versionNumber, cancellationToken) is { } artifact
-                ? Results.Ok(artifact.ToResponse())
-                : Results.NotFound())
+        group.MapGet("/events/{eventKey}/versions/{versionNumber}", async (string eventKey, string versionNumber,
+            [FromServices] IRuntimeContractCatalogService catalog, CancellationToken cancellationToken, [FromServices] IKnOwlAuthorizer? authorizer = null) =>
+        {
+            var artifact = await catalog.GetEvent(eventKey, versionNumber, cancellationToken);
+            if (artifact is null) return Results.NotFound();
+            return await CanReadArtifacts(authorizer, [artifact], cancellationToken)
+                ? Results.Ok(artifact.ToResponse()) : Results.Problem(title: "Forbidden", statusCode: 403);
+        })
             .RequireKnOwlOperation(authorization, nameof(authorization.RuntimeArtifactsReadPolicy), "knowl.runtime-artifacts.read");
 
-        group.MapGet("/commands/{commandKey}/versions/{versionNumber}", async (string commandKey, string versionNumber, [FromServices] IRuntimeContractCatalogService catalog, CancellationToken cancellationToken) =>
+        group.MapGet("/commands/{commandKey}/versions/{versionNumber}", async (string commandKey, string versionNumber,
+            [FromServices] IRuntimeContractCatalogService catalog, CancellationToken cancellationToken, [FromServices] IKnOwlAuthorizer? authorizer = null) =>
         {
             var artifacts = await catalog.GetCommand(commandKey, versionNumber, cancellationToken);
+            if (artifacts is not null && !await CanReadArtifacts(authorizer,
+                    new[] { artifacts.RequestArtifact, artifacts.ReplyArtifact }.OfType<RuntimeContractArtifact>(), cancellationToken))
+                return Results.Problem(title: "Forbidden", statusCode: 403);
             return artifacts is null
                 ? Results.NotFound()
                 : Results.Ok(new RuntimeCommandArtifactsResponse(
@@ -86,6 +97,13 @@ public static class KnOwlRuntimeApiEndpointRouteBuilderExtensions
                     artifacts.ReplyArtifact?.ToResponse()));
         }).RequireKnOwlOperation(authorization, nameof(authorization.RuntimeArtifactsReadPolicy), "knowl.runtime-artifacts.read");
     }
+
+    private static async ValueTask<bool> CanReadArtifacts(IKnOwlAuthorizer? authorizer,
+        IEnumerable<RuntimeContractArtifact> artifacts, CancellationToken cancellationToken)
+        => (await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer()).CheckAsync(
+            artifacts.Select(artifact => new KnOwlOperationRequirement("knowl.runtime-artifacts.read")
+                .WithResource(_ => new KnOwlResourceKeyFactory().Create(artifact.ArtifactType, artifact.DefinitionId))),
+            [], cancellationToken)).IsAllowed;
 
     private static void MapControlPlanes(RouteGroupBuilder api, KnOwlApiAuthorizationOptions authorization)
     {

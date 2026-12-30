@@ -17,6 +17,8 @@ using KnOwl.WolfAuth;
 using KnOwl.Documentation.Api;
 using KnOwl.Documentation.Application;
 using KnOwl.Runtime.Api;
+using KnOwl.Runtime.Application.Catalog;
+using KnOwl.Runtime.Core;
 using KnOwl.Runtime.Storage;
 using KnOwl.Runtime.Application.Security;
 using KnOwl.Runtime.Distribution;
@@ -531,6 +533,45 @@ public sealed class KnOwlReviewAuthorizationApiTests
         Assert.Equal(0, ((ApplicationProbe)(object)delivery).Calls);
     }
 
+    /// <summary>Runtime administration retains original definition ownership in lists, exact API reads and Razor details.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RuntimeAdministrationRequiresDefinitionOwnership(bool isOwner)
+    {
+        var artifact = new RuntimeContractArtifact { ArtifactType = ContractArtifactType.Event, DefinitionId = Guid.NewGuid(),
+            Name = "Stored", ContractKey = "stored", VersionNumber = "1.0.0", PayloadSchemaJson = "{\"private\":true}" };
+        var key = new KnOwlResourceKeyFactory().Create(artifact.ArtifactType, artifact.DefinitionId);
+        var (authorizer, audit) = Authorizer("contributor", ownsResource: isOwner, resourceKey: key);
+        var catalog = DispatchProxy.Create<IRuntimeContractCatalogService, ApplicationProbe>();
+        ((ApplicationProbe)(object)catalog).RuntimeRows = [artifact];
+        using var server = new HostBuilder().ConfigureWebHost(host => host.UseTestServer().ConfigureServices(services =>
+        {
+            services.AddRouting(); services.AddLogging(); services.AddSingleton(authorizer); services.AddSingleton(catalog);
+        }).Configure(app =>
+        {
+            app.UseRouting(); app.UseEndpoints(endpoints => endpoints.MapKnOwlRuntimeApi(new KnOwlApiAuthorizationOptions()));
+        })).Start();
+        using var client = server.GetTestClient();
+        using var list = await client.GetAsync("/api/v1/runtime/artifacts");
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        using var payload = System.Text.Json.JsonDocument.Parse(await list.Content.ReadAsStringAsync());
+        Assert.Equal(isOwner ? 1 : 0, payload.RootElement.GetArrayLength());
+        using var detail = await client.GetAsync("/api/v1/runtime/artifacts/events/stored/versions/1.0.0");
+        Assert.Equal(isOwner ? HttpStatusCode.OK : HttpStatusCode.Forbidden, detail.StatusCode);
+        var index = new KnOwl.Runtime.WebUI.Pages.Artifacts.IndexModel(catalog, authorizer);
+        await index.OnGet(CancellationToken.None);
+        Assert.Equal(isOwner ? 1 : 0, index.TotalArtifacts);
+        if (!isOwner)
+        {
+            Assert.Equal(key, Assert.Single(await audit.GetRecentAsync()).Metadata["resourceKey"]);
+            var page = new KnOwl.Runtime.WebUI.Pages.Artifacts.ViewModel(catalog, authorizer);
+            Assert.Equal(403, Assert.IsType<Microsoft.AspNetCore.Mvc.StatusCodeResult>(await page.OnGet(artifact.Id, CancellationToken.None)).StatusCode);
+            Assert.Null(page.Artifact);
+            Assert.Equal("{}", page.PrettyPayloadSchemaJson);
+        }
+    }
+
     /// <summary>Documentation import publishes immediately and therefore requires publication, rather than edit, permission.</summary>
     [Theory]
     [InlineData("viewer", false)]
@@ -662,6 +703,8 @@ public sealed class KnOwlReviewAuthorizationApiTests
         public IReadOnlyList<ContractArtifact> ArtifactRows { get; set; } = [];
         /// <summary>Gets or sets fully loaded release records used by reference and target checks.</summary>
         public IReadOnlyList<ContractRelease> ReleaseRows { get; set; } = [];
+        /// <summary>Gets or sets Runtime records retaining their original definition identifiers.</summary>
+        public IReadOnlyList<RuntimeContractArtifact> RuntimeRows { get; set; } = [];
         /// <summary>Gets or sets a stored event version for authoritative-parent lookup tests.</summary>
         public EventVersion? EventVersion { get; set; }
         /// <summary>Gets or sets persisted documentation spaces used by ancestry lookup fixtures.</summary>
@@ -673,6 +716,11 @@ public sealed class KnOwlReviewAuthorizationApiTests
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
         {
             Calls++;
+            if (targetMethod?.DeclaringType == typeof(IRuntimeContractCatalogService) && targetMethod.Name == "GetAll")
+                return Task.FromResult(RuntimeRows);
+            if (targetMethod?.DeclaringType == typeof(IRuntimeContractCatalogService) && targetMethod.Name == "GetEvent")
+                return Task.FromResult(RuntimeRows.SingleOrDefault(item => item.ArtifactType == ContractArtifactType.Event &&
+                    item.ContractKey == (string)args![0]! && item.VersionNumber == (string)args[1]!));
             if (targetMethod?.DeclaringType == typeof(IContractArtifactRepository) && targetMethod.Name == "GetAll")
                 return Task.FromResult(ArtifactRows);
             if (targetMethod?.DeclaringType == typeof(IContractArtifactRepository) && targetMethod.Name == "GetById")

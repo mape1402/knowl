@@ -5,6 +5,7 @@ using KnOwl.Contracts.Artifacts;
 using KnOwl.Runtime.Application.Catalog;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using KnOwl.Contracts.Authorization;
 
 namespace KnOwl.Runtime.WebUI.Pages.Artifacts;
 
@@ -12,7 +13,7 @@ namespace KnOwl.Runtime.WebUI.Pages.Artifacts;
 /// Shows one runtime artifact and its immutable payload schema snapshot.
 /// </summary>
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-artifacts.read")]
-public sealed class ViewModel(IRuntimeContractCatalogService catalog) : PageModel
+public sealed class ViewModel(IRuntimeContractCatalogService catalog, IKnOwlAuthorizer? authorizer = null) : PageModel
 {
     /// <summary>
     /// Gets the artifact being displayed.
@@ -39,11 +40,16 @@ public sealed class ViewModel(IRuntimeContractCatalogService catalog) : PageMode
     /// </summary>
     public async Task<IActionResult> OnGet(Guid id, CancellationToken cancellationToken)
     {
-        Artifact = (await catalog.GetAll(cancellationToken)).FirstOrDefault(x => x.Id == id);
-        if (Artifact is null)
+        var artifact = (await catalog.GetAll(cancellationToken)).FirstOrDefault(x => x.Id == id);
+        if (artifact is null)
         {
             return Page();
         }
+        var decision = await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer()).CheckAsync(
+            [new KnOwlOperationRequirement("knowl.runtime-artifacts.read")
+                .WithResource(_ => new KnOwlResourceKeyFactory().Create(artifact.ArtifactType, artifact.DefinitionId))], [], cancellationToken);
+        if (!decision.IsAllowed) return StatusCode(403);
+        Artifact = artifact;
 
         PrettyPayloadSchemaJson = FormatJson(Artifact.PayloadSchemaJson);
         var typeSegment = Artifact.ArtifactType == ContractArtifactType.Event ? "events" : "commands";

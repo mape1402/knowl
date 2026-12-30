@@ -11,7 +11,7 @@
     <Version>1.0.0</Version>
     <PackageVersion>1.0.0</PackageVersion>
     <ZoorceWebUiVersion Condition="'$(ZoorceWebUiVersion)' == ''">0.0.0-build.50450334240.1</ZoorceWebUiVersion>
-    <WolfAuthVersion Condition="'$(WolfAuthVersion)' == ''">0.0.0-build.52690514271.1</WolfAuthVersion>
+    <WolfAuthVersion Condition="'$(WolfAuthVersion)' == ''">0.0.0-build.52847958632.1</WolfAuthVersion>
     <Authors>Elysium Coding</Authors>
     <Company>Elysium Coding</Company>
     <RepositoryUrl>https://github.com/mape1402/knowl</RepositoryUrl>

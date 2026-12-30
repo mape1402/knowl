@@ -3,6 +3,7 @@ using KnOwl.Runtime.Core;
 using KnOwl.Runtime.Application.Catalog;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using KnOwl.Contracts.Authorization;
 
 namespace KnOwl.Runtime.WebUI.Pages.Artifacts;
 
@@ -10,7 +11,7 @@ namespace KnOwl.Runtime.WebUI.Pages.Artifacts;
 /// Lists contract artifacts currently stored in KnOwl Runtime.
 /// </summary>
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-artifacts.read")]
-public sealed class IndexModel(IRuntimeContractCatalogService catalog) : PageModel
+public sealed class IndexModel(IRuntimeContractCatalogService catalog, IKnOwlAuthorizer? authorizer = null) : PageModel
 {
     /// <summary>
     /// Gets the selected artifact type filter.
@@ -44,7 +45,9 @@ public sealed class IndexModel(IRuntimeContractCatalogService catalog) : PageMod
     /// </summary>
     public async Task OnGet(CancellationToken cancellationToken)
     {
-        var artifacts = ToLogicalArtifacts(await catalog.GetAll(cancellationToken));
+        var visible = await new KnOwlResourceVisibility(authorizer).FilterAsync(await catalog.GetAll(cancellationToken),
+            "knowl.runtime-artifacts.read", item => new KnOwlResourceKeyFactory().Create(item.ArtifactType, item.DefinitionId), cancellationToken);
+        var artifacts = ToLogicalArtifacts(visible);
         TotalArtifacts = artifacts.Count;
 
         IEnumerable<RuntimeArtifactListItem> query = artifacts;
