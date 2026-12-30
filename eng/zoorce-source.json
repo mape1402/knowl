@@ -1,6 +1,1214 @@
 {
+  "schemaVersion": 1,
   "repository": "mape1402/zoorce",
-  "sourceCommit": "cee62a0cf78a432ea18a7ba04a3f42e580566da2",
-  "privateVersion": "0.0.0-build.50450334240.1",
-  "publisherRun": "https://github.com/mape1402/elysium-delivery/actions/runs/50450334240"
+  "sourceCommit": "84aac3930fd3eac7de064b50b601459d38e4b6f1",
+  "sourceRunId": "52646049702",
+  "privateVersion": "0.0.0-build.52677603633.1",
+  "publisherRunId": "52677603633",
+  "publisherRepository": "mape1402/elysium-delivery",
+  "publisherSha": "8ba02b96853c469494e39249c7f180026219d33b",
+  "stateSha": "f2f42c848b20220b3bf24f59951d91db143cb70c",
+  "statePath": "integrations/zoorce.json",
+  "candidateDigest": "147d7b44764ec22b7e3a323fe1224205a3285cad404cb2321569267b0a5de819",
+  "publisherRun": "https://github.com/mape1402/elysium-delivery/actions/runs/52677603633",
+  "manifest": {
+    "schemaVersion": 1,
+    "repository": "mape1402/zoorce",
+    "sourceSha": "84aac3930fd3eac7de064b50b601459d38e4b6f1",
+    "sourceRunId": "52646049702",
+    "sourceRunAttempt": "1",
+    "sourceWorkflow": ".github/workflows/library-verification.yml",
+    "internalVersion": "0.0.0-build.52677603633.1",
+    "publisherRepository": "mape1402/elysium-delivery",
+    "publisherSha": "8ba02b96853c469494e39249c7f180026219d33b",
+    "feed": "https://nuget.pkg.github.com/mape1402/index.json",
+    "resolvedDependencies": {
+      "Zoorce.Web.UI/Markdig": "1.4.0",
+      "Zoorce.Web.UI.Realtime.SignalR/Microsoft.AspNetCore.Http.Connections.Client": "10.0.13",
+      "Zoorce.Web.UI.Realtime.SignalR/Microsoft.AspNetCore.SignalR.Client": "10.0.13",
+      "Zoorce.Web.UI.Realtime.SignalR/Microsoft.AspNetCore.SignalR.Client.Core": "10.0.13"
+    },
+    "packages": [
+      {
+        "id": "Zoorce.Web.UI",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "6b3c7df81c1d8968e7c8a2d0c0f87739a76883d1ac37143df92416d4fa3b6fc3",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Charts",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.DataGrid",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Diagrams",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Forms",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Layout",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Navigation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Theming",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Timelines",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Markdig",
+            "version": "1.4.0",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Charts",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.DataGrid",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Diagrams",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Forms",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Layout",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Navigation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Theming",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Timelines",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Markdig",
+            "version": "1.4.0",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Abstractions",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Abstractions.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "c377a7831d4341857224e32f1316b06c2d687216e4131c7c619d118f77050c14",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Charts",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Charts.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "fb3c57f212cb268a396b3754389c6399c0709eac8669fd613ac016d9656556f5",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Data",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Data.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "af8f14f4a324043093e295dedc65a68b4832df774251df949e57ee61f23b590f",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.DataGrid",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.DataGrid.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "82c5c305d1d6255c76e429135fdd75b7a434d43ba67585f07609a0fdc3c2a37f",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Diagrams",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Diagrams.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "7c935bd264160922d4874f4f8100195b88f5f4b6b85e8cec73ad087431601e46",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Forms",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Forms.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "9c4baacbd3a64d3f5ac88972b3b9abc49b77f94897da859770a54866d4f6de21",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Foundation",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Foundation.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "083f8703e5a709aa7e4d2328e19ff91ffd5ea8f79ab03492a2ee5cd8aad56e7a",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Layout",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Layout.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "0ad9b8e9093fe72f7f73996eca3973ab7a5a21ab98fb633510d9d612bbc85e36",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Theming",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Theming",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Navigation",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Navigation.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "7e3130fdd488af2981414290aff2d903af5aef418b505302224a3d3bac8769ad",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Realtime.SignalR",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Realtime.SignalR.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "ecf7b3bca4679709f23c0678dbbda44658da1db66531eebac3b41f28e7210e20",
+        "frameworks": [
+          "net10.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Microsoft.AspNetCore.SignalR.Client",
+            "version": "10.0.13",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Theming",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Theming.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "f1d360e96d49ee0716fd00da6762168155a005984491210d94a7ca11bff3414d",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Timelines",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Timelines.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "cca781bc296c82a19159bae8e6d7a747f568a67b06926111cae6e8a9bcf3d290",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      }
+    ],
+    "symbolPackages": [],
+    "coverage": {
+      "line": 91.09697933227345,
+      "branch": 77.94729542302358
+    }
+  },
+  "privateConsumption": {
+    "schemaVersion": 1,
+    "authorizedRead": true,
+    "anonymousDenied": true,
+    "publisherRepository": "mape1402/elysium-delivery",
+    "sourceSha": "84aac3930fd3eac7de064b50b601459d38e4b6f1",
+    "internalVersion": "0.0.0-build.52677603633.1",
+    "packages": [
+      {
+        "id": "Zoorce.Web.UI",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "6b3c7df81c1d8968e7c8a2d0c0f87739a76883d1ac37143df92416d4fa3b6fc3",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Charts",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.DataGrid",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Diagrams",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Forms",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Layout",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Navigation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Theming",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Timelines",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Markdig",
+            "version": "1.4.0",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Charts",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.DataGrid",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Diagrams",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Forms",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Layout",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Navigation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Theming",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Timelines",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Markdig",
+            "version": "1.4.0",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Abstractions",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Abstractions.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "c377a7831d4341857224e32f1316b06c2d687216e4131c7c619d118f77050c14",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Charts",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Charts.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "fb3c57f212cb268a396b3754389c6399c0709eac8669fd613ac016d9656556f5",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Data",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Data.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "af8f14f4a324043093e295dedc65a68b4832df774251df949e57ee61f23b590f",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.DataGrid",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.DataGrid.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "82c5c305d1d6255c76e429135fdd75b7a434d43ba67585f07609a0fdc3c2a37f",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Diagrams",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Diagrams.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "7c935bd264160922d4874f4f8100195b88f5f4b6b85e8cec73ad087431601e46",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Forms",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Forms.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "9c4baacbd3a64d3f5ac88972b3b9abc49b77f94897da859770a54866d4f6de21",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Foundation",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Foundation.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "083f8703e5a709aa7e4d2328e19ff91ffd5ea8f79ab03492a2ee5cd8aad56e7a",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Layout",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Layout.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "0ad9b8e9093fe72f7f73996eca3973ab7a5a21ab98fb633510d9d612bbc85e36",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Theming",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Theming",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Navigation",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Navigation.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "7e3130fdd488af2981414290aff2d903af5aef418b505302224a3d3bac8769ad",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Realtime.SignalR",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Realtime.SignalR.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "ecf7b3bca4679709f23c0678dbbda44658da1db66531eebac3b41f28e7210e20",
+        "frameworks": [
+          "net10.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Microsoft.AspNetCore.SignalR.Client",
+            "version": "10.0.13",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Theming",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Theming.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "f1d360e96d49ee0716fd00da6762168155a005984491210d94a7ca11bff3414d",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "Zoorce.Web.UI.Timelines",
+        "version": "0.0.0-build.52677603633.1",
+        "file": "Zoorce.Web.UI.Timelines.0.0.0-build.52677603633.1.nupkg",
+        "sha256": "cca781bc296c82a19159bae8e6d7a747f568a67b06926111cae6e8a9bcf3d290",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Abstractions",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Data",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Zoorce.Web.UI.Foundation",
+            "version": "0.0.0-build.52677603633.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      }
+    ],
+    "resolvedDependencies": {
+      "net10.0/Zoorce.Web.UI": "0.0.0-build.52677603633.1",
+      "net10.0/Zoorce.Web.UI.Abstractions": "0.0.0-build.52677603633.1",
+      "net10.0/Zoorce.Web.UI.Charts": "0.0.0-build.52677603633.1",
+      "net10.0/Zoorce.Web.UI.Data": "0.0.0-build.52677603633.1",
+      "net10.0/Zoorce.Web.UI.DataGrid": "0.0.0-build.52677603633.1",
+      "net10.0/Zoorce.Web.UI.Diagrams": "0.0.0-build.52677603633.1",
+      "net10.0/Zoorce.Web.UI.Forms": "0.0.0-build.52677603633.1",
+      "net10.0/Zoorce.Web.UI.Foundation": "0.0.0-build.52677603633.1",
+      "net10.0/Zoorce.Web.UI.Layout": "0.0.0-build.52677603633.1",
+      "net10.0/Zoorce.Web.UI.Navigation": "0.0.0-build.52677603633.1",
+      "net10.0/Zoorce.Web.UI.Realtime.SignalR": "0.0.0-build.52677603633.1",
+      "net10.0/Zoorce.Web.UI.Theming": "0.0.0-build.52677603633.1",
+      "net10.0/Zoorce.Web.UI.Timelines": "0.0.0-build.52677603633.1",
+      "net10.0/Markdig": "1.4.0",
+      "net10.0/Microsoft.AspNetCore.Connections.Abstractions": "10.0.13",
+      "net10.0/Microsoft.AspNetCore.Http.Connections.Client": "10.0.13",
+      "net10.0/Microsoft.AspNetCore.Http.Connections.Common": "10.0.13",
+      "net10.0/Microsoft.AspNetCore.SignalR.Client": "10.0.13",
+      "net10.0/Microsoft.AspNetCore.SignalR.Client.Core": "10.0.13",
+      "net10.0/Microsoft.AspNetCore.SignalR.Common": "10.0.13",
+      "net10.0/Microsoft.AspNetCore.SignalR.Protocols.Json": "10.0.13",
+      "net10.0/Microsoft.Extensions.DependencyInjection": "10.0.13",
+      "net10.0/Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.13",
+      "net10.0/Microsoft.Extensions.Features": "10.0.13",
+      "net10.0/Microsoft.Extensions.Logging": "10.0.13",
+      "net10.0/Microsoft.Extensions.Logging.Abstractions": "10.0.13",
+      "net10.0/Microsoft.Extensions.Options": "10.0.13",
+      "net10.0/Microsoft.Extensions.Primitives": "10.0.13"
+    },
+    "isolatedConsumerBuild": true,
+    "lockedRestore": true,
+    "candidateDigest": "147d7b44764ec22b7e3a323fe1224205a3285cad404cb2321569267b0a5de819",
+    "publisherRunId": "52677603633",
+    "profile": "zoorce"
+  },
+  "artifacts": {
+    "qualification": {
+      "id": 18211460061,
+      "sha256": "1fb4c66d786a1ca7644abb535c9244a090e8eb7345aa2df16300a9fe9fe13984"
+    },
+    "privateConsumer": {
+      "id": 18209239893,
+      "sha256": "f81aef5a658e69013e7b06d812dff34cb98e4c2abfff3acc0d8778a2fbd687af"
+    },
+    "publication": {
+      "id": 18210881092,
+      "sha256": "ed71c9b99201da38a475e4e8239b41b4fa636ae07ffeb32720316f74ae45cebb"
+    }
+  }
 }
