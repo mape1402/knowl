@@ -43,6 +43,53 @@ public sealed class KnOwlAuthorizerTests
         }
     }
 
+    /// <summary>An explicit support action needs both ordinary operation permission and the separate override permission.</summary>
+    [Theory]
+    [InlineData("administrator", true)]
+    [InlineData("contributor", false)]
+    [InlineData("viewer", false)]
+    public async Task OwnershipOverrideIsExplicitAndAudited(string role, bool allowed)
+    {
+        var subject = Subject();
+        var registry = new WolfAuthPermissionRegistryBuilder().AddKnOwlPermissions().Build();
+        var store = new WolfAuthInMemoryPersistenceStore([new() { Subject = subject }], [new()
+        {
+            AssignmentId = "role", TargetKind = WolfAuthAssignmentTargetKind.Subject, SubjectId = subject.SubjectId,
+            GrantKind = WolfAuthAssignmentGrantKind.Role, RoleKey = new("knowl." + role)
+        }]);
+        var evaluator = new WolfAuthEvaluator(registry, new WolfAuthEffectiveAccessResolver(store, registry));
+        var adapter = Create(evaluator, store, registry, subject);
+        var resourceKey = "knowl/schema-type/" + Guid.NewGuid().ToString("N");
+        var result = await adapter.AuthorizeAsync(new()
+        {
+            PermissionKey = "knowl.schema-types.write", ResourceKey = resourceKey,
+            OverrideReason = "INC-123: repair explicitly approved by support", RecordAttempt = !allowed
+        });
+        Assert.Equal(allowed, result.IsAllowed);
+        Assert.Equal(allowed, result.IsOverride);
+        var audit = Assert.Single(await store.GetRecentAsync());
+        Assert.Equal(allowed, audit.Succeeded);
+        Assert.Equal(resourceKey, audit.Metadata["resourceKey"]);
+        if (allowed)
+        {
+            Assert.Equal("INC-123: repair explicitly approved by support", audit.Metadata["overrideReason"]);
+            Assert.Equal("explicit-ownership-override", audit.Metadata["decisionReason"]);
+        }
+    }
+
+    /// <summary>A generic core Administrator override is insufficient without explicit host intent.</summary>
+    [Fact]
+    public async Task ImplicitAdministratorOverrideIsDenied()
+    {
+        var store = new WolfAuthInMemoryPersistenceStore();
+        var registry = new WolfAuthPermissionRegistryBuilder().AddKnOwlPermissions().Build();
+        var result = await Create(new Evaluator("implicit-override"), store, registry, Subject()).AuthorizeAsync(new()
+        { PermissionKey = "knowl.schema-types.write", ResourceKey = "knowl/schema-type/" + Guid.NewGuid().ToString("N") });
+        Assert.False(result.IsAllowed);
+        Assert.Equal("explicit-override-required", result.Reason);
+        Assert.False(Assert.Single(await store.GetRecentAsync()).Succeeded);
+    }
+
     /// <summary>Errors, degraded allows and inconsistent returned decisions never authorize operations.</summary>
     [Theory]
     [InlineData("throw")]
@@ -174,6 +221,7 @@ public sealed class KnOwlAuthorizerTests
                 "permission" => allowed with { PermissionKey = "other.permission" },
                 "scope" => allowed with { ScopeKey = "other.scope" },
                 "version" => allowed with { PolicyVersion = "other.version" },
+                "implicit-override" => allowed with { Reason = WolfAuthEvaluationReason.AllowedByAdministratorOverride },
                 _ => allowed
             });
         }

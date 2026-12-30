@@ -44,38 +44,27 @@ public sealed class KnOwlWolfAuthAuthorizer : IKnOwlAuthorizer
                 !_registry.TryGetPermission(new(request.PermissionKey), out _))
                 decision = Deny("unknown-permission", actor, version);
             else
-            {
-                WolfAuthResourceReference? resource = request.ResourceKey is null ? null : new() { ResourceKey = request.ResourceKey };
-                var permission = new WolfAuthPermissionKey(request.PermissionKey);
-                var result = await _evaluator.CanAsync(WolfAuthEvaluationContext.ForPermission(actor, permission, resource: resource)
-                    with { PolicyVersion = version }, cancellationToken);
-                if (result is null || !Enum.IsDefined(result.Reason) || result.IsAllowed != ((int)result.Reason < 100) ||
-                    result.Reason == WolfAuthEvaluationReason.AllowedByDegradedCache ||
-                    result.PolicyVersion is not null && result.PolicyVersion != version ||
-                    result.IsAllowed && (result.PermissionKey != permission || result.ScopeKey != WolfAuthScopeKey.Global))
-                    decision = Deny("policy-error", actor, version);
-                else decision = new() { IsAllowed = result.IsAllowed, Reason = result.Reason.ToString(),
-                    ActorId = actor.SubjectId.Value, PolicyVersion = version,
-                    IsOverride = result.IsAllowed && result.Reason == WolfAuthEvaluationReason.AllowedByAdministratorOverride };
-            }
+                decision = await EvaluateAsync(request, actor, version, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception) { decision = Deny("provider-error", actor, version); }
 
-        if (!request.RecordAttempt) return decision;
+        if (!request.RecordAttempt && !decision.IsOverride) return decision;
         try
         {
-            if (!decision.IsAllowed)
+            if (!decision.IsAllowed || decision.IsOverride)
             {
                 await _audit.AppendAsync(new()
                 {
                     Action = WolfAuthAuditAction.AuthorizationEvaluated, ActorSubjectId = actor?.SubjectId,
-                    SubjectId = actor?.SubjectId, Succeeded = false, Message = "KnOwl authorization denied",
+                    SubjectId = actor?.SubjectId, Succeeded = decision.IsAllowed,
+                    Message = decision.IsOverride ? "KnOwl ownership override" : "KnOwl authorization denied",
                     Metadata = new Dictionary<string, string>
                     {
                         ["component"] = "KnOwl.authorization", ["correlationId"] = Guid.NewGuid().ToString("n"),
                         ["permissionKey"] = request.PermissionKey ?? "unrecognized", ["resourceKey"] = request.ResourceKey ?? "",
-                        ["decisionReason"] = decision.Reason, ["policyVersion"] = version ?? "unavailable"
+                        ["decisionReason"] = decision.Reason, ["policyVersion"] = version ?? "unavailable",
+                        ["overrideReason"] = decision.IsOverride ? request.OverrideReason!.Trim() : ""
                     }
                 }, cancellationToken);
             }
@@ -89,6 +78,38 @@ public sealed class KnOwlWolfAuthAuthorizer : IKnOwlAuthorizer
             return Deny("audit-unavailable", actor, version);
         }
     }
+
+    private async ValueTask<KnOwlAuthorizationDecision> EvaluateAsync(KnOwlAuthorizationRequest request,
+        WolfAuthSubject actor, string version, CancellationToken cancellationToken)
+    {
+        var explicitOverride = !string.IsNullOrWhiteSpace(request.OverrideReason);
+        if (explicitOverride && string.IsNullOrWhiteSpace(request.ResourceKey)) return Deny("override-resource-required", actor, version);
+        var permission = new WolfAuthPermissionKey(request.PermissionKey);
+        WolfAuthResourceReference? resource = !explicitOverride && request.ResourceKey is not null
+            ? new() { ResourceKey = request.ResourceKey } : null;
+        var result = await _evaluator.CanAsync(WolfAuthEvaluationContext.ForPermission(actor, permission, resource: resource)
+            with { PolicyVersion = version }, cancellationToken);
+        if (!IsValid(result, permission, version)) return Deny("policy-error", actor, version);
+        if (!result.IsAllowed) return Deny(result.Reason.ToString(), actor, version);
+        if (!explicitOverride && result.Reason == WolfAuthEvaluationReason.AllowedByAdministratorOverride)
+            return Deny("explicit-override-required", actor, version);
+        if (explicitOverride)
+        {
+            var overridePermission = new WolfAuthPermissionKey("knowl.security.override");
+            var overrideResult = await _evaluator.CanAsync(WolfAuthEvaluationContext.ForPermission(actor, overridePermission)
+                with { PolicyVersion = version }, cancellationToken);
+            if (!IsValid(overrideResult, overridePermission, version)) return Deny("policy-error", actor, version);
+            if (!overrideResult.IsAllowed) return Deny("override-permission-denied", actor, version);
+        }
+        return new() { IsAllowed = true, Reason = explicitOverride ? "explicit-ownership-override" : result.Reason.ToString(),
+            ActorId = actor.SubjectId.Value, PolicyVersion = version, IsOverride = explicitOverride };
+    }
+
+    private bool IsValid(WolfAuthEvaluationResult? result, WolfAuthPermissionKey permission, string version)
+        => result is not null && Enum.IsDefined(result.Reason) && result.IsAllowed == ((int)result.Reason < 100) &&
+            result.Reason != WolfAuthEvaluationReason.AllowedByDegradedCache &&
+            (result.PolicyVersion is null || result.PolicyVersion == version) &&
+            (!result.IsAllowed || result.PermissionKey == permission && result.ScopeKey == WolfAuthScopeKey.Global);
 
     private KnOwlAuthorizationDecision Deny(string reason, WolfAuthSubject? actor, string? version) =>
         new() { IsAllowed = false, Reason = reason, ActorId = actor?.SubjectId.Value, PolicyVersion = version };
