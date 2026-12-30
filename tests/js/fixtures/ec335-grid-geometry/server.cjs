@@ -7,8 +7,11 @@ const fixture = __dirname;
 const source = path.resolve(fixture, '../../../../src/KnOwl.WebUI.Shell/wwwroot');
 const routes = {
     '/': [path.join(fixture, 'index.html'), 'text/html'],
+    '/actual': [path.join(fixture, 'actual.html'), 'text/html'],
     '/knowl-catalog.css': [path.join(source, 'css/knowl-catalog.css'), 'text/css'],
-    '/knowl-catalog.js': [path.join(source, 'js/knowl-catalog.js'), 'text/javascript']
+    '/knowl-catalog.js': [path.join(source, 'js/knowl-catalog.js'), 'text/javascript'],
+    '/knowl-catalog-order.js': [path.join(source, 'js/knowl-catalog-order.js'), 'text/javascript'],
+    '/ag-grid.js': [path.join(source, 'vendor/ag-grid/ag-grid-community.min.js'), 'text/javascript']
 };
 
 http.createServer((request, response) => {
