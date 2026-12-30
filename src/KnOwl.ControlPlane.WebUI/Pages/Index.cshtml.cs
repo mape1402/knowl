@@ -6,6 +6,8 @@ using Microsoft.Extensions.Options;
 
 namespace KnOwl.ControlPlane.WebUI.Pages
 {
+    /// <summary>Displays the authorized Control Plane home and its configured host navigation.</summary>
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.portal.read")]
     public class IndexModel(
         IOptions<KnOwlControlPlaneHomeOptions> homeOptions) : PageModel
     {
