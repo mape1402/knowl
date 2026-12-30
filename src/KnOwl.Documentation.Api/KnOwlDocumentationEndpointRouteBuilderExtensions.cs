@@ -14,8 +14,10 @@ public static class KnOwlDocumentationEndpointRouteBuilderExtensions
         authorization ??= new KnOwlApiAuthorizationOptions();
         var api = endpoints.MapGroup("/api/v1/documentation").WithTags("KnOwl Documentation API");
 
-        api.MapGet("/spaces", async ([FromServices] IDocumentationInteractionService docs, CancellationToken cancellationToken)
-            => Results.Ok((await docs.GetSpaces(cancellationToken)).Select(x => x.ToResponse())))
+        api.MapGet("/spaces", async ([FromServices] IDocumentationInteractionService docs, CancellationToken cancellationToken,
+            [FromServices] IKnOwlAuthorizer? authorizer = null)
+            => Results.Ok((await new KnOwlResourceVisibility(authorizer).FilterAsync(await docs.GetSpaces(cancellationToken),
+                KnOwlResourceKind.DocumentationSpace, "knowl.documentation.read", space => space.Id, cancellationToken)).Select(x => x.ToResponse())))
             .RequireKnOwlOperation(authorization, nameof(authorization.DocumentationReadPolicy), "knowl.documentation.read");
 
         api.MapPost("/spaces", async ([FromBody] UpsertDocumentationSpaceRequest request, [FromServices] IDocumentationInteractionService docs, CancellationToken cancellationToken)

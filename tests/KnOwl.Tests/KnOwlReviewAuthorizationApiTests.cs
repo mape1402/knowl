@@ -275,7 +275,7 @@ public sealed class KnOwlReviewAuthorizationApiTests
         };
         page.HttpContext.Request.Method = method;
         var descriptor = new Microsoft.AspNetCore.Mvc.RazorPages.Infrastructure.HandlerMethodDescriptor
-        { MethodInfo = model.GetType().GetMethod(method == "GET" ? "OnGetAsync" : "OnPostAsync"), HttpMethod = method };
+        { MethodInfo = model.GetType().GetMethod(method == "GET" ? "OnGetAsync" : "OnPostAsync")!, HttpMethod = method };
         var context = new Microsoft.AspNetCore.Mvc.Filters.PageHandlerExecutingContext(page, [], descriptor,
             method == "GET" ? new Dictionary<string, object?> { ["id"] = id } : new Dictionary<string, object?>(), model);
         var called = false;
@@ -384,8 +384,11 @@ public sealed class KnOwlReviewAuthorizationApiTests
     [InlineData("administrator", true)]
     public async Task DocumentationImportRequiresPublication(string role, bool allowed)
     {
-        var (authorizer, audit) = Authorizer(role);
+        var space = new KnOwl.Documentation.DocumentationSpace { Key = "owned", Name = "Owned" };
+        var key = new KnOwlResourceKeyFactory().Create(KnOwlResourceKind.DocumentationSpace, space.Id);
+        var (authorizer, audit) = Authorizer(role, ownsResource: true, resourceKey: key);
         var docs = DispatchProxy.Create<IDocumentationInteractionService, ApplicationProbe>();
+        ((ApplicationProbe)(object)docs).DocumentationSpaces = [space];
         using var server = SurfaceServer(authorizer, docs);
         using var form = new MultipartFormDataContent();
         form.Add(new StringContent("1.0.0"), "versionNumber");
@@ -393,8 +396,30 @@ public sealed class KnOwlReviewAuthorizationApiTests
             $"/api/v1/documentation/pages/{Guid.NewGuid()}/versions", form);
         // An allowed caller reaches the existing missing-file validation; denied callers never enter the handler.
         Assert.Equal(allowed ? HttpStatusCode.BadRequest : HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.Equal(0, ((ApplicationProbe)(object)docs).Calls);
+        Assert.Equal(allowed ? 2 : 0, ((ApplicationProbe)(object)docs).Calls);
         if (!allowed) Assert.False(Assert.Single(await audit.GetRecentAsync()).Succeeded);
+    }
+
+    /// <summary>Documentation spaces are hidden in collection results and cannot be entered by guessing their key.</summary>
+    [Fact]
+    public async Task DocumentationListAndTopicRouteExcludeNonOwner()
+    {
+        var space = new KnOwl.Documentation.DocumentationSpace { Key = "secret", Name = "Secret" };
+        var key = new KnOwlResourceKeyFactory().Create(KnOwlResourceKind.DocumentationSpace, space.Id);
+        var (authorizer, audit) = Authorizer("contributor", ownsResource: false, resourceKey: key);
+        var docs = DispatchProxy.Create<IDocumentationInteractionService, ApplicationProbe>();
+        ((ApplicationProbe)(object)docs).DocumentationSpaces = [space];
+        using var server = SurfaceServer(authorizer, docs);
+        using var client = server.GetTestClient();
+        using var list = await client.GetAsync("/api/v1/documentation/spaces");
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        using var payload = System.Text.Json.JsonDocument.Parse(await list.Content.ReadAsStringAsync());
+        Assert.Empty(payload.RootElement.EnumerateArray());
+        Assert.Empty(await audit.GetRecentAsync());
+        using var topic = await client.GetAsync("/api/v1/documentation/spaces/secret/topics");
+        Assert.Equal(HttpStatusCode.Forbidden, topic.StatusCode);
+        Assert.Equal(key, Assert.Single(await audit.GetRecentAsync()).Metadata["resourceKey"]);
+        Assert.Equal(2, ((ApplicationProbe)(object)docs).Calls);
     }
 
     /// <summary>Runtime connection administration is unavailable to read, edit and review roles.</summary>
@@ -432,6 +457,22 @@ public sealed class KnOwlReviewAuthorizationApiTests
         Assert.Equal(0, ((ApplicationProbe)(object)docs).Calls + ((ApplicationProbe)(object)runtime).Calls);
     }
 
+    /// <summary>Asset access derives ownership from its persisted version/page/topic before opening the content stream.</summary>
+    [Fact]
+    public async Task DocumentationAssetCannotBypassSpaceOwnership()
+    {
+        var space = new KnOwl.Documentation.DocumentationSpace { Key = "secret", Name = "Secret" };
+        var key = new KnOwlResourceKeyFactory().Create(KnOwlResourceKind.DocumentationSpace, space.Id);
+        var (authorizer, audit) = Authorizer("contributor", ownsResource: false, resourceKey: key);
+        var docs = DispatchProxy.Create<IDocumentationInteractionService, ApplicationProbe>();
+        ((ApplicationProbe)(object)docs).DocumentationSpaces = [space];
+        using var server = SurfaceServer(authorizer, docs);
+        using var response = await server.GetTestClient().GetAsync($"/docs/assets/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(4, ((ApplicationProbe)(object)docs).Calls);
+        Assert.Equal(key, Assert.Single(await audit.GetRecentAsync()).Metadata["resourceKey"]);
+    }
+
     private IHost SurfaceServer(IKnOwlAuthorizer? authorizer, IDocumentationInteractionService docs,
         IRuntimeDesignNodeRepository? runtime = null) => new HostBuilder()
         .ConfigureWebHost(builder => builder.UseTestServer().ConfigureServices(services =>
@@ -461,6 +502,8 @@ public sealed class KnOwlReviewAuthorizationApiTests
         public IReadOnlyList<CommandDefinition> CommandRows { get; set; } = [];
         /// <summary>Gets or sets a stored event version for authoritative-parent lookup tests.</summary>
         public EventVersion? EventVersion { get; set; }
+        /// <summary>Gets or sets persisted documentation spaces used by ancestry lookup fixtures.</summary>
+        public IReadOnlyList<KnOwl.Documentation.DocumentationSpace> DocumentationSpaces { get; set; } = [];
         /// <summary>Gets the number of application calls made after authorization.</summary>
         public int Calls { get; private set; }
 
@@ -468,6 +511,21 @@ public sealed class KnOwlReviewAuthorizationApiTests
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
         {
             Calls++;
+            if (targetMethod?.DeclaringType == typeof(IDocumentationInteractionService) && targetMethod.Name == "GetSpaces")
+                return Task.FromResult(DocumentationSpaces);
+            if (targetMethod?.DeclaringType == typeof(IDocumentationInteractionService) && targetMethod.Name == "GetPage")
+                return Task.FromResult<KnOwl.Documentation.DocumentationPage?>(DocumentationSpaces.Count == 0 ? null :
+                    new() { Id = (Guid)args![0]!, TopicId = Guid.Parse("aabbccdd-1111-2222-3333-444455556666") });
+            if (targetMethod?.DeclaringType == typeof(IDocumentationInteractionService) && targetMethod.Name == "GetTopic")
+                return Task.FromResult<KnOwl.Documentation.DocumentationTopic?>(DocumentationSpaces.Count == 0 ? null :
+                    new() { Id = (Guid)args![0]!, SpaceId = DocumentationSpaces[0].Id });
+            if (targetMethod?.DeclaringType == typeof(IDocumentationInteractionService) && targetMethod.Name == "GetAsset")
+                return Task.FromResult<KnOwl.Documentation.DocumentationAsset?>(DocumentationSpaces.Count == 0 ? null :
+                    new() { Id = (Guid)args![0]!, PageVersionId = Guid.Parse("aabbccdd-2222-2222-3333-444455556666") });
+            if (targetMethod?.DeclaringType == typeof(IDocumentationInteractionService) && targetMethod.Name == "Render" && args?[0] is Guid versionId)
+                return Task.FromResult<RenderedDocumentation?>(DocumentationSpaces.Count == 0 ? null :
+                    new(new() { Id = versionId, PageId = Guid.Parse("aabbccdd-3333-2222-3333-444455556666") },
+                        new(), "secret", "<p>secret</p>", []));
             if (targetMethod?.DeclaringType == typeof(IEventInteractionService) && targetMethod.Name == "GetAll")
                 return Task.FromResult(EventRows);
             if (targetMethod?.DeclaringType == typeof(ICommandInteractionService) && targetMethod.Name == "GetAll")

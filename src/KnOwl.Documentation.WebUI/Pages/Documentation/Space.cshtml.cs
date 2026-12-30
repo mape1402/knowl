@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.Documentation.WebUI.Pages.Documentation;
 
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.DocumentationSpace, ParameterName = "spaceId")]
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.documentation.read")]
 public sealed class SpaceModel(IDocumentationInteractionService documentation) : PageModel
 {

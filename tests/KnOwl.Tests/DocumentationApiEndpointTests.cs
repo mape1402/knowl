@@ -79,6 +79,8 @@ public sealed class DocumentationApiEndpointTests
 
     private sealed class DocumentationService : IDocumentationInteractionService
     {
+        public DocumentationSpace Space { get; } = new() { Key = "orchestrator", Name = "Orchestrator" };
+        public DocumentationTopic Topic { get; } = new() { Key = "guides", Name = "Guides" };
         public DocumentationPage Page { get; } = new() { Id = Guid.NewGuid(), Key = "setup", Title = "Setup" };
         public List<DocumentationPageVersion> Imported { get; } = [];
         private readonly DocumentationPageVersion version;
@@ -86,6 +88,8 @@ public sealed class DocumentationApiEndpointTests
 
         public DocumentationService()
         {
+            Topic.SpaceId = Space.Id;
+            Page.TopicId = Topic.Id;
             version = new DocumentationPageVersion
             {
                 Id = Guid.NewGuid(),
@@ -112,10 +116,10 @@ public sealed class DocumentationApiEndpointTests
         }
 
         public Task<IReadOnlyList<DocumentationSpace>> GetSpaces(CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<DocumentationSpace>>([]);
+            => Task.FromResult<IReadOnlyList<DocumentationSpace>>([Space]);
 
         public Task<DocumentationSpace?> GetSpace(Guid id, CancellationToken cancellationToken = default)
-            => Task.FromResult<DocumentationSpace?>(null);
+            => Task.FromResult<DocumentationSpace?>(id == Space.Id ? Space : null);
 
         public Task<DocumentationSpace> UpsertSpace(string key, string name, string? description, bool isActive, CancellationToken cancellationToken = default)
             => Task.FromResult(new DocumentationSpace { Key = key, Name = name, Description = description, IsActive = isActive });
@@ -124,7 +128,7 @@ public sealed class DocumentationApiEndpointTests
             => Task.FromResult<IReadOnlyList<DocumentationTopic>>([]);
 
         public Task<DocumentationTopic?> GetTopic(Guid id, CancellationToken cancellationToken = default)
-            => Task.FromResult<DocumentationTopic?>(null);
+            => Task.FromResult<DocumentationTopic?>(id == Topic.Id ? Topic : null);
 
         public Task<DocumentationTopic> UpsertTopic(string spaceKey, string key, string name, string? description, bool isActive, CancellationToken cancellationToken = default)
             => Task.FromResult(new DocumentationTopic { Key = key, Name = name, Description = description, IsActive = isActive });
