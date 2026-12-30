@@ -5,7 +5,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="WolfAuth.AspNetCore" Version="1.0.0" />
+    <PackageReference Include="WolfAuth.AspNetCore" Version="$(WolfAuthVersion)" />
+    <ProjectReference Include="..\KnOwl.Contracts\KnOwl.Contracts.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

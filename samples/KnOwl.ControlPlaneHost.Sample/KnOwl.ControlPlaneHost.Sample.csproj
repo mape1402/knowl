@@ -20,8 +20,8 @@
     </PackageReference>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.3" Condition="'$(TargetFramework)' == 'net10.0'" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.3" Condition="'$(TargetFramework)' == 'net10.0'" />
-    <PackageReference Include="WolfAuth.AspNetCore" Version="1.0.0" />
-    <PackageReference Include="WolfAuth.Microsoft.EntraId" Version="1.0.0" />
+    <PackageReference Include="WolfAuth.AspNetCore" Version="$(WolfAuthVersion)" />
+    <PackageReference Include="WolfAuth.Microsoft.EntraId" Version="$(WolfAuthVersion)" />
   </ItemGroup>
 
   <ItemGroup>
