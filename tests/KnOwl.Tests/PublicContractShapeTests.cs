@@ -210,6 +210,19 @@ public sealed class PublicContractShapeTests
         var nullableType = Nullable.GetUnderlyingType(type);
         var targetType = nullableType ?? type;
 
+        if (targetType == typeof(Func<IEnumerable<object?>, string?>))
+        {
+            value = (Func<IEnumerable<object?>, string?>)(_ => "knowl.events.read");
+            return true;
+        }
+
+        // Delegate runtime constructors accept unmanaged pointers and are not safe sample-data factories.
+        if (typeof(Delegate).IsAssignableFrom(targetType))
+        {
+            value = null;
+            return false;
+        }
+
         if (targetType == typeof(string))
         {
             value = $"sample-{seed}";
