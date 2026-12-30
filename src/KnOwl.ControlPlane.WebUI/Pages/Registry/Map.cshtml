@@ -28,6 +28,18 @@
     <div data-map-results></div>
     <div data-map-detail aria-live="polite"></div>
     <button type="button" data-map-export disabled>Export JSON</button>
+    <details>
+        <summary>Compare runtime observations</summary>
+        <p>The comparison uses the loaded version and only the observations you supply.</p>
+        <form data-map-reconcile>
+            <label>Observed relationships JSON
+                <textarea name="observations" required rows="6" aria-describedby="map-observations-help"></textarea>
+            </label>
+            <p id="map-observations-help">Supply an array of relationships with explicit from and to version identities and a relation, using the backend map JSON format.</p>
+            <button type="submit" data-map-compare disabled>Compare observations</button>
+        </form>
+        <div data-map-reconciliation role="status" aria-live="polite"></div>
+    </details>
 </section>
 
 @section Scripts {
