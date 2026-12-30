@@ -344,7 +344,7 @@ public sealed class ControlPlanePageModelFlowCoverageTests
         var eventDefinition = CreateEvent();
         eventDefinition.Versions.First().Comment = null;
         var events = new EventServiceFake([eventDefinition]);
-        var eventIndex = new EventIndexModel(events)
+        var eventIndex = new EventIndexModel(events, visibility: KnOwlFixtureAuthorizationExtensions.CreateVisibility())
         {
             Search = " approved "
         };
@@ -369,7 +369,7 @@ public sealed class ControlPlanePageModelFlowCoverageTests
         var command = CreateCommand();
         command.Versions.First().Comment = null;
         var commands = new CommandServiceFake([command]);
-        var commandIndex = new CommandIndexModel(commands)
+        var commandIndex = new CommandIndexModel(commands, visibility: KnOwlFixtureAuthorizationExtensions.CreateVisibility())
         {
             Search = " approved "
         };
@@ -406,7 +406,7 @@ public sealed class ControlPlanePageModelFlowCoverageTests
             IsSystem = true,
             IsActive = true
         };
-        var model = new TypeIndexModel(new SchemaTypeServiceFake([system, custom]));
+        var model = new TypeIndexModel(new SchemaTypeServiceFake([system, custom]), visibility: KnOwlFixtureAuthorizationExtensions.CreateVisibility());
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -776,7 +776,7 @@ public sealed class ControlPlanePageModelFlowCoverageTests
     {
         var active = CreateActiveMetadataField();
         var withoutActiveVersion = CreateDormantMetadataField();
-        var model = new MetadataIndexModel(new MetadataFieldServiceFake([active, withoutActiveVersion]))
+        var model = new MetadataIndexModel(new MetadataFieldServiceFake([active, withoutActiveVersion]), visibility: KnOwlFixtureAuthorizationExtensions.CreateVisibility())
         {
             Search = " required "
         };
@@ -795,7 +795,7 @@ public sealed class ControlPlanePageModelFlowCoverageTests
     {
         var active = CreateActiveMetadataField();
         var metadata = new MetadataFieldServiceFake([active]);
-        var model = new MetadataIndexModel(metadata);
+        var model = new MetadataIndexModel(metadata, visibility: KnOwlFixtureAuthorizationExtensions.CreateVisibility());
 
         Assert.IsType<RedirectToPageResult>(await model.OnPostDeactivateAsync(active.Id, CancellationToken.None));
         Assert.Equal(active.Id, metadata.LastUpdatedId);
@@ -805,7 +805,7 @@ public sealed class ControlPlanePageModelFlowCoverageTests
     [Fact]
     public async Task MetadataFieldIndexDeactivateIgnoresMissingDefinition()
     {
-        var model = new MetadataIndexModel(new MetadataFieldServiceFake([]));
+        var model = new MetadataIndexModel(new MetadataFieldServiceFake([]), visibility: KnOwlFixtureAuthorizationExtensions.CreateVisibility());
 
         Assert.IsType<RedirectToPageResult>(await model.OnPostDeactivateAsync(Guid.NewGuid(), CancellationToken.None));
     }
@@ -814,7 +814,7 @@ public sealed class ControlPlanePageModelFlowCoverageTests
     public async Task MetadataFieldIndexShowsInactiveDefinitionWithoutActiveVersion()
     {
         var withoutActiveVersion = CreateDormantMetadataField();
-        var model = new MetadataIndexModel(new MetadataFieldServiceFake([withoutActiveVersion]));
+        var model = new MetadataIndexModel(new MetadataFieldServiceFake([withoutActiveVersion]), visibility: KnOwlFixtureAuthorizationExtensions.CreateVisibility());
 
         await model.OnGetAsync(CancellationToken.None);
 

@@ -3,11 +3,12 @@ using KnOwl.ControlPlane.WebUI.ButterMorph;
 using KnOwl.ControlPlane.Design.Core;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using KnOwl.Contracts.Authorization;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.MetadataFields;
 
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.metadata.read")]
-public class IndexModel(IContractFieldMetadataInteractionService metadataFields) : PageModel
+public class IndexModel(IContractFieldMetadataInteractionService metadataFields, KnOwlResourceVisibility visibility) : PageModel
 {
     public IReadOnlyList<MetadataFieldListItem> Fields { get; private set; } = [];
     public int TotalFields { get; private set; }
@@ -17,7 +18,8 @@ public class IndexModel(IContractFieldMetadataInteractionService metadataFields)
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
-        var entities = await metadataFields.GetAll(cancellationToken);
+        var entities = await visibility.FilterAsync(await metadataFields.GetAll(cancellationToken), KnOwlResourceKind.MetadataField,
+            "knowl.metadata.read", item => item.Id, cancellationToken);
 
         Search = Normalize(Search);
         var fieldRows = entities

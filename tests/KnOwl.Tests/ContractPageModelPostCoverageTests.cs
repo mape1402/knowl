@@ -610,7 +610,7 @@ public sealed class ContractPageModelPostCoverageTests
     public async Task TypeIndexSearchFiltersByDefinitionJson()
     {
         var (_, schemaTypes) = CreateEditableSchemaTypeFixture();
-        var model = new TypeIndexModel(schemaTypes) { Search = " needle " };
+        var model = new TypeIndexModel(schemaTypes, visibility: KnOwlFixtureAuthorizationExtensions.CreateVisibility()) { Search = " needle " };
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -623,7 +623,7 @@ public sealed class ContractPageModelPostCoverageTests
     public async Task TypeIndexDeactivateUpdatesSelectedType()
     {
         var (schemaType, schemaTypes) = CreateEditableSchemaTypeFixture();
-        var model = new TypeIndexModel(schemaTypes);
+        var model = new TypeIndexModel(schemaTypes, visibility: KnOwlFixtureAuthorizationExtensions.CreateVisibility());
 
         var result = await model.OnPostDeactivateAsync(schemaType.Id, CancellationToken.None);
 
@@ -636,7 +636,7 @@ public sealed class ContractPageModelPostCoverageTests
     public async Task TypeIndexDeactivateIgnoresMissingType()
     {
         var (_, schemaTypes) = CreateEditableSchemaTypeFixture();
-        var model = new TypeIndexModel(schemaTypes);
+        var model = new TypeIndexModel(schemaTypes, visibility: KnOwlFixtureAuthorizationExtensions.CreateVisibility());
 
         var result = await model.OnPostDeactivateAsync(Guid.NewGuid(), CancellationToken.None);
 

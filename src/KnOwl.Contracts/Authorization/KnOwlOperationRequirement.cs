@@ -4,6 +4,7 @@ namespace KnOwl.Contracts.Authorization;
 public sealed class KnOwlOperationRequirement
 {
     private readonly Func<IEnumerable<object?>, string?> _selector;
+    private readonly Func<IEnumerable<object?>, string?>? _resourceSelector;
 
     /// <summary>Initializes a fixed namespaced permission requirement.</summary>
     public KnOwlOperationRequirement(string permissionKey)
@@ -18,4 +19,18 @@ public sealed class KnOwlOperationRequirement
 
     /// <summary>Resolves the actual permission from the bound operation arguments.</summary>
     public string? Resolve(IEnumerable<object?> arguments) => _selector(arguments);
+
+    private KnOwlOperationRequirement(Func<IEnumerable<object?>, string?> selector,
+        Func<IEnumerable<object?>, string?> resourceSelector)
+    {
+        _selector = selector;
+        _resourceSelector = resourceSelector;
+    }
+
+    /// <summary>Binds the permission to a resource selected by the server from authoritative route arguments.</summary>
+    public KnOwlOperationRequirement WithResource(Func<IEnumerable<object?>, string?> resourceSelector)
+        => new(_selector, resourceSelector ?? throw new ArgumentNullException(nameof(resourceSelector)));
+
+    /// <summary>Resolves the ownership root without accepting an actor, team or privilege from the request.</summary>
+    public string? ResolveResource(IEnumerable<object?> arguments) => _resourceSelector?.Invoke(arguments);
 }

@@ -74,8 +74,10 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
     {
         var group = api.MapGroup("/schema-types").WithTags("KnOwl Control Plane Schema Types");
 
-        group.MapGet("/", async ([FromServices] ISchemaTypeInteractionService service, CancellationToken cancellationToken)
-            => Results.Ok((await service.GetAll(cancellationToken)).Select(x => x.ToResponse())))
+        group.MapGet("/", async ([FromServices] ISchemaTypeInteractionService service, CancellationToken cancellationToken,
+            [FromServices] IKnOwlAuthorizer? authorizer = null)
+            => Results.Ok((await new KnOwlResourceVisibility(authorizer).FilterAsync(await service.GetAll(cancellationToken),
+                KnOwlResourceKind.SchemaType, "knowl.schema-types.read", item => item.Id, cancellationToken)).Select(x => x.ToResponse())))
             .RequireKnOwlOperation(authorization, nameof(authorization.SchemaTypesReadPolicy), "knowl.schema-types.read");
 
         group.MapGet("/{id:guid}", async (Guid id, [FromServices] ISchemaTypeInteractionService service, CancellationToken cancellationToken)
@@ -170,8 +172,10 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
     {
         var group = api.MapGroup("/metadata-fields").WithTags("KnOwl Control Plane Metadata Fields");
 
-        group.MapGet("/", async ([FromServices] IContractFieldMetadataInteractionService service, CancellationToken cancellationToken)
-            => Results.Ok((await service.GetAll(cancellationToken)).Select(x => x.ToResponse())))
+        group.MapGet("/", async ([FromServices] IContractFieldMetadataInteractionService service, CancellationToken cancellationToken,
+            [FromServices] IKnOwlAuthorizer? authorizer = null)
+            => Results.Ok((await new KnOwlResourceVisibility(authorizer).FilterAsync(await service.GetAll(cancellationToken),
+                KnOwlResourceKind.MetadataField, "knowl.metadata.read", item => item.Id, cancellationToken)).Select(x => x.ToResponse())))
             .RequireKnOwlOperation(authorization, nameof(authorization.MetadataReadPolicy), "knowl.metadata.read");
 
         group.MapGet("/{id:guid}", async (Guid id, [FromServices] IContractFieldMetadataInteractionService service, CancellationToken cancellationToken)
@@ -261,8 +265,10 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
     {
         var group = api.MapGroup("/events").WithTags("KnOwl Control Plane Events");
 
-        group.MapGet("/", async ([FromServices] IEventInteractionService service, CancellationToken cancellationToken)
-            => Results.Ok((await service.GetAll(cancellationToken)).Select(x => x.ToResponse())))
+        group.MapGet("/", async ([FromServices] IEventInteractionService service, CancellationToken cancellationToken,
+            [FromServices] IKnOwlAuthorizer? authorizer = null)
+            => Results.Ok((await new KnOwlResourceVisibility(authorizer).FilterAsync(await service.GetAll(cancellationToken),
+                KnOwlResourceKind.EventDefinition, "knowl.events.read", item => item.Id, cancellationToken)).Select(x => x.ToResponse())))
             .RequireKnOwlOperation(authorization, nameof(authorization.EventsReadPolicy), "knowl.events.read");
 
         group.MapGet("/{id:guid}", async (Guid id, [FromServices] IEventInteractionService service, CancellationToken cancellationToken)
@@ -350,8 +356,10 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
     {
         var group = api.MapGroup("/commands").WithTags("KnOwl Control Plane Commands");
 
-        group.MapGet("/", async ([FromServices] ICommandInteractionService service, CancellationToken cancellationToken)
-            => Results.Ok((await service.GetAll(cancellationToken)).Select(x => x.ToResponse())))
+        group.MapGet("/", async ([FromServices] ICommandInteractionService service, CancellationToken cancellationToken,
+            [FromServices] IKnOwlAuthorizer? authorizer = null)
+            => Results.Ok((await new KnOwlResourceVisibility(authorizer).FilterAsync(await service.GetAll(cancellationToken),
+                KnOwlResourceKind.CommandDefinition, "knowl.commands.read", item => item.Id, cancellationToken)).Select(x => x.ToResponse())))
             .RequireKnOwlOperation(authorization, nameof(authorization.CommandsReadPolicy), "knowl.commands.read");
 
         group.MapGet("/{id:guid}", async (Guid id, [FromServices] ICommandInteractionService service, CancellationToken cancellationToken)

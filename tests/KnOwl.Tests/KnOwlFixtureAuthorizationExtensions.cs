@@ -17,6 +17,9 @@ internal static class KnOwlFixtureAuthorizationExtensions
         return services;
     }
 
+    /// <summary>Supplies explicit all-resource access to trusted business-only page-model fixtures.</summary>
+    internal static KnOwlResourceVisibility CreateVisibility() => new(new FixtureAuthorizer());
+
     private sealed class FixtureAuthorizer : IKnOwlAuthorizer
     {
         private readonly HashSet<string> _permissions = new KnOwlPermissionCatalog().Permissions

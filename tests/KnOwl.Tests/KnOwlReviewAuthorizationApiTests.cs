@@ -171,6 +171,89 @@ public sealed class KnOwlReviewAuthorizationApiTests
         Assert.False(Assert.Single(await audit.GetRecentAsync()).Succeeded);
     }
 
+    /// <summary>Contributor permissions do not bypass the owning team's membership on a direct definition URL.</summary>
+    [Theory]
+    [InlineData("events", true)]
+    [InlineData("events", false)]
+    [InlineData("commands", true)]
+    [InlineData("commands", false)]
+    public async Task DirectDefinitionReadRequiresOwnerMembership(string kind, bool isOwner)
+    {
+        var id = Guid.NewGuid();
+        var key = new KnOwlResourceKeyFactory().Create(kind == "events" ? KnOwlResourceKind.EventDefinition : KnOwlResourceKind.CommandDefinition, id);
+        var (authorizer, audit) = Authorizer("contributor", ownsResource: isOwner, resourceKey: key);
+        var events = DispatchProxy.Create<IEventInteractionService, ApplicationProbe>();
+        var commands = DispatchProxy.Create<ICommandInteractionService, ApplicationProbe>();
+        using var server = new HostBuilder().ConfigureWebHost(builder => builder.UseTestServer()
+            .ConfigureServices(services =>
+            {
+                services.AddRouting(); services.AddLogging(); services.AddSingleton(authorizer);
+                services.AddSingleton(events); services.AddSingleton(commands);
+            }).Configure(app =>
+            {
+                app.UseRouting();
+                app.UseEndpoints(endpoints => endpoints.MapKnOwlControlPlaneApi(new KnOwlApiAuthorizationOptions()));
+            })).Start();
+        using var response = await server.GetTestClient().GetAsync($"/api/v1/control-plane/{kind}/{id}");
+        Assert.Equal(isOwner ? HttpStatusCode.OK : HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(isOwner ? 1 : 0, ((ApplicationProbe)(object)events).Calls + ((ApplicationProbe)(object)commands).Calls);
+        if (!isOwner)
+        {
+            var denied = Assert.Single(await audit.GetRecentAsync());
+            Assert.False(denied.Succeeded);
+            Assert.Equal(key, denied.Metadata["resourceKey"]);
+        }
+    }
+
+    /// <summary>Collection responses contain only owned roots even when the actor has the contributor role.</summary>
+    [Theory]
+    [InlineData("events")]
+    [InlineData("commands")]
+    public async Task DefinitionListsExcludeNonOwnedResources(string kind)
+    {
+        var id = Guid.NewGuid();
+        var key = new KnOwlResourceKeyFactory().Create(kind == "events" ? KnOwlResourceKind.EventDefinition : KnOwlResourceKind.CommandDefinition, id);
+        var (authorizer, audit) = Authorizer("contributor", ownsResource: true, resourceKey: key);
+        var events = DispatchProxy.Create<IEventInteractionService, ApplicationProbe>();
+        var commands = DispatchProxy.Create<ICommandInteractionService, ApplicationProbe>();
+        ((ApplicationProbe)(object)events).EventRows = [new() { Id = id, Key = "owned", Name = "Owned" },
+            new() { Id = Guid.NewGuid(), Key = "secret", Name = "Unrelated team" }];
+        ((ApplicationProbe)(object)commands).CommandRows = [new() { Id = id, Key = "owned", Name = "Owned" },
+            new() { Id = Guid.NewGuid(), Key = "secret", Name = "Unrelated team" }];
+        using var server = new HostBuilder().ConfigureWebHost(builder => builder.UseTestServer()
+            .ConfigureServices(services =>
+            {
+                services.AddRouting(); services.AddLogging(); services.AddSingleton(authorizer);
+                services.AddSingleton(events); services.AddSingleton(commands);
+            }).Configure(app =>
+            {
+                app.UseRouting();
+                app.UseEndpoints(endpoints => endpoints.MapKnOwlControlPlaneApi(new KnOwlApiAuthorizationOptions()));
+            })).Start();
+        using var response = await server.GetTestClient().GetAsync($"/api/v1/control-plane/{kind}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var payload = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(id, Assert.Single(payload.RootElement.EnumerateArray()).GetProperty("id").GetGuid());
+        Assert.Empty(await audit.GetRecentAsync());
+    }
+
+    /// <summary>Search and total counts are computed after ownership filtering rather than exposing hidden definitions.</summary>
+    [Fact]
+    public async Task EventPageSearchAndCountDoNotLeakNonOwnedResources()
+    {
+        var id = Guid.NewGuid();
+        var key = new KnOwlResourceKeyFactory().Create(KnOwlResourceKind.EventDefinition, id);
+        var (authorizer, audit) = Authorizer("contributor", ownsResource: true, resourceKey: key);
+        var events = DispatchProxy.Create<IEventInteractionService, ApplicationProbe>();
+        ((ApplicationProbe)(object)events).EventRows = [new() { Id = id, Key = "owned", Name = "Owned" },
+            new() { Id = Guid.NewGuid(), Key = "secret", Name = "Secret" }];
+        var page = new KnOwl.ControlPlane.WebUI.Pages.Contracts.Events.IndexModel(events, new(authorizer)) { Search = "secret" };
+        await page.OnGetAsync(CancellationToken.None);
+        Assert.Equal(1, page.TotalEvents);
+        Assert.Empty(page.Events);
+        Assert.Empty(await audit.GetRecentAsync());
+    }
+
     /// <summary>Documentation import publishes immediately and therefore requires publication, rather than edit, permission.</summary>
     [Theory]
     [InlineData("viewer", false)]
@@ -251,6 +334,10 @@ public sealed class KnOwlReviewAuthorizationApiTests
     /// <summary>Records entry to the application boundary and rejects any unexpected business operation.</summary>
     public class ApplicationProbe : DispatchProxy
     {
+        /// <summary>Gets or sets the fixture's unfiltered event definitions.</summary>
+        public IReadOnlyList<EventDefinition> EventRows { get; set; } = [];
+        /// <summary>Gets or sets the fixture's unfiltered command definitions.</summary>
+        public IReadOnlyList<CommandDefinition> CommandRows { get; set; } = [];
         /// <summary>Gets the number of application calls made after authorization.</summary>
         public int Calls { get; private set; }
 
@@ -258,13 +345,22 @@ public sealed class KnOwlReviewAuthorizationApiTests
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
         {
             Calls++;
+            if (targetMethod?.DeclaringType == typeof(IEventInteractionService) && targetMethod.Name == "GetAll")
+                return Task.FromResult(EventRows);
+            if (targetMethod?.DeclaringType == typeof(ICommandInteractionService) && targetMethod.Name == "GetAll")
+                return Task.FromResult(CommandRows);
             if (targetMethod?.DeclaringType == typeof(IRuntimeDesignNodeRepository) && targetMethod.Name == "GetById")
                 return Task.FromResult<RuntimeDesignNode?>(null);
+            if (targetMethod?.DeclaringType == typeof(IEventInteractionService) && targetMethod.Name == "GetById")
+                return Task.FromResult<EventDefinition?>(new() { Id = (Guid)args![0]!, Key = "owned", Name = "Owned" });
+            if (targetMethod?.DeclaringType == typeof(ICommandInteractionService) && targetMethod.Name == "GetById")
+                return Task.FromResult<CommandDefinition?>(new() { Id = (Guid)args![0]!, Key = "owned", Name = "Owned" });
             throw new InvalidOperationException("Unexpected business operation after authorization.");
         }
     }
 
-    private (IKnOwlAuthorizer Authorizer, WolfAuthInMemoryPersistenceStore Store) Authorizer(string role, string? onlyPermission = null)
+    private (IKnOwlAuthorizer Authorizer, WolfAuthInMemoryPersistenceStore Store) Authorizer(string role, string? onlyPermission = null,
+        bool? ownsResource = null, string? resourceKey = null)
     {
         var actor = new WolfAuthSubject { SubjectId = "actual-actor", Provider = "test", ExternalUserId = "actual-actor" };
         var registry = new WolfAuthPermissionRegistryBuilder().AddKnOwlPermissions().Build();
@@ -273,9 +369,34 @@ public sealed class KnOwlReviewAuthorizationApiTests
             GrantKind = onlyPermission is null ? WolfAuthAssignmentGrantKind.Role : WolfAuthAssignmentGrantKind.Permission,
             RoleKey = onlyPermission is null ? new("knowl." + role) : null,
             PermissionKey = onlyPermission is null ? null : new(onlyPermission) }]);
-        var evaluator = new WolfAuthEvaluator(registry, new WolfAuthEffectiveAccessResolver(store, registry));
+        var ownership = DispatchProxy.Create<IWolfAuthResourceOwnershipStore, OwnershipProbe>();
+        var teams = DispatchProxy.Create<IWolfAuthTeamStore, OwnershipProbe>();
+        ((OwnershipProbe)(object)ownership).ResourceKey = resourceKey;
+        ((OwnershipProbe)(object)teams).IsOwner = ownsResource == true;
+        var evaluator = new WolfAuthEvaluator(registry, new WolfAuthEffectiveAccessResolver(store, registry),
+            ownershipStore: ownership, teamStore: teams);
         return (new KnOwlWolfAuthAuthorizer(evaluator, new Actors(actor), registry, new() { PolicyVersion = "v1" },
             store, store, NullLogger<KnOwlWolfAuthAuthorizer>.Instance), store);
+    }
+
+    /// <summary>Provides fixed directory facts to the real WolfAuth ownership evaluator without implementing its decision algorithm.</summary>
+    public class OwnershipProbe : DispatchProxy
+    {
+        /// <summary>Gets or sets the one resource reserved by this fixture.</summary>
+        public string? ResourceKey { get; set; }
+        /// <summary>Gets or sets whether the actual actor is a member of the owning team.</summary>
+        public bool IsOwner { get; set; }
+
+        /// <inheritdoc />
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => targetMethod?.Name switch
+        {
+            "FindOwnershipAsync" => ValueTask.FromResult<WolfAuthResourceOwnership?>(args?[0]?.ToString() == ResourceKey && ResourceKey is not null
+                ? new() { ResourceKey = ResourceKey, TeamKey = "owner-team" } : null),
+            "FindTeamAsync" => ValueTask.FromResult<WolfAuthTeam?>(new() { TeamKey = "owner-team", DisplayName = "Owner team" }),
+            "GetMembershipsAsync" => ValueTask.FromResult<IReadOnlyList<WolfAuthTeamMembership>>(
+                [new() { TeamKey = "owner-team", SubjectId = IsOwner ? "actual-actor" : "another-actor" }]),
+            _ => throw new InvalidOperationException("Unexpected ownership directory operation.")
+        };
     }
 
     private IHost Server(Reviews reviews, IKnOwlAuthorizer? authorizer, bool? hostPolicy = null) => new HostBuilder()

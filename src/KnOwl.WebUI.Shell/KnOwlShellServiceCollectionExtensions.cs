@@ -20,6 +20,7 @@ public static class KnOwlShellServiceCollectionExtensions
             services.Insert(0, ServiceDescriptor.Singleton<IConfigureOptions<ZoorceShellOptions>, KnOwlDefaultShellConfiguration>());
         services.AddHttpContextAccessor();
         services.TryAddScoped<KnOwlActionVisibility>();
+        services.TryAddScoped<KnOwl.Contracts.Authorization.KnOwlResourceVisibility>();
         services.TryAddScoped<KnOwlPageAuthorizationFilter>();
         services.TryAddEnumerable(ServiceDescriptor.Transient<IConfigureOptions<Microsoft.AspNetCore.Mvc.MvcOptions>, KnOwlAuthorizationMvcOptions>());
         services.AddOptions<KnOwlWolfAuthOptions>();

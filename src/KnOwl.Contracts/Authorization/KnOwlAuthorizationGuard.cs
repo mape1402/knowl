@@ -24,7 +24,8 @@ public sealed class KnOwlAuthorizationGuard(IKnOwlAuthorizer authorizer)
                 checkedAny = true;
                 var permission = requirement.Resolve(arguments);
                 if (string.IsNullOrWhiteSpace(permission)) return new() { IsAllowed = false, Reason = "unsupported-action" };
-                var result = await authorizer.AuthorizeAsync(new() { PermissionKey = permission }, cancellationToken);
+                var result = await authorizer.AuthorizeAsync(new() { PermissionKey = permission,
+                    ResourceKey = requirement.ResolveResource(arguments) }, cancellationToken);
                 if (result is null || string.IsNullOrWhiteSpace(result.Reason))
                     return new() { IsAllowed = false, Reason = "provider-error", PermissionKey = permission };
                 last = result with { PermissionKey = permission };

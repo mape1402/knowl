@@ -2,11 +2,12 @@ using KnOwl.ControlPlane.Application;
 using KnOwl.ControlPlane.Design.Core;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using KnOwl.Contracts.Authorization;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Commands;
 
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.commands.read")]
-public class IndexModel(ICommandInteractionService commands) : PageModel
+public class IndexModel(ICommandInteractionService commands, KnOwlResourceVisibility visibility) : PageModel
 {
     public IReadOnlyList<CommandDefinition> Commands { get; private set; } = [];
     public int TotalCommands { get; private set; }
@@ -16,7 +17,8 @@ public class IndexModel(ICommandInteractionService commands) : PageModel
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
-        var commandRows = await commands.GetAll(cancellationToken);
+        var commandRows = await visibility.FilterAsync(await commands.GetAll(cancellationToken), KnOwlResourceKind.CommandDefinition,
+            "knowl.commands.read", item => item.Id, cancellationToken);
         TotalCommands = commandRows.Count;
         Search = Normalize(Search);
         Commands = string.IsNullOrWhiteSpace(Search)
