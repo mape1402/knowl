@@ -5,7 +5,7 @@
     var newEventUrl = $"/buttermorph/payload-schema/designer?context={KnOwl.ControlPlane.WebUI.ButterMorph.KnOwlButterMorphContext.EventNew()}&mode=create&popup=true";
 }
 
-@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Events", "Global events and their versioned payload schemas.", "New event", newEventUrl, OpensDesigner: true, DesignerTitle: "New event", CreatesEvent: true))
+@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Events", "Global events and their versioned payload schemas.", "New event", newEventUrl, OpensDesigner: true, DesignerTitle: "New event", CreatesEvent: true, CreatePermission: "knowl.events.write"))
 
 @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("events-search", "Search events", Model.Search, "Name, key, description, version, status", Url.Page("/Contracts/Events/Index")!, Model.Events.Count, Model.TotalEvents))
 
@@ -25,5 +25,3 @@
     <script src="~/_content/KnOwl.ControlPlane.WebUI/js/buttermorph-knowl-host.js" asp-append-version="true"></script>
     <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
 }
-
-

@@ -1,3 +1,4 @@
+using KnOwl.Contracts.Authorization;
 namespace KnOwl.ControlPlane.WebUI.ButterMorph;
 
 using global::ButterMorph.SchemaDesign;
@@ -6,11 +7,13 @@ using KnOwl.ControlPlane.Application;
 using KnOwl.ControlPlane.Design.Core;
 
 /// <inheritdoc />
-public sealed class KnOwlFieldMetadataDesignerHost(IContractFieldMetadataInteractionService metadataFields) : IButterMorphFieldMetadataDesignerHost
+public sealed class KnOwlFieldMetadataDesignerHost(IContractFieldMetadataInteractionService metadataFields,
+    IKnOwlAuthorizer? authorizer = null) : IButterMorphFieldMetadataDesignerHost
 {
     /// <inheritdoc />
     public async Task<ButterMorphFieldMetadataDesignerLoadResult> Load(ButterMorphFieldMetadataDesignerLoadRequest request)
     {
+        await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer()).RequireAsync("knowl.metadata.read");
         var result = new ButterMorphFieldMetadataDesignerLoadResult
         {
             ShowManualActions = false
@@ -40,6 +43,7 @@ public sealed class KnOwlFieldMetadataDesignerHost(IContractFieldMetadataInterac
     /// <inheritdoc />
     public async Task<ButterMorphFieldMetadataDesignerSaveResult> Save(ButterMorphFieldMetadataDesignerSaveRequest request)
     {
+        await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer()).RequireAsync("knowl.metadata.write");
         try
         {
             return await SaveMetadataFieldAsync(request);
@@ -203,5 +207,3 @@ public sealed class KnOwlFieldMetadataDesignerHost(IContractFieldMetadataInterac
         return $"{version}.1";
     }
 }
-
-

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Types;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.read")]
 public class IndexModel(ISchemaTypeInteractionService schemaTypes) : PageModel
 {
     public IReadOnlyList<SchemaTypeDefinition> Types { get; private set; } = [];
@@ -26,6 +27,7 @@ public class IndexModel(ISchemaTypeInteractionService schemaTypes) : PageModel
             .ToList();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.write")]
     public async Task<IActionResult> OnPostDeactivateAsync(Guid id, CancellationToken cancellationToken)
     {
         var entity = await schemaTypes.GetById(id, cancellationToken: cancellationToken);

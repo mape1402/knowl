@@ -1,3 +1,4 @@
+using KnOwl.Contracts.Authorization;
 namespace KnOwl.ControlPlane.WebUI.ButterMorph;
 
 using KnOwl.Contracts.Artifacts;
@@ -16,11 +17,13 @@ public sealed class KnOwlPayloadSchemaViewerHost(
     IContractArtifactRepository artifacts,
     IContractReviewService? reviews = null,
     ISchemaTypeInteractionService? schemaTypes = null,
-    IContractFieldMetadataInteractionService? metadataFields = null) : IButterMorphPayloadSchemaViewerHost
+    IContractFieldMetadataInteractionService? metadataFields = null,
+    IKnOwlAuthorizer? authorizer = null) : IButterMorphPayloadSchemaViewerHost
 {
     /// <inheritdoc />
     public async Task<ButterMorphPayloadSchemaViewerLoadResult> Load(ButterMorphPayloadSchemaViewerLoadRequest request)
     {
+        await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer()).RequireAsync(ViewerPermission(request.ContextKey));
         var contextKey = request.ContextKey ?? string.Empty;
         if (TryReadCatalogContext(contextKey, "type-version:view:", out var typeId, out var typeVersionId) && schemaTypes is not null)
         {
@@ -151,5 +154,16 @@ public sealed class KnOwlPayloadSchemaViewerHost(
         if (!contextKey.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return false;
         var parts = contextKey[prefix.Length..].Split(':');
         return parts.Length == 2 && Guid.TryParse(parts[0], out definitionId) && Guid.TryParse(parts[1], out versionId);
+    }
+
+    private string ViewerPermission(string? context)
+    {
+        var kind = (context ?? string.Empty).Split(':')[0];
+        if (kind.StartsWith("event", StringComparison.OrdinalIgnoreCase)) return "knowl.events.read";
+        if (kind.StartsWith("command", StringComparison.OrdinalIgnoreCase)) return "knowl.commands.read";
+        if (kind.StartsWith("type-version", StringComparison.OrdinalIgnoreCase)) return "knowl.schema-types.read";
+        if (kind.StartsWith("metadata", StringComparison.OrdinalIgnoreCase)) return "knowl.metadata.read";
+        if (kind.StartsWith("review", StringComparison.OrdinalIgnoreCase)) return "knowl.reviews.read";
+        return "knowl.artifacts.read";
     }
 }

@@ -1,3 +1,4 @@
+using KnOwl.WebUI.Shell;
 using KnOwl.Runtime.Api;
 using KnOwl.Runtime.Application;
 using KnOwl.Runtime.Bootstrap.Grpc;

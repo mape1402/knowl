@@ -1,3 +1,4 @@
+using KnOwl.Contracts.Authorization;
 namespace KnOwl.ControlPlane.WebUI.ButterMorph;
 
 using global::ButterMorph.SchemaDesign;
@@ -8,11 +9,13 @@ using KnOwlSchemaTypeDefinition = KnOwl.ControlPlane.Design.Core.SchemaTypeDefin
 using ButterMorphSchemaTypeDefinition = global::ButterMorph.SchemaDesign.SchemaTypeDefinition;
 
 /// <inheritdoc />
-public sealed class KnOwlSchemaTypeDesignerHost(ISchemaTypeInteractionService schemaTypes) : IButterMorphSchemaTypeDesignerHost
+public sealed class KnOwlSchemaTypeDesignerHost(ISchemaTypeInteractionService schemaTypes,
+    IKnOwlAuthorizer? authorizer = null) : IButterMorphSchemaTypeDesignerHost
 {
     /// <inheritdoc />
     public async Task<ButterMorphSchemaTypeDesignerLoadResult> Load(ButterMorphSchemaTypeDesignerLoadRequest request)
     {
+        await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer()).RequireAsync("knowl.schema-types.read");
         var result = new ButterMorphSchemaTypeDesignerLoadResult
         {
             SchemaTypes = await LoadCatalogAsync(),
@@ -36,6 +39,7 @@ public sealed class KnOwlSchemaTypeDesignerHost(ISchemaTypeInteractionService sc
     /// <inheritdoc />
     public async Task<ButterMorphSchemaTypeDesignerSaveResult> Save(ButterMorphSchemaTypeDesignerSaveRequest request)
     {
+        await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer()).RequireAsync("knowl.schema-types.write");
         var definition = request.Definition;
         var now = DateTime.UtcNow;
         var definitionJson = KnOwlButterMorphDefinitionMapper.SerializeSchemaTypeDefinition(definition);
@@ -162,4 +166,3 @@ public sealed class KnOwlSchemaTypeDesignerHost(ISchemaTypeInteractionService sc
         return string.IsNullOrWhiteSpace(version) ? "1.0.0" : $"{version}.1";
     }
 }
-

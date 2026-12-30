@@ -11,6 +11,7 @@ namespace KnOwl.Runtime.WebUI.Pages.Artifacts;
 /// <summary>
 /// Shows one runtime artifact and its immutable payload schema snapshot.
 /// </summary>
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-artifacts.read")]
 public sealed class ViewModel(IRuntimeContractCatalogService catalog) : PageModel
 {
     /// <summary>

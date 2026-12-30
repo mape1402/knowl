@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.ContractArtifacts;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.artifacts.read")]
 public class IndexModel(IContractArtifactRepository artifacts) : PageModel
 {
     [BindProperty(SupportsGet = true)]

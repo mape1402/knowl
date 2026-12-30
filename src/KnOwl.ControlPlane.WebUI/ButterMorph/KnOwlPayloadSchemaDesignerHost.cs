@@ -1,3 +1,4 @@
+using KnOwl.Contracts.Authorization;
 namespace KnOwl.ControlPlane.WebUI.ButterMorph;
 
 using global::ButterMorph.SchemaDesign;
@@ -12,11 +13,13 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
     ICommandInteractionService commands,
     ISchemaTypeInteractionService schemaTypes,
     IContractFieldMetadataInteractionService metadataFields,
-    KnOwlButterMorphDraftStore draftStore) : IButterMorphPayloadSchemaDesignerHost
+    KnOwlButterMorphDraftStore draftStore,
+    IKnOwlAuthorizer? authorizer = null) : IButterMorphPayloadSchemaDesignerHost
 {
     /// <inheritdoc />
     public async Task<ButterMorphPayloadSchemaDesignerLoadResult> Load(ButterMorphPayloadSchemaDesignerLoadRequest request)
     {
+        await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer()).RequireAsync(PayloadPermission(request.ContextKey));
         var result = new ButterMorphPayloadSchemaDesignerLoadResult
         {
             Version = "Draft",
@@ -239,6 +242,7 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
     /// <inheritdoc />
     public async Task<ButterMorphPayloadSchemaDesignerSaveResult> Save(ButterMorphPayloadSchemaDesignerSaveRequest request)
     {
+        await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer()).RequireAsync(PayloadPermission(request.ContextKey));
         request.Definition.Version = "Draft";
         var schemaJson = KnOwlButterMorphDefinitionMapper.GetSchemaJson(request.Definition);
         if (request.ContextKey.StartsWith("event:new:", StringComparison.OrdinalIgnoreCase))
@@ -585,6 +589,19 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
             string.Equals(name, "TimeSpan", StringComparison.OrdinalIgnoreCase);
     }
 
+
+    private string PayloadPermission(string? context)
+    {
+        var parts = (context ?? string.Empty).Split(':');
+        if (parts.Length < 2) return "knowl.unsupported-designer";
+        var kind = parts[0].ToLowerInvariant();
+        var action = parts[1].ToLowerInvariant();
+        if (kind == "event" && action == "new") return "knowl.events.write";
+        if (kind is "command" or "command-create-request" or "command-create-reply" && action == "new")
+            return "knowl.commands.write";
+        if (kind is "event-version" or "command-version" or "command-version-request" or "command-version-reply")
+            return action switch { "new" => "knowl.contract-versions.create", "edit" => "knowl.contract-versions.edit",
+                _ => "knowl.unsupported-designer" };
+        return "knowl.unsupported-designer";
+    }
 }
-
-

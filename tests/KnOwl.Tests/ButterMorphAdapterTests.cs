@@ -503,7 +503,7 @@ public sealed class ButterMorphAdapterTests
             new CommandInteractionStub(),
             new SchemaTypeInteractionStub(),
             new MetadataInteractionStub([metadata]),
-            new KnOwlButterMorphDraftStore());
+            new KnOwlButterMorphDraftStore(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var result = await host.Load(new global::ButterMorph.Web.Razor.ButterMorphPayloadSchemaDesignerLoadRequest
         {
@@ -547,7 +547,7 @@ public sealed class ButterMorphAdapterTests
             new CommandInteractionStub(),
             new SchemaTypeInteractionStub(),
             new MetadataInteractionStub([entity]),
-            new KnOwlButterMorphDraftStore());
+            new KnOwlButterMorphDraftStore(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var result = await host.Load(new global::ButterMorph.Web.Razor.ButterMorphPayloadSchemaDesignerLoadRequest
         {
@@ -569,7 +569,7 @@ public sealed class ButterMorphAdapterTests
             new CommandInteractionStub(),
             new SchemaTypeInteractionStub(),
             new MetadataInteractionStub(),
-            new KnOwlButterMorphDraftStore());
+            new KnOwlButterMorphDraftStore(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var result = await host.Load(new global::ButterMorph.Web.Razor.ButterMorphPayloadSchemaDesignerLoadRequest
         {
@@ -591,7 +591,7 @@ public sealed class ButterMorphAdapterTests
             commands,
             new SchemaTypeInteractionStub(),
             new MetadataInteractionStub(),
-            new KnOwlButterMorphDraftStore());
+            new KnOwlButterMorphDraftStore(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var result = await host.Save(new global::ButterMorph.Web.Razor.ButterMorphPayloadSchemaDesignerSaveRequest
         {
@@ -634,7 +634,7 @@ public sealed class ButterMorphAdapterTests
             new CommandInteractionStub(),
             new SchemaTypeInteractionStub(),
             new MetadataInteractionStub(),
-            new KnOwlButterMorphDraftStore());
+            new KnOwlButterMorphDraftStore(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var result = await host.Save(new global::ButterMorph.Web.Razor.ButterMorphPayloadSchemaDesignerSaveRequest
         {
@@ -680,7 +680,7 @@ public sealed class ButterMorphAdapterTests
             commands,
             new SchemaTypeInteractionStub(),
             new MetadataInteractionStub(),
-            new KnOwlButterMorphDraftStore());
+            new KnOwlButterMorphDraftStore(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var result = await host.Save(new global::ButterMorph.Web.Razor.ButterMorphPayloadSchemaDesignerSaveRequest
         {
@@ -778,7 +778,7 @@ public sealed class ButterMorphAdapterTests
             commands,
             new SchemaTypeInteractionStub(),
             new MetadataInteractionStub(),
-            new KnOwlButterMorphDraftStore());
+            new KnOwlButterMorphDraftStore(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var newEvent = await host.Load(new global::ButterMorph.Web.Razor.ButterMorphPayloadSchemaDesignerLoadRequest { ContextKey = KnOwlButterMorphContext.EventVersion(eventId) });
         var editEvent = await host.Load(new global::ButterMorph.Web.Razor.ButterMorphPayloadSchemaDesignerLoadRequest { ContextKey = KnOwlButterMorphContext.EditEventVersion(eventVersionId) });
@@ -824,7 +824,7 @@ public sealed class ButterMorphAdapterTests
             commands,
             new SchemaTypeInteractionStub(),
             new MetadataInteractionStub(),
-            store);
+            store, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var missingEvent = await host.Save(CreatePayloadSave(KnOwlButterMorphContext.EventVersion(Guid.NewGuid()), "1.0.0"));
         events.VersionExistsResult = true;
@@ -1055,7 +1055,7 @@ public sealed class ButterMorphAdapterTests
             ]
         };
         schemaTypes.ActiveVersions = schemaTypes.Types.Single().Versions.ToList();
-        var host = new KnOwlSchemaTypeDesignerHost(schemaTypes);
+        var host = new KnOwlSchemaTypeDesignerHost(schemaTypes, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var loaded = await host.Load(new global::ButterMorph.Web.Razor.ButterMorphSchemaTypeDesignerLoadRequest { ContextKey = KnOwlButterMorphContext.NewTypeVersion(typeId) });
         schemaTypes.KeyExistsResult = true;
@@ -1107,7 +1107,7 @@ public sealed class ButterMorphAdapterTests
             ]
         };
         var fields = new MetadataInteractionStub([metadata]) { Entity = metadata };
-        var host = new KnOwlFieldMetadataDesignerHost(fields);
+        var host = new KnOwlFieldMetadataDesignerHost(fields, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var loadedEdit = await host.Load(new global::ButterMorph.Web.Razor.ButterMorphFieldMetadataDesignerLoadRequest { ContextKey = KnOwlButterMorphContext.EditMetadataField(fieldId) });
         var loadedNewVersion = await host.Load(new global::ButterMorph.Web.Razor.ButterMorphFieldMetadataDesignerLoadRequest { ContextKey = KnOwlButterMorphContext.NewMetadataFieldVersion(fieldId) });
@@ -1165,7 +1165,7 @@ public sealed class ButterMorphAdapterTests
             ]
         };
         var fields = new MetadataInteractionStub([blankVersion, previewVersion]) { Entity = blankVersion };
-        var host = new KnOwlFieldMetadataDesignerHost(fields);
+        var host = new KnOwlFieldMetadataDesignerHost(fields, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var blankLoaded = await host.Load(new global::ButterMorph.Web.Razor.ButterMorphFieldMetadataDesignerLoadRequest
         {
@@ -1314,7 +1314,7 @@ public sealed class ButterMorphAdapterTests
             },
             schemaTypes,
             new MetadataInteractionStub(),
-            new KnOwlButterMorphDraftStore());
+            new KnOwlButterMorphDraftStore(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var newEvent = await host.Load(new ButterMorphPayloadSchemaDesignerLoadRequest { ContextKey = KnOwlButterMorphContext.EventNew() });
         var newCommand = await host.Load(new ButterMorphPayloadSchemaDesignerLoadRequest { ContextKey = KnOwlButterMorphContext.CommandNew() });
@@ -1363,7 +1363,7 @@ public sealed class ButterMorphAdapterTests
             },
             new SchemaTypeInteractionStub(),
             new MetadataInteractionStub(),
-            new KnOwlButterMorphDraftStore());
+            new KnOwlButterMorphDraftStore(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var missingEventVersion = await host.Save(CreatePayloadSave(KnOwlButterMorphContext.EditEventVersion(Guid.NewGuid()), "1.0.0"));
         var missingCommandRequest = await host.Save(CreatePayloadSave(KnOwlButterMorphContext.EditCommandVersionRequest(Guid.NewGuid()), "1.0.0"));
@@ -1533,7 +1533,7 @@ public sealed class ButterMorphAdapterTests
         var host = new KnOwlLanguageTypeMappingHost(
             new SchemaTypeInteractionStub { ActiveVersions = [version] },
             new LanguageTypeMappingInteractionStub([mapping]),
-            new LanguageTypeBundleInteractionStub([bundle]));
+            new LanguageTypeBundleInteractionStub([bundle]), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var result = await host.Load(new ButterMorphLanguageTypeMappingLoadRequest
         {
@@ -1575,7 +1575,7 @@ public sealed class ButterMorphAdapterTests
         var host = new KnOwlLanguageTypeMappingHost(
             new SchemaTypeInteractionStub(),
             new LanguageTypeMappingInteractionStub([mapping]),
-            new LanguageTypeBundleInteractionStub());
+            new LanguageTypeBundleInteractionStub(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var result = await host.Load(new ButterMorphLanguageTypeMappingLoadRequest
         {
@@ -1594,7 +1594,7 @@ public sealed class ButterMorphAdapterTests
         var host = new KnOwlLanguageTypeMappingHost(
             new SchemaTypeInteractionStub(),
             mappings,
-            new LanguageTypeBundleInteractionStub());
+            new LanguageTypeBundleInteractionStub(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var result = await host.SaveProfile(new ButterMorphLanguageTypeMappingSaveRequest
         {
@@ -1631,7 +1631,7 @@ public sealed class ButterMorphAdapterTests
         var host = new KnOwlPayloadSchemaViewerHost(
             new EventInteractionStub { Version = new EventVersion { Id = eventVersionId, PayloadSchemaJson = eventJson } },
             new CommandInteractionStub { Version = new CommandVersion { Id = commandVersionId, PayloadSchemaJson = requestJson, ReplyPayloadSchemaJson = replyJson } },
-            new ContractArtifactRepositoryStub([artifact]));
+            new ContractArtifactRepositoryStub([artifact]), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var eventResult = await host.Load(new ButterMorphPayloadSchemaViewerLoadRequest { ContextKey = KnOwlButterMorphContext.ViewEventVersion(eventVersionId) });
         var commandRequestResult = await host.Load(new ButterMorphPayloadSchemaViewerLoadRequest { ContextKey = KnOwlButterMorphContext.ViewCommandVersionRequest(commandVersionId) });
@@ -1650,7 +1650,7 @@ public sealed class ButterMorphAdapterTests
         var host = new KnOwlPayloadSchemaViewerHost(
             new EventInteractionStub(),
             new CommandInteractionStub(),
-            new ContractArtifactRepositoryStub());
+            new ContractArtifactRepositoryStub(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var result = await host.Load(new ButterMorphPayloadSchemaViewerLoadRequest { ContextKey = "unknown" });
 

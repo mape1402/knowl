@@ -19,7 +19,7 @@
         <h1 class="od-page-title">Runtime Nodes</h1>
         <p class="od-page-subtitle">Execution engines available for releases.</p>
     </div>
-    <knowl-create-action id="create-knowl-controlplane-webui-pages-contracts-runtimenodes-index-cshtml" label="Create runtime node" data-knowl-create-class="js-open-runtime-wizard" data-mode="new"></knowl-create-action>
+    <knowl-create-action knowl-permission="knowl.runtime-nodes.manage" id="create-knowl-controlplane-webui-pages-contracts-runtimenodes-index-cshtml" label="Create runtime node" data-knowl-create-class="js-open-runtime-wizard" data-mode="new"></knowl-create-action>
 </div>
 
 @await Html.PartialAsync("_StatusMessageBox", Model.StatusMessage)
@@ -80,10 +80,10 @@ else
                         <div class="d-flex align-items-start gap-2">
                             @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = node.IsEnabled ? "Enabled" : "Disabled", Tone = node.IsEnabled && node.Status == RuntimeNodeStatus.Active ? "success" : "neutral" })
                             <knowl-menu text="Node actions">
-                                <button role="menuitem" class="z-menu-item js-open-runtime-wizard" type="button">Configure</button>
+                                <button knowl-permission="knowl.runtime-nodes.manage" role="menuitem" class="z-menu-item js-open-runtime-wizard" type="button">Configure</button>
                                 <button role="menuitem" class="z-menu-item js-open-runtime-details" type="button">Details</button>
 
-                                        <form method="post"
+                                        <form knowl-permission="knowl.runtime-nodes.manage" method="post"
                                               asp-page-handler="SetEnabled"
                                               class="od-inline-form"
                                               data-status-transition-form
@@ -98,14 +98,14 @@ else
                                     @if (canCheckConnection)
                                     {
 
-                                            <form method="post" asp-page-handler="ValidateConnection" class="od-inline-form">
+                                            <form knowl-permission="knowl.runtime-connections.manage" method="post" asp-page-handler="ValidateConnection" class="od-inline-form">
                                                 <input type="hidden" name="runtimeNodeId" value="@node.Id" />
                                                 <button role="menuitem" class="z-menu-item" type="submit">Check connection</button>
                                             </form>
 
                                     }
 
-                                        <form method="post"
+                                        <form knowl-permission="knowl.runtime-nodes.manage" method="post"
                                               asp-page-handler="Delete"
                                               class="od-inline-form"
                                               data-status-transition-form
@@ -205,7 +205,7 @@ else
                                 <p class="od-item-meta">Runtime identity and environment dependency.</p>
                             </div>
                         </div>
-                        <form method="post" asp-page-handler="WizardUpsert" id="runtimeBasicForm" data-runtime-wizard-form>
+                        <form knowl-permission="knowl.runtime-nodes.manage" method="post" asp-page-handler="WizardUpsert" id="runtimeBasicForm" data-runtime-wizard-form>
                             <input type="hidden" name="Input.Id" data-runtime-field="id" />
                             <input type="hidden" name="Input.DistributionMode" data-runtime-field="distributionMode" value="Pull" />
                             <input type="hidden" name="Input.EndpointBaseUri" data-runtime-field="endpointBaseUri" />
@@ -245,7 +245,7 @@ else
                                 <p class="od-item-meta">Choose who moves release artifacts.</p>
                             </div>
                         </div>
-                        <form method="post" asp-page-handler="WizardUpsert" id="runtimePolicyForm" data-runtime-wizard-form>
+                        <form knowl-permission="knowl.runtime-nodes.manage" method="post" asp-page-handler="WizardUpsert" id="runtimePolicyForm" data-runtime-wizard-form>
                             <input type="hidden" name="Input.Id" data-runtime-field="id" />
                             <input type="hidden" name="Input.Name" data-runtime-field="name" />
                             <input type="hidden" name="Input.Code" data-runtime-field="code" />
@@ -301,7 +301,7 @@ else
                                 <button type="button" class="z-button z-button-primary z-button-sm" id="runtimeGenerateCredentialsButton">Generate credentials</button>
                             </div>
                         </div>
-                        <form method="post" asp-page-handler="WizardGenerateCredentials" id="runtimeGenerateCredentialForm" class="d-none" data-runtime-wizard-form>
+                        <form knowl-permission="knowl.runtime-connections.manage" method="post" asp-page-handler="WizardGenerateCredentials" id="runtimeGenerateCredentialForm" class="d-none" data-runtime-wizard-form>
                             <input type="hidden" name="CredentialInput.RuntimeNodeId" data-runtime-field="id" />
                         </form>
                         <div class="knowl-message-box knowl-message-info mt-3">
@@ -323,7 +323,7 @@ else
                             <div class="od-info-tile"><span>Endpoint</span><strong id="runtimeVerifyEndpoint">-</strong></div>
                             <div class="od-info-tile"><span>Readiness</span><strong id="runtimeVerifyReadiness">-</strong></div>
                         </div>
-                        <form method="post" asp-page-handler="WizardValidateConnection" id="runtimeValidateForm" class="d-none" data-runtime-wizard-form>
+                        <form knowl-permission="knowl.runtime-connections.manage" method="post" asp-page-handler="WizardValidateConnection" id="runtimeValidateForm" class="d-none" data-runtime-wizard-form>
                             <input type="hidden" name="runtimeNodeId" data-runtime-field="id" />
                         </form>
                         <div class="d-flex flex-wrap gap-2 mt-3">
@@ -341,7 +341,7 @@ else
 </knowl-dialog>
 
 <knowl-dialog id="runtimeImportCredentialsModal" title="Import Runtime credentials" size="wide">
-            <form method="post" asp-page-handler="WizardImportCredentials" id="runtimeImportCredentialForm" data-runtime-wizard-form>
+            <form knowl-permission="knowl.runtime-connections.manage" method="post" asp-page-handler="WizardImportCredentials" id="runtimeImportCredentialForm" data-runtime-wizard-form>
                 <div class="knowl-dialog-header">
                     <div>
                         <h5 class="knowl-dialog-title" id="runtimeImportCredentialsModalLabel">Import Runtime credentials</h5>

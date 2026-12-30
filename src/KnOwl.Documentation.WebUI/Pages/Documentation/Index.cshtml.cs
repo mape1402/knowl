@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.Documentation.WebUI.Pages.Documentation;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.documentation.read")]
 public sealed class IndexModel(IDocumentationInteractionService documentation) : PageModel
 {
     public IReadOnlyList<KnOwl.Documentation.DocumentationSpace> Spaces { get; private set; } = [];
@@ -19,6 +20,7 @@ public sealed class IndexModel(IDocumentationInteractionService documentation) :
         await Load(search, cancellationToken);
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.documentation.write")]
     public async Task<IActionResult> OnPostCreateSpaceAsync(string? search, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)

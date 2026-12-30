@@ -6,6 +6,7 @@ using ButterMorphLanguageTypeBundle = global::ButterMorph.Language.ButterMorphLa
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.TypeBundles;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.registry.read")]
 public class IndexModel(ILanguageTypeBundleInteractionService bundles) : PageModel
 {
     public IReadOnlyList<TypeBundleCard> Items { get; private set; } = [];
@@ -36,6 +37,7 @@ public class IndexModel(ILanguageTypeBundleInteractionService bundles) : PageMod
             .ToArray();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.registry.write")]
     public async Task<IActionResult> OnPostSaveBundleAsync([FromBody] ButterMorphLanguageTypeBundle bundle, CancellationToken cancellationToken)
     {
         if (bundle is null)
@@ -48,6 +50,7 @@ public class IndexModel(ILanguageTypeBundleInteractionService bundles) : PageMod
         return new JsonResult(new { succeeded = true, message = "Type bundle saved." });
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.registry.write")]
     public async Task<IActionResult> OnPostDeactivateAsync(Guid id, CancellationToken cancellationToken)
     {
         await bundles.SetActive(id, isActive: false, DateTime.UtcNow, cancellationToken);

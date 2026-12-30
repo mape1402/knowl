@@ -4,6 +4,7 @@
 @using KnOwl.Contracts.Artifacts
 @using Zoorce.Web.UI.Foundation.Components
 @using Microsoft.AspNetCore.Html
+@inject KnOwl.WebUI.Shell.KnOwlActionVisibility ActionVisibility
 @{
     var review = Model.Review;
     ViewData["Title"] = $"Review · {review.Name} {Model.VersionLabel}";
@@ -57,18 +58,18 @@
                     <span class="knowl-review-section-label">Available actions</span>
                     @if (review.Decision == ContractReviewDecision.Pending)
                     {
-                        <form method="post" asp-page-handler="Action" data-status-transition-form data-confirm-title="Approve review" data-confirm-message="Record approval for @review.ContractKey @(string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft" : review.VersionNumber)? Application remains a separate action." data-confirm-label="Approve review">
+                        <form knowl-permission="knowl.contract-versions.approve" method="post" asp-page-handler="Action" data-status-transition-form data-confirm-title="Approve review" data-confirm-message="Record approval for @review.ContractKey @(string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft" : review.VersionNumber)? Application remains a separate action." data-confirm-label="Approve review">
                             <input type="hidden" name="revision" value="@review.Revision" /><input type="hidden" name="action" value="approve" />
                             <button class="z-button z-button-primary knowl-review-primary-action" type="submit"><i class="bi bi-check2" aria-hidden="true"></i>Approve review</button>
                         </form>
-                        <div class="knowl-review-secondary-actions"><button type="button" class="z-button z-button-danger" data-review-dialog="review-reject">Reject</button><button type="button" class="z-button z-button-secondary" data-review-dialog="review-abort">Abort</button></div>
+                        <div class="knowl-review-secondary-actions"><button type="button" class="z-button z-button-danger" knowl-permission="knowl.contract-versions.reject" data-review-dialog="review-reject">Reject</button><button type="button" class="z-button z-button-secondary" knowl-permission="knowl.contract-versions.submit" data-review-dialog="review-abort">Abort</button></div>
                     }
                     else
                     {
                         @if (review.Decision == ContractReviewDecision.Approved)
                         {
                             <p class="knowl-review-action-note">Approved. Apply the decision to perform @review.Operation.ToString().ToLowerInvariant() and create its lifecycle artifact.</p>
-                            <form method="post" asp-page-handler="Action" data-status-transition-form data-confirm-title="Apply approved review" data-confirm-message="Perform @review.Operation for @review.ContractKey @(string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft" : review.VersionNumber)?" data-confirm-label="Apply @review.Operation">
+                            <form knowl-permission="knowl.contract-versions.apply" method="post" asp-page-handler="Action" data-status-transition-form data-confirm-title="Apply approved review" data-confirm-message="Perform @review.Operation for @review.ContractKey @(string.IsNullOrWhiteSpace(review.VersionNumber) ? "Draft" : review.VersionNumber)?" data-confirm-label="Apply @review.Operation">
                                 <input type="hidden" name="revision" value="@review.Revision" /><input type="hidden" name="action" value="apply" />
                                 @if (review.Operation == ContractReviewOperation.Publish && string.IsNullOrWhiteSpace(review.VersionNumber))
                                 {
@@ -77,7 +78,7 @@
                                 <button class="z-button z-button-primary knowl-review-primary-action" type="submit">Apply @review.Operation</button>
                             </form>
                         }
-                        <button type="button" class="z-button z-button-secondary" data-review-dialog="review-abort">Abort review</button>
+                        <button type="button" class="z-button z-button-secondary" knowl-permission="knowl.contract-versions.submit" data-review-dialog="review-abort">Abort review</button>
                     }
                 </div>
             }
@@ -89,6 +90,7 @@
 {
     @foreach (var action in (review.Decision == ContractReviewDecision.Pending ? new[] { "reject", "abort" } : new[] { "abort" }))
     {
+        if (!await ActionVisibility.CanAsync(action == "reject" ? "knowl.contract-versions.reject" : "knowl.contract-versions.submit")) { continue; }
         var label = action == "reject" ? "Reject review" : "Abort review";
         @await Component.InvokeAsync("ZoorceDialog", new ZoorceDialogOptions
         {

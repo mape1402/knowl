@@ -8,7 +8,7 @@
     <knowl-card class="event-editor">
         <h1 class="z-visually-hidden">Edit command</h1>
 
-        <form method="post">
+        <form knowl-permission="knowl.commands.write" method="post">
             <div asp-validation-summary="All" class="z-message z-message-danger"></div>
             <knowl-field asp-for="Id" kind="Hidden" />
 
@@ -35,4 +35,3 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 }
-

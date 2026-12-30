@@ -5,7 +5,7 @@
     var newBundleUrl = "/buttermorph/language-type-bundles/designer?mode=create&popup=true";
 }
 
-@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Type Bundles", "Language-native custom type bundles available to ButterMorph mappings.", "New type bundle", newBundleUrl, OpensDesigner: true, DesignerTitle: "New type bundle"))
+@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Type Bundles", "Language-native custom type bundles available to ButterMorph mappings.", "New type bundle", newBundleUrl, OpensDesigner: true, DesignerTitle: "New type bundle", CreatePermission: "knowl.registry.write"))
 
 @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("type-bundles-search", "Search type bundles", Model.Search, "Assembly, language, version, description, status", Url.Page("/Contracts/TypeBundles/Index")!, Model.Items.Count, Model.TotalItems))
 

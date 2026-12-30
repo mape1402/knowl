@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Commands;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.commands.read")]
 public class IndexModel(ICommandInteractionService commands) : PageModel
 {
     public IReadOnlyList<CommandDefinition> Commands { get; private set; } = [];
@@ -23,6 +24,7 @@ public class IndexModel(ICommandInteractionService commands) : PageModel
             : commandRows.Where(MatchesSearch).ToArray();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.commands.write")]
     public async Task<IActionResult> OnPostDeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         await commands.Delete(id, cancellationToken);

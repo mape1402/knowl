@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Commands;
 
 /// <summary>Creates an unnumbered editable contract draft.</summary>
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.commands.read")]
 public class NewVersionModel(
     ICommandInteractionService commands,
     ISchemaTypeInteractionService schemaTypes,
@@ -56,6 +57,7 @@ public class NewVersionModel(
         return Page();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.contract-versions.create")]
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         var entity = await commands.GetById(CommandId, cancellationToken: cancellationToken);

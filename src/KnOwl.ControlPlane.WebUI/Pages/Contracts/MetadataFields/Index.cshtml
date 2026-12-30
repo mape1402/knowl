@@ -5,7 +5,7 @@
     var designerUrl = "/buttermorph/metadata-fields/designer?mode=create&popup=true";
 }
 
-@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Custom Fields", "Dynamic fields available for schema and field metadata.", "New field", designerUrl, OpensDesigner: true, DesignerTitle: "New custom field", DesignerRedirectUrl: Url.Page("/Contracts/MetadataFields/Index")))
+@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Custom Fields", "Dynamic fields available for schema and field metadata.", "New field", designerUrl, OpensDesigner: true, DesignerTitle: "New custom field", DesignerRedirectUrl: Url.Page("/Contracts/MetadataFields/Index"), CreatePermission: "knowl.metadata.write"))
 
 @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("metadata-fields-search", "Search custom fields", Model.Search, "Name, key, description, data type, applies to, version", Url.Page("/Contracts/MetadataFields/Index")!, Model.Fields.Count, Model.TotalFields))
 
@@ -25,4 +25,3 @@
     <script src="~/_content/KnOwl.ControlPlane.WebUI/js/buttermorph-knowl-host.js" asp-append-version="true"></script>
     <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
 }
-

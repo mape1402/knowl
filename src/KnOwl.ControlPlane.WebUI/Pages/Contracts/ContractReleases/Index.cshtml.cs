@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.ContractReleases;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.releases.read")]
 public class IndexModel(
     IContractReleaseRepository releases,
     IContractArtifactRepository artifacts,
@@ -38,6 +39,7 @@ public class IndexModel(
         await Load(cancellationToken);
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.releases.create")]
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         Input.ArtifactIds = Input.ArtifactIds.Distinct().ToList();
@@ -212,6 +214,7 @@ public class IndexModel(
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.releases.read")]
 public sealed class ReleaseInput
 {
     public string? Name { get; set; }

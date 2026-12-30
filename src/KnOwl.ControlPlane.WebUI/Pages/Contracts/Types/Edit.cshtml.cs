@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Types;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.read")]
 public class EditModel(ISchemaTypeInteractionService schemaTypes) : PageModel
 {
     [BindProperty]
@@ -33,6 +34,7 @@ public class EditModel(ISchemaTypeInteractionService schemaTypes) : PageModel
         return Page();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.write")]
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Types;
 
 /// <summary>Loads the selected data type version for its read-only ButterMorph viewer.</summary>
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.read")]
 public class VersionModel(ISchemaTypeInteractionService schemaTypes) : PageModel
 {
     public SchemaTypeDefinition? TypeDefinition { get; private set; }
@@ -20,6 +21,7 @@ public class VersionModel(ISchemaTypeInteractionService schemaTypes) : PageModel
         return result ?? Page();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.write")]
     public async Task<IActionResult> OnPostDeactivateVersionAsync(Guid id, Guid versionId, CancellationToken cancellationToken)
     {
         try

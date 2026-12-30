@@ -16,27 +16,27 @@ public static class KnOwlDocumentationEndpointRouteBuilderExtensions
 
         api.MapGet("/spaces", async ([FromServices] IDocumentationInteractionService docs, CancellationToken cancellationToken)
             => Results.Ok((await docs.GetSpaces(cancellationToken)).Select(x => x.ToResponse())))
-            .RequireKnOwlPolicy(authorization.DocumentationReadPolicy);
+            .RequireKnOwlOperation(authorization, nameof(authorization.DocumentationReadPolicy), "knowl.documentation.read");
 
         api.MapPost("/spaces", async ([FromBody] UpsertDocumentationSpaceRequest request, [FromServices] IDocumentationInteractionService docs, CancellationToken cancellationToken)
             => Results.Ok((await docs.UpsertSpace(request.Key, request.Name, request.Description, request.IsActive, cancellationToken)).ToResponse()))
-            .RequireKnOwlPolicy(authorization.DocumentationWritePolicy);
+            .RequireKnOwlOperation(authorization, nameof(authorization.DocumentationWritePolicy), "knowl.documentation.write");
 
         api.MapGet("/spaces/{spaceKey}/topics", async (string spaceKey, [FromServices] IDocumentationInteractionService docs, CancellationToken cancellationToken)
             => Results.Ok((await docs.GetTopics(spaceKey, cancellationToken)).Select(x => x.ToResponse())))
-            .RequireKnOwlPolicy(authorization.DocumentationReadPolicy);
+            .RequireKnOwlOperation(authorization, nameof(authorization.DocumentationReadPolicy), "knowl.documentation.read");
 
         api.MapPost("/spaces/{spaceKey}/topics", async (string spaceKey, [FromBody] UpsertDocumentationTopicRequest request, [FromServices] IDocumentationInteractionService docs, CancellationToken cancellationToken)
             => Results.Ok((await docs.UpsertTopic(spaceKey, request.Key, request.Name, request.Description, request.IsActive, cancellationToken)).ToResponse()))
-            .RequireKnOwlPolicy(authorization.DocumentationWritePolicy);
+            .RequireKnOwlOperation(authorization, nameof(authorization.DocumentationWritePolicy), "knowl.documentation.write");
 
         api.MapGet("/spaces/{spaceKey}/topics/{topicKey}/pages", async (string spaceKey, string topicKey, [FromServices] IDocumentationInteractionService docs, CancellationToken cancellationToken)
             => Results.Ok((await docs.GetPages(spaceKey, topicKey, cancellationToken)).Select(x => x.ToResponse())))
-            .RequireKnOwlPolicy(authorization.DocumentationReadPolicy);
+            .RequireKnOwlOperation(authorization, nameof(authorization.DocumentationReadPolicy), "knowl.documentation.read");
 
         api.MapPost("/spaces/{spaceKey}/topics/{topicKey}/pages", async (string spaceKey, string topicKey, [FromBody] UpsertDocumentationPageRequest request, [FromServices] IDocumentationInteractionService docs, CancellationToken cancellationToken)
             => Results.Ok((await docs.UpsertPage(spaceKey, topicKey, request.Key, request.Title, request.Description, request.IsActive, cancellationToken)).ToResponse()))
-            .RequireKnOwlPolicy(authorization.DocumentationWritePolicy);
+            .RequireKnOwlOperation(authorization, nameof(authorization.DocumentationWritePolicy), "knowl.documentation.write");
 
         api.MapPost("/pages/{pageId:guid}/versions", async (Guid pageId, HttpRequest request, [FromServices] IDocumentationInteractionService docs, CancellationToken cancellationToken) =>
         {
@@ -52,7 +52,7 @@ public static class KnOwlDocumentationEndpointRouteBuilderExtensions
             await using var stream = file.OpenReadStream();
             var imported = await docs.ImportVersion(new DocumentationVersionInput(pageId, version, file.FileName, file.ContentType, stream, string.IsNullOrWhiteSpace(entryPath) ? null : entryPath), cancellationToken);
             return Results.Created($"/api/v1/documentation/page-versions/{imported.Id}", imported.ToResponse());
-        }).DisableAntiforgery().RequireKnOwlPolicy(authorization.DocumentationWritePolicy);
+        }).DisableAntiforgery().RequireKnOwlOperation(authorization, nameof(authorization.DocumentationWritePolicy), "knowl.documentation.publish");
 
         endpoints.MapKnOwlDocumentationBrowseEndpoints(authorization);
         return endpoints;
@@ -64,17 +64,17 @@ public static class KnOwlDocumentationEndpointRouteBuilderExtensions
 
         endpoints.MapGet("/docs/{spaceKey}/{topicKey}/{pageKey}", async (string spaceKey, string topicKey, string pageKey, [FromServices] IDocumentationInteractionService docs, CancellationToken cancellationToken)
             => await RenderPage(spaceKey, topicKey, pageKey, "latest", docs, cancellationToken))
-            .RequireKnOwlPolicy(authorization.DocumentationReadPolicy);
+            .RequireKnOwlOperation(authorization, nameof(authorization.DocumentationReadPolicy), "knowl.documentation.read");
 
         endpoints.MapGet("/docs/{spaceKey}/{topicKey}/{pageKey}/{version}", async (string spaceKey, string topicKey, string pageKey, string version, [FromServices] IDocumentationInteractionService docs, CancellationToken cancellationToken)
             => await RenderPage(spaceKey, topicKey, pageKey, version, docs, cancellationToken))
-            .RequireKnOwlPolicy(authorization.DocumentationReadPolicy);
+            .RequireKnOwlOperation(authorization, nameof(authorization.DocumentationReadPolicy), "knowl.documentation.read");
 
         endpoints.MapGet("/docs/{spaceKey}/{topicKey}/{pageKey}/{version}/source.md", async (string spaceKey, string topicKey, string pageKey, string version, [FromServices] IDocumentationInteractionService docs, CancellationToken cancellationToken) =>
         {
             var rendered = await docs.Render(spaceKey, topicKey, pageKey, version, cancellationToken);
             return rendered is null ? Results.NotFound() : Results.File(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(rendered.Markdown)), "text/markdown", $"{pageKey}-{rendered.Version.VersionNumber}.md");
-        }).RequireKnOwlPolicy(authorization.DocumentationDownloadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.DocumentationDownloadPolicy), "knowl.documentation.download");
 
         endpoints.MapGet("/docs/{spaceKey}/{topicKey}/{pageKey}/{version}/package.zip", async (string spaceKey, string topicKey, string pageKey, string version, [FromServices] IDocumentationInteractionService docs, CancellationToken cancellationToken) =>
         {
@@ -82,7 +82,7 @@ public static class KnOwlDocumentationEndpointRouteBuilderExtensions
             if (rendered is null) return Results.NotFound();
             var package = await docs.BuildSourcePackage(rendered.Version.Id, cancellationToken);
             return Results.File(package.Content, "application/zip", package.FileName);
-        }).RequireKnOwlPolicy(authorization.DocumentationDownloadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.DocumentationDownloadPolicy), "knowl.documentation.download");
 
         endpoints.MapGet("/docs/assets/{assetId:guid}", async (Guid assetId, [FromServices] IDocumentationInteractionService docs, CancellationToken cancellationToken) =>
         {
@@ -90,7 +90,7 @@ public static class KnOwlDocumentationEndpointRouteBuilderExtensions
             if (asset is null) return Results.NotFound();
             var content = await docs.OpenAsset(asset, cancellationToken);
             return Results.File(content, asset.ContentType, asset.IsDownloadable ? asset.FileName : null);
-        }).RequireKnOwlPolicy(authorization.DocumentationReadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.DocumentationReadPolicy), "knowl.documentation.read");
 
         return endpoints;
     }

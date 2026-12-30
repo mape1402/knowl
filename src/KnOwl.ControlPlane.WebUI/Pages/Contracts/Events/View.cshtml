@@ -25,7 +25,7 @@
 
             @if (Model.Event is not null)
             {
-                <knowl-create-action id="create-knowl-controlplane-webui-pages-contracts-events-view-cshtml" label="New version"
+                <knowl-create-action knowl-permission="knowl.contract-versions.create" id="create-knowl-controlplane-webui-pages-contracts-events-view-cshtml" label="New version"
                         data-buttermorph-url="@newVersionUrl"
                         data-buttermorph-title="New version of @Model.Event.Name"
                         data-buttermorph-redirect-url="@Url.Page("/Contracts/Events/View", new { id = Model.Event.Id })"></knowl-create-action>

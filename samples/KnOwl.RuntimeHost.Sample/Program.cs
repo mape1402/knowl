@@ -1,9 +1,18 @@
+using KnOwl.Contracts.Authorization;
 using KnOwl.TestHosting;
 using KnOwl.Runtime.Bootstrap;
 using KnOwl.Runtime.Storage.EntityFramework.Data;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddScoped<IKnOwlAuthorizer>(_ => new KnOwlDevelopmentAuthorizer(builder.Environment.EnvironmentName));
+}
+else
+{
+    builder.Services.AddScoped<IKnOwlAuthorizer, KnOwlDenyAuthorizer>();
+}
 builder.AddKnOwlTestHosting("KnOwlRuntimeDb", false);
 var migrationsAssembly = typeof(Program).Assembly.GetName().Name!;
 var storageSchema = builder.Configuration["RuntimeStorage:Schema"];

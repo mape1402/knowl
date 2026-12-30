@@ -12,7 +12,7 @@
     <div class="event-list-actions">
         @if (Model.Space is not null)
         {
-            <knowl-create-action id="create-knowl-documentation-webui-pages-documentation-space-cshtml" label="New topic" data-z-dialog-open="#newTopicModal"></knowl-create-action>
+            <knowl-create-action knowl-permission="knowl.documentation.write" id="create-knowl-documentation-webui-pages-documentation-space-cshtml" label="New topic" data-z-dialog-open="#newTopicModal"></knowl-create-action>
         }
 
     </div>
@@ -53,7 +53,7 @@
 @if (Model.Space is not null)
 {
     <knowl-dialog id="newTopicModal" title="New documentation topic" size="wide">
-                <form method="post" asp-page-handler="CreateTopic" asp-route-spaceId="@Model.Space.Id">
+                <form knowl-permission="knowl.documentation.write" method="post" asp-page-handler="CreateTopic" asp-route-spaceId="@Model.Space.Id">
                     <div class="knowl-dialog-header">
                         <h5 class="knowl-dialog-title" id="newTopicModalLabel">New topic for @Model.Space.Name</h5>
                         <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>

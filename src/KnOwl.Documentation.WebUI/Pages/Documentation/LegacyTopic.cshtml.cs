@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.Documentation.WebUI.Pages.Documentation;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.documentation.read")]
 public sealed class LegacyTopicModel(IDocumentationInteractionService documentation) : PageModel
 {
     public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken cancellationToken)

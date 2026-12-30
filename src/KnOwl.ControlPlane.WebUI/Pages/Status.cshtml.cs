@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace KnOwl.ControlPlane.WebUI.Pages;
 
 /// <summary>Displays unavailable browser resources without losing navigation or changing the error status.</summary>
+[Microsoft.AspNetCore.Authorization.AllowAnonymous]
 public sealed class StatusModel : PageModel
 {
     /// <summary>Gets the HTTP failure code shown in the page.</summary>

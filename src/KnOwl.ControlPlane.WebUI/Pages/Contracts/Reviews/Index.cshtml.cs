@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Reviews;
 
 /// <summary>Displays storage-filtered review submissions and retained history across all contract versions.</summary>
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.reviews.read")]
 public sealed class IndexModel(IContractReviewService reviews) : PageModel
 {
     [BindProperty(SupportsGet = true)] public string? Search { get; set; }

@@ -62,17 +62,17 @@ public static class KnOwlRuntimeApiEndpointRouteBuilderExtensions
 
     private static void MapArtifacts(RouteGroupBuilder api, KnOwlApiAuthorizationOptions authorization)
     {
-        var group = api.MapGroup("/artifacts").WithTags("KnOwl Runtime Artifacts");
+        var group = api.MapGroup("/artifacts").WithTags("KnOwl Runtime Artifacts").AddEndpointFilter<KnOwlRuntimeAuthorizationFilter>();
 
         group.MapGet("/", async ([FromServices] IRuntimeContractCatalogService catalog, CancellationToken cancellationToken)
             => Results.Ok((await catalog.GetAll(cancellationToken)).Select(x => x.ToResponse())))
-            .RequireKnOwlPolicy(authorization.RuntimeArtifactsReadPolicy);
+            .RequireKnOwlOperation(authorization, nameof(authorization.RuntimeArtifactsReadPolicy), "knowl.runtime-artifacts.read");
 
         group.MapGet("/events/{eventKey}/versions/{versionNumber}", async (string eventKey, string versionNumber, [FromServices] IRuntimeContractCatalogService catalog, CancellationToken cancellationToken)
             => await catalog.GetEvent(eventKey, versionNumber, cancellationToken) is { } artifact
                 ? Results.Ok(artifact.ToResponse())
                 : Results.NotFound())
-            .RequireKnOwlPolicy(authorization.RuntimeArtifactsReadPolicy);
+            .RequireKnOwlOperation(authorization, nameof(authorization.RuntimeArtifactsReadPolicy), "knowl.runtime-artifacts.read");
 
         group.MapGet("/commands/{commandKey}/versions/{versionNumber}", async (string commandKey, string versionNumber, [FromServices] IRuntimeContractCatalogService catalog, CancellationToken cancellationToken) =>
         {
@@ -84,22 +84,22 @@ public static class KnOwlRuntimeApiEndpointRouteBuilderExtensions
                     versionNumber,
                     artifacts.RequestArtifact.ToResponse(),
                     artifacts.ReplyArtifact?.ToResponse()));
-        }).RequireKnOwlPolicy(authorization.RuntimeArtifactsReadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RuntimeArtifactsReadPolicy), "knowl.runtime-artifacts.read");
     }
 
     private static void MapControlPlanes(RouteGroupBuilder api, KnOwlApiAuthorizationOptions authorization)
     {
-        var group = api.MapGroup("/control-planes").WithTags("KnOwl Runtime Control Planes");
+        var group = api.MapGroup("/control-planes").WithTags("KnOwl Runtime Control Planes").AddEndpointFilter<KnOwlRuntimeAuthorizationFilter>();
 
         group.MapGet("/", async ([FromServices] IRuntimeDesignNodeRepository repository, CancellationToken cancellationToken)
             => Results.Ok((await repository.GetAll(cancellationToken)).Select(x => x.ToResponse())))
-            .RequireKnOwlPolicy(authorization.RuntimeNodesReadPolicy);
+            .RequireKnOwlOperation(authorization, nameof(authorization.RuntimeNodesReadPolicy), "knowl.runtime-nodes.read");
 
         group.MapGet("/{id:guid}", async (Guid id, [FromServices] IRuntimeDesignNodeRepository repository, CancellationToken cancellationToken)
             => await repository.GetById(id, cancellationToken) is { } node
                 ? Results.Ok(node.ToResponse())
                 : Results.NotFound())
-            .RequireKnOwlPolicy(authorization.RuntimeNodesReadPolicy);
+            .RequireKnOwlOperation(authorization, nameof(authorization.RuntimeNodesReadPolicy), "knowl.runtime-nodes.read");
 
         group.MapPost("/", async ([FromBody] UpsertRuntimeDesignNodeRequest request, [FromServices] IRuntimeDesignNodeConnectionService service, CancellationToken cancellationToken) =>
         {
@@ -116,7 +116,7 @@ public static class KnOwlRuntimeApiEndpointRouteBuilderExtensions
             return request.Id is null
                 ? Results.Created($"/api/v1/runtime/control-planes/{node.Id}", node.ToResponse())
                 : Results.Ok(node.ToResponse());
-        }).RequireKnOwlPolicy(authorization.RuntimeConnectionsManagePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RuntimeConnectionsManagePolicy), "knowl.runtime-connections.manage");
 
         group.MapPost("/{id:guid}/credentials/generate", async (Guid id, string issuerBaseUrl, [FromServices] IRuntimeDesignNodeRepository repository, [FromServices] IRuntimeDesignNodeConnectionService service, CancellationToken cancellationToken) =>
         {
@@ -127,7 +127,7 @@ public static class KnOwlRuntimeApiEndpointRouteBuilderExtensions
 
             var package = await service.GenerateCredentialPackage(id, issuerBaseUrl, cancellationToken);
             return Results.Ok(new RuntimeCredentialPackageResponse(package.Json));
-        }).RequireKnOwlPolicy(authorization.RuntimeConnectionsManagePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RuntimeConnectionsManagePolicy), "knowl.runtime-connections.manage");
 
         group.MapPost("/{id:guid}/credentials/import", async (Guid id, [FromBody] ImportRuntimeDesignNodeCredentialPackageRequest request, [FromServices] IRuntimeDesignNodeRepository repository, [FromServices] IRuntimeDesignNodeConnectionService service, CancellationToken cancellationToken) =>
         {
@@ -142,7 +142,7 @@ public static class KnOwlRuntimeApiEndpointRouteBuilderExtensions
                 Package = request.CredentialPackageJson
             }, cancellationToken);
             return Results.NoContent();
-        }).RequireKnOwlPolicy(authorization.RuntimeConnectionsManagePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RuntimeConnectionsManagePolicy), "knowl.runtime-connections.manage");
 
         group.MapPost("/{id:guid}/connect/validate", async (Guid id, [FromServices] IRuntimeDesignNodeRepository repository, [FromServices] IRuntimeDesignNodeConnectionService service, CancellationToken cancellationToken) =>
         {
@@ -153,11 +153,11 @@ public static class KnOwlRuntimeApiEndpointRouteBuilderExtensions
 
             var result = await service.ValidateConnection(id, cancellationToken);
             return Results.Ok(new RuntimeConnectionValidationResponse(result.Succeeded, result.Message));
-        }).RequireKnOwlPolicy(authorization.RuntimeConnectionsManagePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RuntimeConnectionsManagePolicy), "knowl.runtime-connections.manage");
 
         group.MapGet("/{sourceKey}/artifacts/pending", async (string sourceKey, [FromServices] IControlPlaneArtifactPullService pull, CancellationToken cancellationToken)
             => Results.Ok(await pull.GetPending(sourceKey, cancellationToken)))
-            .RequireKnOwlPolicy(authorization.RuntimeArtifactsReadPolicy);
+            .RequireKnOwlOperation(authorization, nameof(authorization.RuntimeArtifactsReadPolicy), "knowl.runtime-artifacts.read");
 
         group.MapPost("/{sourceKey}/artifacts/{releaseTargetId:guid}/apply", async (string sourceKey, Guid releaseTargetId, [FromServices] IControlPlaneArtifactPullService pull, CancellationToken cancellationToken) =>
         {
@@ -167,10 +167,9 @@ public static class KnOwlRuntimeApiEndpointRouteBuilderExtensions
                 result.Accepted,
                 result.Status,
                 result.Message));
-        }).RequireKnOwlPolicy(authorization.RuntimeArtifactsApplyPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RuntimeArtifactsApplyPolicy), "knowl.runtime-artifacts.apply");
     }
 
     private static RouteHandlerBuilder RequireKnOwlPolicy(this RouteHandlerBuilder builder, string? policy)
         => string.IsNullOrWhiteSpace(policy) ? builder : builder.RequireAuthorization(policy);
 }
-

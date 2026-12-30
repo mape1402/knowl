@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.MetadataFields;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.metadata.read")]
 public class IndexModel(IContractFieldMetadataInteractionService metadataFields) : PageModel
 {
     public IReadOnlyList<MetadataFieldListItem> Fields { get; private set; } = [];
@@ -31,6 +32,7 @@ public class IndexModel(IContractFieldMetadataInteractionService metadataFields)
             .ToList();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.metadata.write")]
     public async Task<IActionResult> OnPostDeactivateAsync(Guid id, CancellationToken cancellationToken)
     {
         var entity = await metadataFields.GetById(id, cancellationToken: cancellationToken);

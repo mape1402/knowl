@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Types;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.read")]
 public class NewVersionModel(ISchemaTypeInteractionService schemaTypes) : PageModel
 {
     [BindProperty]
@@ -47,6 +48,7 @@ public class NewVersionModel(ISchemaTypeInteractionService schemaTypes) : PageMo
         return Page();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.write")]
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         var entity = await schemaTypes.GetById(TypeId, cancellationToken: cancellationToken);

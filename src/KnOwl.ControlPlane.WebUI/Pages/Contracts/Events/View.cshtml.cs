@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Events;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.events.read")]
 public class ViewModel(
     IEventInteractionService events,
     IContractVersionPromotionService promotion,
@@ -60,6 +61,7 @@ public class ViewModel(
         return Page();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.contract-versions.promote", LifecycleTransition = true)]
     public async Task<IActionResult> OnPostTransitionAsync(Guid id, Guid versionId, ContractVersionStatus targetStatus, CancellationToken cancellationToken)
     {
         try

@@ -23,7 +23,7 @@
     <div class="event-list-actions">
         @if (Model.PageItem is not null)
         {
-            <knowl-create-action id="create-knowl-documentation-webui-pages-documentation-page-cshtml" label="Upload version" data-z-dialog-open="#newVersionModal"></knowl-create-action>
+            <knowl-create-action knowl-permission="knowl.documentation.publish" id="create-knowl-documentation-webui-pages-documentation-page-cshtml" label="Upload version" data-z-dialog-open="#newVersionModal"></knowl-create-action>
         }
         @if (Model.Topic is not null)
         {
@@ -74,7 +74,7 @@
 @if (Model.PageItem is not null)
 {
     <knowl-dialog id="newVersionModal" title="Upload documentation version" size="wide">
-                <form method="post" enctype="multipart/form-data" asp-page-handler="UploadVersion" asp-route-spaceId="@Model.Space?.Id" asp-route-topicId="@Model.Topic?.Id" asp-route-pageId="@Model.PageItem.Id">
+                <form knowl-permission="knowl.documentation.publish" method="post" enctype="multipart/form-data" asp-page-handler="UploadVersion" asp-route-spaceId="@Model.Space?.Id" asp-route-topicId="@Model.Topic?.Id" asp-route-pageId="@Model.PageItem.Id">
                     <div class="knowl-dialog-header">
                         <h5 class="knowl-dialog-title" id="newVersionModalLabel">Upload version for @Model.PageItem.Title</h5>
                         <button type="button" class="z-icon-button" data-z-dialog-close aria-label="Close">×</button>

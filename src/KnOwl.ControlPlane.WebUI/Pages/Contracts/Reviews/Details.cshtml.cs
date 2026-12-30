@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Reviews;
 
 /// <summary>Inspects the submitted snapshot and handles explicit optimistic review actions.</summary>
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.reviews.read")]
 public sealed class DetailsModel(IContractReviewService reviews, IContractReviewRepository repository) : PageModel
 {
     public ContractReview Review { get; private set; } = null!;
@@ -34,6 +35,7 @@ public sealed class DetailsModel(IContractReviewService reviews, IContractReview
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException) { SourceAvailable = false; }
         return Page();
     }
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.contract-versions.review", ReviewAction = true)]
     public async Task<IActionResult> OnPostActionAsync(Guid id, long revision, string action, string? reason, CancellationToken cancellationToken)
     {
         try

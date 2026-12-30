@@ -16,6 +16,7 @@ namespace KnOwl.Runtime.WebUI.Pages;
 /// <summary>
 /// Renders the runtime dashboard using the deployed catalog and configured control-plane nodes.
 /// </summary>
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.portal.read")]
 public sealed class IndexModel(
     IRuntimeContractCatalogService catalog,
     IRuntimeDesignNodeRepository designNodes,
@@ -128,4 +129,3 @@ public sealed record RuntimeControlPlaneSummary(
             credentialSummary);
     }
 }
-

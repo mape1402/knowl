@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.RuntimeEnvironments;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.registry.read")]
 public class IndexModel(IRuntimeEnvironmentRepository environments) : PageModel
 {
     public IReadOnlyList<RuntimeEnvironment> Environments { get; private set; } = [];
@@ -23,6 +24,7 @@ public class IndexModel(IRuntimeEnvironmentRepository environments) : PageModel
         await Load(cancellationToken);
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.registry.write")]
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
@@ -72,6 +74,7 @@ public class IndexModel(IRuntimeEnvironmentRepository environments) : PageModel
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.registry.read")]
 public sealed class RuntimeEnvironmentInput
 {
     public Guid? Id { get; set; }

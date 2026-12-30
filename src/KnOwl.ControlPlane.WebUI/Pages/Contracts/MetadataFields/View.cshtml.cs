@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.MetadataFields;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.metadata.read")]
 public class ViewModel(IContractFieldMetadataInteractionService metadataFields) : PageModel
 {
     public ContractFieldMetadataDefinition? Field { get; private set; }
@@ -50,6 +51,7 @@ public class ViewModel(IContractFieldMetadataInteractionService metadataFields) 
         return Page();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.metadata.write")]
     public async Task<IActionResult> OnPostDeactivateVersionAsync(Guid id, Guid versionId, CancellationToken cancellationToken)
     {
         try

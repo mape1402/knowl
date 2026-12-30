@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Events;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.events.read")]
 public class IndexModel(IEventInteractionService events) : PageModel
 {
     public IReadOnlyList<EventDefinition> Events { get; private set; } = [];
@@ -23,6 +24,7 @@ public class IndexModel(IEventInteractionService events) : PageModel
             : eventRows.Where(MatchesSearch).ToArray();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.events.write")]
     public async Task<IActionResult> OnPostDeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         await events.Delete(id, cancellationToken);

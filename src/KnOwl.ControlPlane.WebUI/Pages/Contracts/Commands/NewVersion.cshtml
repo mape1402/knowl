@@ -10,7 +10,7 @@
     <knowl-card class="event-editor">
         <h1 class="z-visually-hidden">New version of @Model.CommandName</h1>
 
-        <form id="event-editor-form" method="post">
+        <form knowl-permission="knowl.commands.write" id="event-editor-form" method="post">
             <div asp-validation-summary="All" class="z-message z-message-danger"></div>
             <knowl-field asp-for="CommandId" kind="Hidden" />
             <knowl-field asp-for="PayloadSchemaJson" kind="Hidden" id="payload-schema-json" />
@@ -33,7 +33,7 @@
                             <h2 class="section-heading event-schema-title">Command request</h2>
                             <small class="text-muted" data-buttermorph-payload-status>The previous request is loaded in ButterMorph for editing.</small>
                         </div>
-                        <button type="button"
+                        <button knowl-permission="knowl.commands.write" type="button"
                                 class="z-button z-button-secondary z-button-sm"
                                 data-buttermorph-url="@designerUrl"
                                 data-buttermorph-title="Command request schema"
@@ -50,7 +50,7 @@
                             <h2 class="section-heading event-schema-title">Command reply</h2>
                             <small class="text-muted" data-buttermorph-payload-status>The reply schema is optional.</small>
                         </div>
-                        <button type="button"
+                        <button knowl-permission="knowl.commands.write" type="button"
                                 class="z-button z-button-secondary z-button-sm"
                                 data-buttermorph-url="@replyDesignerUrl"
                                 data-buttermorph-title="Command reply schema"
@@ -74,4 +74,3 @@
     <script src="~/_content/KnOwl.ControlPlane.WebUI/js/buttermorph-knowl-host.js" asp-append-version="true"></script>
     <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
 }
-

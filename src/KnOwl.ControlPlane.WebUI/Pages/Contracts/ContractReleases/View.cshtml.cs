@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.ContractReleases;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.releases.read")]
 public class ViewModel(
     IContractReleaseRepository releases,
     IArtifactDeliveryInteractionService delivery,
@@ -39,6 +40,7 @@ public class ViewModel(
         return Release is null ? NotFound() : Page();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.releases.execute")]
     public async Task<IActionResult> OnPostPushTargetAsync(Guid id, Guid targetId, CancellationToken cancellationToken)
     {
         var result = await delivery.Push(targetId, cancellationToken: cancellationToken);
@@ -46,6 +48,7 @@ public class ViewModel(
         return RedirectToPage(new { id });
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.releases.execute")]
     public async Task<IActionResult> OnPostPushAllAsync(Guid id, CancellationToken cancellationToken)
     {
         var result = await releaseExecution.Execute(id, User?.Identity?.Name ?? "web-ui", cancellationToken);

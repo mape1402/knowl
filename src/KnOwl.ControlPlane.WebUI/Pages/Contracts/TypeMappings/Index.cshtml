@@ -5,7 +5,7 @@
     var newMappingUrl = "/buttermorph/language-type-mappings/designer?mode=create&popup=true";
 }
 
-@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Type Mappings", "Language type mapping packages used by ButterMorph code viewers.", "New type mapping", newMappingUrl, OpensDesigner: true, DesignerTitle: "New type mapping"))
+@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Type Mappings", "Language type mapping packages used by ButterMorph code viewers.", "New type mapping", newMappingUrl, OpensDesigner: true, DesignerTitle: "New type mapping", CreatePermission: "knowl.registry.write"))
 
 @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("type-mappings-search", "Search type mappings", Model.Search, "Name, key, language, description, status", Url.Page("/Contracts/TypeMappings/Index")!, Model.Items.Count, Model.TotalItems))
 

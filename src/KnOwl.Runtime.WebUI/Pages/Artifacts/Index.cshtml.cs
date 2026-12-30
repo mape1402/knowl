@@ -9,6 +9,7 @@ namespace KnOwl.Runtime.WebUI.Pages.Artifacts;
 /// <summary>
 /// Lists contract artifacts currently stored in KnOwl Runtime.
 /// </summary>
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-artifacts.read")]
 public sealed class IndexModel(IRuntimeContractCatalogService catalog) : PageModel
 {
     /// <summary>

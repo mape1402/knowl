@@ -39,7 +39,7 @@
         <p class="od-page-subtitle">Distribution sources connected to this Runtime.</p>
     </div>
     <div class="event-list-actions">
-        <knowl-create-action id="create-knowl-runtime-webui-pages-controlplanes-index-cshtml" label="New connection" data-knowl-create-class="js-open-control-plane-wizard" data-mode="new"></knowl-create-action>
+        <knowl-create-action knowl-permission="knowl.runtime-connections.manage" id="create-knowl-runtime-webui-pages-controlplanes-index-cshtml" label="New connection" data-knowl-create-class="js-open-control-plane-wizard" data-mode="new"></knowl-create-action>
     </div>
 </div>
 
@@ -113,21 +113,21 @@ else
                      data-can-check-connection="@((node.IsEnabled && node.Status == RuntimeDesignNodeStatus.Enabled && node.DistributionMode is DistributionMode.Pull or DistributionMode.Hybrid).ToString().ToLowerInvariant())">
                     <div class="runtime-card-top">
                         <div>
-                            <h3><button type="button" class="runtime-connection-title js-open-control-plane-wizard">@node.Name</button></h3>
+                            <h3><button knowl-disable-when-denied="true" knowl-permission="knowl.runtime-connections.manage" type="button" class="runtime-connection-title js-open-control-plane-wizard">@node.Name</button></h3>
                             <p>@node.Key</p>
                         </div>
                         <div class="runtime-card-controls">
                             @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = node.IsEnabled ? "Enabled" : node.Status.ToString(), Tone = node.IsEnabled && node.Status == RuntimeDesignNodeStatus.Enabled ? "success" : "warning" })
                             <knowl-menu text="Connection actions">
-                                    <button role="menuitem" class="z-menu-item js-open-control-plane-wizard" type="button">Configure</button>
-                                    <form method="post" asp-page-handler="SetEnabled" class="runtime-inline-form">
+                                    <button knowl-permission="knowl.runtime-connections.manage" role="menuitem" class="z-menu-item js-open-control-plane-wizard" type="button">Configure</button>
+                                    <form knowl-permission="knowl.runtime-connections.manage" method="post" asp-page-handler="SetEnabled" class="runtime-inline-form">
                                         <input type="hidden" name="designNodeId" value="@node.Id" />
                                         <input type="hidden" name="isEnabled" value="@(!node.IsEnabled)" />
                                         <button role="menuitem" class="z-menu-item" type="submit">@(node.IsEnabled ? "Suspend connection" : "Enable connection")</button>
                                     </form>
                                     @if (canCheckConnection)
                                     {
-                                        <form method="post" asp-page-handler="ValidateConnection" class="runtime-inline-form">
+                                        <form knowl-permission="knowl.runtime-connections.manage" method="post" asp-page-handler="ValidateConnection" class="runtime-inline-form">
                                             <input type="hidden" name="designNodeId" value="@node.Id" />
                                             <button role="menuitem" class="z-menu-item" type="submit">Check connection</button>
                                         </form>
@@ -142,7 +142,7 @@ else
                     <p class="runtime-card-description">@(string.IsNullOrWhiteSpace(node.Description) ? "No description." : node.Description)</p>
                     <div class="runtime-card-footer">
                         <span>Updated @node.UpdatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
-                        <button class="z-button z-button-secondary z-button-sm js-open-control-plane-wizard" type="button">Configure</button>
+                        <button knowl-permission="knowl.runtime-connections.manage" class="z-button z-button-secondary z-button-sm js-open-control-plane-wizard" type="button">Configure</button>
                     </div>
                 </knowl-card>
         }
@@ -165,7 +165,7 @@ else
                                 <p>Runtime-local identity for the Control Plane.</p>
                             </div>
                         </div>
-                        <form method="post" asp-page-handler="WizardUpsert" id="controlPlaneBasicForm" data-control-plane-wizard-form>
+                        <form knowl-permission="knowl.runtime-connections.manage" method="post" asp-page-handler="WizardUpsert" id="controlPlaneBasicForm" data-control-plane-wizard-form>
                             <input type="hidden" name="Input.Id" data-control-plane-field="id" />
                             <input type="hidden" name="Input.DistributionMode" data-control-plane-field="distributionMode" value="Hybrid" />
                             <input type="hidden" name="Input.EndpointBaseUri" data-control-plane-field="endpointBaseUri" />
@@ -193,7 +193,7 @@ else
                                 <p>Choose how this Runtime and Control Plane exchange releases.</p>
                             </div>
                         </div>
-                        <form method="post" asp-page-handler="WizardUpsert" id="controlPlanePolicyForm" data-control-plane-wizard-form>
+                        <form knowl-permission="knowl.runtime-connections.manage" method="post" asp-page-handler="WizardUpsert" id="controlPlanePolicyForm" data-control-plane-wizard-form>
                             <input type="hidden" name="Input.Id" data-control-plane-field="id" />
                             <input type="hidden" name="Input.Name" data-control-plane-field="name" />
                             <input type="hidden" name="Input.Key" data-control-plane-field="key" />
@@ -227,7 +227,7 @@ else
                                 <button type="button" class="z-button z-button-primary z-button-sm" id="controlPlaneGenerateCredentialsButton">Generate credentials</button>
                             </div>
                         </div>
-                        <form method="post" asp-page-handler="WizardGenerateCredentials" id="controlPlaneGenerateCredentialForm" class="d-none" data-control-plane-wizard-form>
+                        <form knowl-permission="knowl.runtime-connections.manage" method="post" asp-page-handler="WizardGenerateCredentials" id="controlPlaneGenerateCredentialForm" class="d-none" data-control-plane-wizard-form>
                             <input type="hidden" name="designNodeId" data-control-plane-field="id" />
                         </form>
                         <div class="runtime-info-grid">
@@ -268,7 +268,7 @@ else
                             <div><span>Remote runtime node</span><strong id="controlPlaneVerifyRemoteNode">-</strong></div>
                             <div><span>Readiness</span><strong id="controlPlaneVerifyReadiness">-</strong></div>
                         </div>
-                        <form method="post" asp-page-handler="WizardValidateConnection" id="controlPlaneValidateForm" class="d-none" data-control-plane-wizard-form>
+                        <form knowl-permission="knowl.runtime-connections.manage" method="post" asp-page-handler="WizardValidateConnection" id="controlPlaneValidateForm" class="d-none" data-control-plane-wizard-form>
                             <input type="hidden" name="designNodeId" data-control-plane-field="id" />
                         </form>
                         <div class="d-flex flex-wrap gap-2 mt-3">
@@ -307,7 +307,7 @@ else
 </knowl-dialog>
 
 <knowl-dialog id="controlPlaneImportCredentialsModal" title="Import Control Plane credentials" size="wide">
-            <form method="post" asp-page-handler="WizardImportCredentials" id="controlPlaneImportCredentialForm" data-control-plane-wizard-form>
+            <form knowl-permission="knowl.runtime-connections.manage" method="post" asp-page-handler="WizardImportCredentials" id="controlPlaneImportCredentialForm" data-control-plane-wizard-form>
                 <div class="knowl-dialog-header">
                     <div>
                         <h5 class="knowl-dialog-title" id="controlPlaneImportCredentialsModalLabel">Import Control Plane credentials</h5>
