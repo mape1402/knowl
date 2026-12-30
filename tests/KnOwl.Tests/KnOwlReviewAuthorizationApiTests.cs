@@ -326,6 +326,55 @@ public sealed class KnOwlReviewAuthorizationApiTests
         Assert.Equal(key, Assert.Single(await audit.GetRecentAsync()).Metadata["resourceKey"]);
     }
 
+    /// <summary>An owned parent ID cannot authorize transitioning another definition's version.</summary>
+    [Theory]
+    [InlineData("events")]
+    [InlineData("commands")]
+    public async Task TransitionRejectsForeignVersionUnderOwnedParent(string kind)
+    {
+        var parent = Guid.NewGuid();
+        var foreignVersion = Guid.NewGuid();
+        var key = new KnOwlResourceKeyFactory().Create(kind == "events" ? KnOwlResourceKind.EventDefinition : KnOwlResourceKind.CommandDefinition, parent);
+        var (authorizer, _) = Authorizer("operator", ownsResource: true, resourceKey: key);
+        var events = DispatchProxy.Create<IEventInteractionService, ApplicationProbe>();
+        var commands = DispatchProxy.Create<ICommandInteractionService, ApplicationProbe>();
+        ((ApplicationProbe)(object)events).EventRows = [new() { Id = parent, Key = "owned", Name = "Owned",
+            Versions = [new() { EventDefinitionId = parent }] }];
+        ((ApplicationProbe)(object)commands).CommandRows = [new() { Id = parent, Key = "owned", Name = "Owned",
+            Versions = [new() { CommandDefinitionId = parent }] }];
+        var promotion = DispatchProxy.Create<IContractVersionPromotionService, ApplicationProbe>();
+        using var server = new HostBuilder().ConfigureWebHost(builder => builder.UseTestServer()
+            .ConfigureServices(services =>
+            {
+                services.AddRouting(); services.AddLogging(); services.AddSingleton(authorizer);
+                services.AddSingleton(events); services.AddSingleton(commands); services.AddSingleton(promotion);
+            }).Configure(app =>
+            {
+                app.UseRouting();
+                app.UseEndpoints(endpoints => endpoints.MapKnOwlControlPlaneApi(new KnOwlApiAuthorizationOptions()));
+            })).Start();
+        using var response = await server.GetTestClient().PostAsJsonAsync(
+            $"/api/v1/control-plane/{kind}/{parent}/versions/{foreignVersion}/transition",
+            new TransitionVersionRequest(ContractVersionStatus.Deployed));
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(0, ((ApplicationProbe)(object)promotion).Calls);
+    }
+
+    /// <summary>Direct page transitions also validate the version belongs to the parent before invoking promotion.</summary>
+    [Fact]
+    public async Task EventPageTransitionRejectsForeignVersion()
+    {
+        var parent = new EventDefinition { Key = "owned", Name = "Owned" };
+        parent.Versions.Add(new() { EventDefinitionId = parent.Id });
+        var events = DispatchProxy.Create<IEventInteractionService, ApplicationProbe>();
+        ((ApplicationProbe)(object)events).EventRows = [parent];
+        var promotion = DispatchProxy.Create<IContractVersionPromotionService, ApplicationProbe>();
+        var page = new KnOwl.ControlPlane.WebUI.Pages.Contracts.Events.ViewModel(events, promotion, null!);
+        var result = await page.OnPostTransitionAsync(parent.Id, Guid.NewGuid(), ContractVersionStatus.Deployed, CancellationToken.None);
+        Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundResult>(result);
+        Assert.Equal(0, ((ApplicationProbe)(object)promotion).Calls);
+    }
+
     /// <summary>Documentation import publishes immediately and therefore requires publication, rather than edit, permission.</summary>
     [Theory]
     [InlineData("viewer", false)]
@@ -428,9 +477,11 @@ public sealed class KnOwlReviewAuthorizationApiTests
             if (targetMethod?.DeclaringType == typeof(IRuntimeDesignNodeRepository) && targetMethod.Name == "GetById")
                 return Task.FromResult<RuntimeDesignNode?>(null);
             if (targetMethod?.DeclaringType == typeof(IEventInteractionService) && targetMethod.Name == "GetById")
-                return Task.FromResult<EventDefinition?>(new() { Id = (Guid)args![0]!, Key = "owned", Name = "Owned" });
+                return Task.FromResult(EventRows.Count > 0 ? EventRows.SingleOrDefault(item => item.Id == (Guid)args![0]!) :
+                    new EventDefinition { Id = (Guid)args![0]!, Key = "owned", Name = "Owned" });
             if (targetMethod?.DeclaringType == typeof(ICommandInteractionService) && targetMethod.Name == "GetById")
-                return Task.FromResult<CommandDefinition?>(new() { Id = (Guid)args![0]!, Key = "owned", Name = "Owned" });
+                return Task.FromResult(CommandRows.Count > 0 ? CommandRows.SingleOrDefault(item => item.Id == (Guid)args![0]!) :
+                    new CommandDefinition { Id = (Guid)args![0]!, Key = "owned", Name = "Owned" });
             throw new InvalidOperationException("Unexpected business operation after authorization.");
         }
     }

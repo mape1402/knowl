@@ -65,6 +65,8 @@ public class ViewModel(
     [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.contract-versions.promote", LifecycleTransition = true)]
     public async Task<IActionResult> OnPostTransitionAsync(Guid id, Guid versionId, ContractVersionStatus targetStatus, CancellationToken cancellationToken)
     {
+        var definition = await events.GetById(id, includeVersions: true, cancellationToken);
+        if (definition is null || definition.Versions.All(version => version.Id != versionId)) return NotFound();
         try
         {
             await promotion.TransitionEventVersion(versionId, targetStatus, cancellationToken);

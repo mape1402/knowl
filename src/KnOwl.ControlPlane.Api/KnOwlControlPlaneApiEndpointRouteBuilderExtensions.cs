@@ -331,7 +331,8 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
 
         group.MapPost("/{id:guid}/versions/{versionId:guid}/transition", async (Guid id, Guid versionId, [FromBody] TransitionVersionRequest request, [FromServices] IEventInteractionService events, [FromServices] IContractVersionPromotionService promotion, CancellationToken cancellationToken) =>
         {
-            if (await events.GetById(id, cancellationToken: cancellationToken) is null)
+            var definition = await events.GetById(id, includeVersions: true, cancellationToken);
+            if (definition is null || definition.Versions.All(version => version.Id != versionId))
             {
                 return Results.NotFound();
             }
@@ -424,7 +425,8 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
 
         group.MapPost("/{id:guid}/versions/{versionId:guid}/transition", async (Guid id, Guid versionId, [FromBody] TransitionVersionRequest request, [FromServices] ICommandInteractionService commands, [FromServices] IContractVersionPromotionService promotion, CancellationToken cancellationToken) =>
         {
-            if (await commands.GetById(id, cancellationToken: cancellationToken) is null)
+            var definition = await commands.GetById(id, includeVersions: true, cancellationToken);
+            if (definition is null || definition.Versions.All(version => version.Id != versionId))
             {
                 return Results.NotFound();
             }
