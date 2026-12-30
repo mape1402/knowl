@@ -62,8 +62,8 @@
         return link;
     }
 
-    function validGraph(data) {
-        if (!data || !Array.isArray(data.nodes) || !Array.isArray(data.edges)) return false;
+    function validGraph(data, query) {
+        if (!data?.root?.id || !Array.isArray(data.nodes) || !Array.isArray(data.edges)) return false;
         const exact = value => typeof value === 'string' && value.length > 0 && value.trim() === value;
         const knownKind = kind => Number.isInteger(kind) && kind >= 0 && kind <= 7;
         const identities = new Set();
@@ -74,10 +74,12 @@
             if (identities.has(identity)) return false;
             identities.add(identity);
         }
-        if (data.root) {
-            const rootNode = data.nodes.find(node => data.root.id && sameId(node.id, data.root.id));
-            if (!rootNode || ['key', 'versionNumber', 'ownerTeam'].some(key => rootNode[key] !== data.root[key])) return false;
-        }
+        const roots = data.nodes.filter(node => sameId(node.id, data.root.id));
+        const requested = data.nodes.filter(node => node.id.kind === query.kind && node.key === query.key &&
+            node.versionNumber === query.versionNumber && node.ownerTeam === query.ownerTeam);
+        if (roots.length !== 1 || requested.length !== 1 || ['key', 'versionNumber', 'ownerTeam'].some(key => roots[0][key] !== data.root[key]) ||
+            data.root.id.kind !== query.kind || data.root.key !== query.key ||
+            data.root.versionNumber !== query.versionNumber || data.root.ownerTeam !== query.ownerTeam) return false;
         return data.edges.every(edge => edge && edge.from && edge.to &&
             Number.isInteger(edge.relation) && edge.relation >= 0 && edge.relation <= 6 &&
             data.nodes.some(node => sameId(node.id, edge.from)) &&
@@ -203,10 +205,11 @@
             }
             const data = await response.json();
             if (serial !== requestNumber) return;
-            if (!validGraph(data)) throw new Error('Invalid graph');
-            graph = data;
-            loadedQuery = { kind: { service: 1, capability: 2, api: 3, event: 5, command: 6, orchestration: 7 }[values[0]],
+            const query = { kind: { service: 1, capability: 2, api: 3, event: 5, command: 6, orchestration: 7 }[values[0]],
                 key: values[1], versionNumber: values[2], ownerTeam: values[3] };
+            if (!validGraph(data, query)) throw new Error('Invalid graph');
+            graph = data;
+            loadedQuery = query;
             if (compareButton) compareButton.disabled = false;
             displayed = data;
             render(data);

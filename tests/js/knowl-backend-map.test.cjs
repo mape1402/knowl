@@ -26,13 +26,15 @@ function setup(fetch) {
   vm.runInNewContext(source, { document, fetch, encodeURIComponent, Blob, URL });
   return { comparison, compareButton, report, compare: () => comparison.events.submit({ preventDefault() {} }), exported: () => exported, form, filters, status, results, detail, button, submit: () => form.events.submit({ preventDefault() {} }), filter: () => filters.events.submit({ preventDefault() {} }) };
 }
-const item = { id: { kind: 1, id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1' }, key: '<script>', versionNumber: '1', ownerTeam: 'team' };
+const item = { id: { kind: 1, id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1' }, key: 'a & b', versionNumber: '1', ownerTeam: 'team' };
 
 test('loads exact version and renders untrusted values as text', async () => {
   let requested;
-  const page = setup(async url => { requested = url; return { ok: true, json: async () => ({ nodes: [item], edges: [] }) }; });
+  const unsafe = { ...item, key: '<script>' };
+  const page = setup(async url => { requested = url; return { ok: true, json: async () => ({ root: unsafe, nodes: [unsafe], edges: [] }) }; });
+  page.form.elements.key.value = unsafe.key;
   await page.submit();
-  assert.equal(requested, '/prefix/api/v1/control-plane/registry/map/service/a%20%26%20b/versions/1?ownerTeam=team');
+  assert.equal(requested, '/prefix/api/v1/control-plane/registry/map/service/%3Cscript%3E/versions/1?ownerTeam=team');
   assert.match(page.status.textContent, /No relationships/);
   const nodeButton = page.results.children[0].children[1].children[0].children[0];
   assert.match(nodeButton.textContent, /<script>/);
@@ -51,7 +53,9 @@ test('unresolved graph cannot be exported or presented as complete', async () =>
 
 test('contract drill-down uses both explicit definition and version IDs', async () => {
   const event = { id: { kind: 5, id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' }, contractDefinitionId: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', key: 'placed', versionNumber: '1', ownerTeam: 'team' };
-  const page = setup(async () => ({ ok: true, json: async () => ({ nodes: [event], edges: [] }) }));
+  const page = setup(async () => ({ ok: true, json: async () => ({ root: event, nodes: [event], edges: [] }) }));
+  page.form.elements.kind.value = 'event';
+  page.form.elements.key.value = event.key;
   await page.submit();
   page.results.children[0].children[1].children[0].children[0].events.click();
   assert.equal(page.detail.children[0].children[3].href, '/prefix/Contracts/Events/Version/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/versions/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
@@ -65,7 +69,7 @@ const doc = {
 
 test('all linked versions retain their hierarchy in drill-down and filtered export', async () => {
   const documentation = [doc, { ...doc, versionId: 'dddddddd-dddd-dddd-dddd-dddddddddddd', versionNumber: '2' }];
-  const page = setup(async () => ({ ok: true, json: async () => ({ nodes: [{ ...item, documentation }], edges: [] }) }));
+  const page = setup(async () => ({ ok: true, json: async () => ({ root: { ...item, documentation }, nodes: [{ ...item, documentation }], edges: [] }) }));
   await page.submit();
   page.filter();
   page.results.children[0].children[1].children[0].children[0].events.click();
@@ -81,7 +85,7 @@ test('all linked versions retain their hierarchy in drill-down and filtered expo
 
 test('absent, restricted or malformed references do not create guessed links', async () => {
   for (const documentation of [undefined, [], [null], [{ ...doc, pageId: '..' }], [{ ...doc, versionId: 'latest' }]]) {
-    const page = setup(async () => ({ ok: true, json: async () => ({ nodes: [{ ...item, documentation }], edges: [] }) }));
+    const page = setup(async () => ({ ok: true, json: async () => ({ root: { ...item, documentation }, nodes: [{ ...item, documentation }], edges: [] }) }));
     await page.submit();
     page.results.children[0].children[1].children[0].children[0].events.click();
     const row = page.detail.children[0].children[3];
@@ -111,10 +115,11 @@ test('filters follow explicit ownership and do not choose an ambiguous service v
   const context = { id: { kind: 0, id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa2' }, key: 'sales', versionNumber: '1', ownerTeam: 'domain' };
   const service = { id: { kind: 1, id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa3' }, key: 'orders', versionNumber: '1', ownerTeam: 'team' };
   const service2 = { id: { kind: 1, id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa4' }, key: 'orders', versionNumber: '2', ownerTeam: 'team' };
-  const graph = { root: context, nodes: [context, service, service2], edges: [
+  const graph = { root: service, nodes: [context, service, service2], edges: [
     { from: context.id, to: service.id, relation: 0 }, { from: context.id, to: service2.id, relation: 0 }
   ] };
   const page = setup(async () => ({ ok: true, json: async () => graph }));
+  page.form.elements.key.value = service.key;
   await page.submit();
   page.filters.elements.context.value = 'sales';
   page.filters.elements.service.value = 'orders';
@@ -135,7 +140,8 @@ test('a slow earlier request cannot overwrite a later result', async () => {
   const first = page.submit();
   page.form.elements.key.value = 'new';
   await page.submit();
-  finish({ ok: true, json: async () => ({ nodes: [item], edges: [] }) });
+  const old = { ...item, key: 'old' };
+  finish({ ok: true, json: async () => ({ root: old, nodes: [old], edges: [] }) });
   await first;
   assert.match(page.status.textContent, /No exact version/);
   assert.equal(page.button.disabled, true);
@@ -151,7 +157,7 @@ test('ambiguous identities and incomplete ownership cannot reach review exports'
     { nodes: [{ ...item, id: { ...item.id, kind: 8 } }] },
     { nodes: [{ ...item, id: { ...item.id, id: '00000000-0000-0000-0000-000000000000' } }] }
   ]) {
-    const page = setup(async () => ({ ok: true, json: async () => ({ edges: [], ...graph }) }));
+    const page = setup(async () => ({ ok: true, json: async () => ({ root: item, edges: [], ...graph }) }));
     await page.submit();
     page.filter();
     assert.equal(page.button.disabled, true);
@@ -163,7 +169,7 @@ test('ambiguous identities and incomplete ownership cannot reach review exports'
 
 test('a version filter disambiguates a service without choosing a default version', async () => {
   const second = { ...item, id: { ...item.id, id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' }, versionNumber: '2' };
-  const page = setup(async () => ({ ok: true, json: async () => ({ nodes: [item, second], edges: [] }) }));
+  const page = setup(async () => ({ ok: true, json: async () => ({ root: item, nodes: [item, second], edges: [] }) }));
   await page.submit();
   page.filters.elements.service.value = item.key;
   page.filters.elements.version.value = '2';
@@ -180,7 +186,7 @@ const observedChild = {
 
 test('comparison surfaces unknown children and preserves the designed map', async () => {
   let posted;
-  const original = { nodes: [item], edges: [] };
+  const original = { root: item, nodes: [item], edges: [] };
   const page = setup(async (url, request) => {
     if (!request.method) return { ok: true, json: async () => original };
     assert.equal(url, '/prefix/api/v1/control-plane/registry/map/reconcile');
@@ -198,7 +204,7 @@ test('comparison surfaces unknown children and preserves the designed map', asyn
 });
 
 test('comparison does not treat missing observations as proof of no drift', async () => {
-  const page = setup(async (_, request) => ({ ok: true, json: async () => request.method ? { matched: [], drift: [] } : { nodes: [item], edges: [] } }));
+  const page = setup(async (_, request) => ({ ok: true, json: async () => request.method ? { matched: [], drift: [] } : { root: item, nodes: [item], edges: [] } }));
   await page.submit();
   await page.compare();
   assert.equal(page.report.children[0].textContent, 'No runtime observations supplied.');
@@ -207,7 +213,7 @@ test('comparison does not treat missing observations as proof of no drift', asyn
 test('comparison rejects missing or invented observations in a response', async () => {
   for (const report of [{ matched: [], drift: [] }, { matched: [observedChild, observedChild], drift: [] },
     { matched: [], drift: [{ observation: observedChild, reasons: [] }] }]) {
-    const page = setup(async (_, request) => ({ ok: true, json: async () => request.method ? report : { nodes: [item], edges: [] } }));
+    const page = setup(async (_, request) => ({ ok: true, json: async () => request.method ? report : { root: item, nodes: [item], edges: [] } }));
     await page.submit();
     page.comparison.elements.observations.value = JSON.stringify([observedChild]);
     await page.compare();
@@ -218,7 +224,7 @@ test('comparison rejects missing or invented observations in a response', async 
 test('editing the loaded identity invalidates an in-flight comparison', async () => {
   let release;
   const page = setup(async (_, request) => {
-    if (!request.method) return { ok: true, json: async () => ({ nodes: [item], edges: [] }) };
+    if (!request.method) return { ok: true, json: async () => ({ root: item, nodes: [item], edges: [] }) };
     return new Promise(resolve => { release = resolve; });
   });
   await page.submit();
@@ -234,7 +240,7 @@ test('editing the loaded identity invalidates an in-flight comparison', async ()
 test('comparison denies invalid identities before sending and reports denied access', async () => {
   let posts = 0;
   const page = setup(async (_, request) => {
-    if (!request.method) return { ok: true, json: async () => ({ nodes: [item], edges: [] }) };
+    if (!request.method) return { ok: true, json: async () => ({ root: item, nodes: [item], edges: [] }) };
     posts++;
     return { ok: false, status: 403 };
   });
@@ -246,3 +252,37 @@ test('comparison denies invalid identities before sending and reports denied acc
   await page.compare();
   assert.match(page.report.textContent, /do not have access/);
 });
+
+test('preserves the prefix and escaped exact key when a matching root is returned', async () => {
+  let requested;
+  const page = setup(async url => { requested = url; return { ok: true, json: async () => ({ root: item, nodes: [item], edges: [] }) }; });
+  await page.submit();
+  assert.equal(requested, '/prefix/api/v1/control-plane/registry/map/service/a%20%26%20b/versions/1?ownerTeam=team');
+  assert.equal(page.button.disabled, false);
+  assert.equal(page.compareButton.disabled, false);
+});
+
+const invalidRoots = {
+  missing: () => ({ nodes: [item], edges: [] }),
+  kind: () => { const other = { ...item, id: { ...item.id, kind: 5 } }; return { root: other, nodes: [other], edges: [] }; },
+  key: () => { const other = { ...item, key: 'other-service' }; return { root: other, nodes: [other], edges: [] }; },
+  version: () => { const other = { ...item, versionNumber: '99' }; return { root: other, nodes: [other], edges: [] }; },
+  owner: () => { const other = { ...item, ownerTeam: 'other-team' }; return { root: other, nodes: [other], edges: [] }; },
+  absentNode: () => ({ root: item, nodes: [], edges: [] }),
+  duplicateNode: () => ({ root: item, nodes: [item, item], edges: [] }),
+  ambiguousIdentity: () => ({ root: item, nodes: [item, { ...item, id: { ...item.id, id: 'cccccccc-cccc-cccc-cccc-cccccccccccc' } }], edges: [] })
+};
+for (const [name, invalid] of Object.entries(invalidRoots)) {
+  test('root ' + name + ' prevents rendering, export and comparison', async () => {
+    let requests = 0;
+    const page = setup(async () => { requests++; return { ok: true, json: async () => invalid() }; });
+    await page.submit();
+    assert.equal(page.button.disabled, true);
+    assert.equal(page.compareButton.disabled, true);
+    assert.equal(page.results.children.length, 0);
+    page.button.events.click();
+    assert.equal(page.exported(), undefined);
+    await page.compare();
+    assert.equal(requests, 1);
+  });
+}

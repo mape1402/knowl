@@ -106,6 +106,9 @@ jobs:
       - name: Run all existing KnOwl test suites
         if: ${{ !inputs.verify-release }}
         run: python eng/verify.py test
+      - name: Run JavaScript regressions
+        if: github.event_name == 'pull_request'
+        run: node --test tests/js/*.cjs
       - name: Verify release branch, marker, and source
         if: inputs.verify-release
         run: python eng/release_verify.py
