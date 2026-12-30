@@ -6,6 +6,8 @@ using KnOwl.Contracts.Artifacts;
 using KnOwl.Contracts.Distribution;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using KnOwl.ControlPlane.Application;
+using KnOwl.Contracts.Authorization;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.ContractReleases;
 
@@ -13,7 +15,8 @@ namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.ContractReleases;
 public class ViewModel(
     IContractReleaseRepository releases,
     IArtifactDeliveryInteractionService delivery,
-    IContractReleaseExecutionService releaseExecution) : PageModel
+    IContractReleaseExecutionService releaseExecution, IContractArtifactRepository? artifacts = null,
+    IKnOwlAuthorizer? authorizer = null) : PageModel
 {
     public ContractRelease? Release { get; private set; }
     public IReadOnlyList<ReleaseDetailArtifactGroup> ArtifactGroups { get; private set; } = [];
@@ -30,6 +33,7 @@ public class ViewModel(
         Release = await releases.GetById(id.Value, includeItems: true, includeTargets: true, cancellationToken: cancellationToken);
         if (Release is not null)
         {
+            await new KnOwlContractOwnership(artifacts, authorizer).RequireReleaseAsync(Release, "knowl.releases.read", cancellationToken);
             Search = Normalize(Search);
             var groups = BuildArtifactGroups(Release);
             ArtifactGroups = string.IsNullOrWhiteSpace(Search)
@@ -43,6 +47,9 @@ public class ViewModel(
     [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.releases.execute")]
     public async Task<IActionResult> OnPostPushTargetAsync(Guid id, Guid targetId, CancellationToken cancellationToken)
     {
+        var release = await releases.GetById(id, includeItems: true, includeTargets: true, cancellationToken);
+        if (release is null || release.Targets.All(target => target.Id != targetId)) return NotFound();
+        await new KnOwlContractOwnership(artifacts, authorizer).RequireReleaseAsync(release, "knowl.releases.execute", cancellationToken);
         var result = await delivery.Push(targetId, cancellationToken: cancellationToken);
         StatusMessage = result.Succeeded ? result.Message : $"Push failed: {result.Message}";
         return RedirectToPage(new { id });
@@ -51,6 +58,9 @@ public class ViewModel(
     [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.releases.execute")]
     public async Task<IActionResult> OnPostPushAllAsync(Guid id, CancellationToken cancellationToken)
     {
+        var release = await releases.GetById(id, includeItems: true, includeTargets: true, cancellationToken);
+        if (release is null) return NotFound();
+        await new KnOwlContractOwnership(artifacts, authorizer).RequireReleaseAsync(release, "knowl.releases.execute", cancellationToken);
         var result = await releaseExecution.Execute(id, User?.Identity?.Name ?? "web-ui", cancellationToken);
         StatusMessage = $"Distribution completed. Targets: {result.TotalTargets}. Succeeded: {result.Succeeded}. Pending pull: {result.AvailableForPull}. Failed: {result.Failed}.";
         return RedirectToPage(new { id });

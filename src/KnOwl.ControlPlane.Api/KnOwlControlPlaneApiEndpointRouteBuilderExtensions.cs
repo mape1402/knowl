@@ -451,25 +451,31 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
     {
         var group = api.MapGroup("/artifacts").WithTags("KnOwl Control Plane Artifacts");
 
-        group.MapGet("/", async ([FromServices] IContractArtifactRepository repository, CancellationToken cancellationToken)
-            => Results.Ok((await repository.GetAll(cancellationToken)).Select(x => x.ToResponse())))
+        group.MapGet("/", async ([FromServices] IContractArtifactRepository repository, CancellationToken cancellationToken,
+            [FromServices] IKnOwlAuthorizer? authorizer = null)
+            => Results.Ok((await new KnOwlResourceVisibility(authorizer).FilterAsync(await repository.GetAll(cancellationToken),
+                "knowl.artifacts.read", item => new KnOwlResourceKeyFactory().Create(item.ArtifactType, item.DefinitionId), cancellationToken)).Select(x => x.ToResponse())))
             .RequireKnOwlOperation(authorization, nameof(authorization.ArtifactsReadPolicy), "knowl.artifacts.read");
 
-        group.MapGet("/deployed", async ([FromServices] IControlPlaneContractCatalogService catalog, CancellationToken cancellationToken)
-            => Results.Ok((await catalog.GetAll(cancellationToken)).Select(x => x.ToResponse())))
+        group.MapGet("/deployed", async ([FromServices] IControlPlaneContractCatalogService catalog, CancellationToken cancellationToken,
+            [FromServices] IKnOwlAuthorizer? authorizer = null)
+            => Results.Ok((await new KnOwlResourceVisibility(authorizer).FilterAsync(await catalog.GetAll(cancellationToken),
+                "knowl.artifacts.read", item => new KnOwlResourceKeyFactory().Create(item.ArtifactType, item.DefinitionId), cancellationToken)).Select(x => x.ToResponse())))
             .RequireKnOwlOperation(authorization, nameof(authorization.ArtifactsReadPolicy), "knowl.artifacts.read");
 
         group.MapPost("/events/{versionId:guid}/build", async (Guid versionId, [FromServices] IContractArtifactBuilder builder, CancellationToken cancellationToken) =>
         {
             try { var artifact = await builder.BuildEventArtifact(versionId, cancellationToken); return Results.Ok(new BuildArtifactResponse([artifact.ToResponse()])); }
             catch (InvalidOperationException ex) { return Conflict(ex.Message); }
-        }).RequireKnOwlOperation(authorization, nameof(authorization.ArtifactsBuildPolicy), "knowl.artifacts.build");
+        }).RequireKnOwlOperation(authorization, nameof(authorization.ArtifactsBuildPolicy), "knowl.artifacts.build")
+            .WithMetadata(new KnOwlOwnedReferenceRequirement(KnOwlOwnedReferenceKind.EventVersion, "versionId"));
 
         group.MapPost("/commands/{versionId:guid}/build", async (Guid versionId, [FromServices] IContractArtifactBuilder builder, CancellationToken cancellationToken) =>
         {
             try { var artifact = await builder.BuildCommandArtifact(versionId, cancellationToken); return Results.Ok(new BuildArtifactResponse([artifact.ToResponse()])); }
             catch (InvalidOperationException ex) { return Conflict(ex.Message); }
-        }).RequireKnOwlOperation(authorization, nameof(authorization.ArtifactsBuildPolicy), "knowl.artifacts.build");
+        }).RequireKnOwlOperation(authorization, nameof(authorization.ArtifactsBuildPolicy), "knowl.artifacts.build")
+            .WithMetadata(new KnOwlOwnedReferenceRequirement(KnOwlOwnedReferenceKind.CommandVersion, "versionId"));
     }
 
     private static void MapRuntimeEnvironments(RouteGroupBuilder api, KnOwlApiAuthorizationOptions authorization)
@@ -636,21 +642,33 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
     {
         var group = api.MapGroup("/releases").WithTags("KnOwl Control Plane Releases");
 
-        group.MapGet("/", async ([FromServices] IContractReleaseRepository repository, CancellationToken cancellationToken)
-            => Results.Ok((await repository.GetAll(cancellationToken)).Select(x => x.ToResponse())))
+        group.MapGet("/", async ([FromServices] IContractReleaseRepository repository, CancellationToken cancellationToken,
+            [FromServices] IContractArtifactRepository? artifacts = null, [FromServices] IKnOwlAuthorizer? authorizer = null) =>
+        {
+            var visible = new List<ContractRelease>();
+            var ownership = new KnOwlContractOwnership(artifacts, authorizer);
+            foreach (var row in await repository.GetAll(cancellationToken))
+            {
+                var release = await repository.GetById(row.Id, includeItems: true, includeTargets: true, cancellationToken);
+                if (release is not null && await ownership.IsVisibleAsync(release, cancellationToken)) visible.Add(release);
+            }
+            return Results.Ok(visible.Select(item => item.ToResponse()));
+        })
             .RequireKnOwlOperation(authorization, nameof(authorization.ReleasesReadPolicy), "knowl.releases.read");
 
         group.MapGet("/{id:guid}", async (Guid id, [FromServices] IContractReleaseRepository repository, CancellationToken cancellationToken)
             => await repository.GetById(id, includeItems: true, includeTargets: true, cancellationToken) is { } item
                 ? Results.Ok(item.ToResponse())
                 : Results.NotFound())
-            .RequireKnOwlOperation(authorization, nameof(authorization.ReleasesReadPolicy), "knowl.releases.read");
+            .RequireKnOwlOperation(authorization, nameof(authorization.ReleasesReadPolicy), "knowl.releases.read")
+            .WithMetadata(new KnOwlOwnedReferenceRequirement(KnOwlOwnedReferenceKind.Release));
 
         group.MapPost("/", async ([FromBody] CreateReleaseRequest request, [FromServices] IContractReleaseInteractionService service, CancellationToken cancellationToken) =>
         {
             var release = await service.Create(request.Name.Trim(), request.Description, request.ArtifactIds, cancellationToken);
             return Results.Created($"/api/v1/control-plane/releases/{release.Id}", release.ToResponse());
-        }).RequireKnOwlOperation(authorization, nameof(authorization.ReleasesCreatePolicy), "knowl.releases.create");
+        }).RequireKnOwlOperation(authorization, nameof(authorization.ReleasesCreatePolicy), "knowl.releases.create")
+            .WithMetadata(new KnOwlOwnedReferenceRequirement(KnOwlOwnedReferenceKind.ArtifactSelection));
 
         group.MapPost("/{id:guid}/plan", async (Guid id, [FromBody] PlanReleaseRequest request, [FromServices] IContractReleaseInteractionService service, [FromServices] IContractReleaseRepository repository, CancellationToken cancellationToken) =>
         {
@@ -661,7 +679,8 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
 
             var release = await service.Plan(id, request.RuntimeNodeIds, request.RolloutGroup, cancellationToken);
             return Results.Ok(release.ToResponse());
-        }).RequireKnOwlOperation(authorization, nameof(authorization.ReleasesCreatePolicy), "knowl.releases.create");
+        }).RequireKnOwlOperation(authorization, nameof(authorization.ReleasesCreatePolicy), "knowl.releases.create")
+            .WithMetadata(new KnOwlOwnedReferenceRequirement(KnOwlOwnedReferenceKind.Release));
 
         group.MapPost("/{id:guid}/execute", async (Guid id, [FromBody] ExecuteReleaseRequest request, [FromServices] IContractReleaseExecutionService execution, [FromServices] IContractReleaseRepository repository, CancellationToken cancellationToken) =>
         {
@@ -673,7 +692,8 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
             var result = await execution.Execute(id, request.InitiatedBy, cancellationToken);
             var release = await repository.GetById(result.ReleaseId, includeItems: true, includeTargets: true, cancellationToken);
             return Results.Ok(new ContractReleaseExecutionResponse(release!.ToResponse(), result.Results.Select(x => x.ToResponse()).ToArray()));
-        }).RequireKnOwlOperation(authorization, nameof(authorization.ReleasesExecutePolicy), "knowl.releases.execute");
+        }).RequireKnOwlOperation(authorization, nameof(authorization.ReleasesExecutePolicy), "knowl.releases.execute")
+            .WithMetadata(new KnOwlOwnedReferenceRequirement(KnOwlOwnedReferenceKind.Release));
 
         group.MapPost("/execute", async ([FromBody] CreateAndExecuteReleaseRequest request, [FromServices] IContractReleaseExecutionService execution, [FromServices] IContractReleaseRepository repository, CancellationToken cancellationToken) =>
         {
@@ -687,7 +707,8 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
                 cancellationToken);
             var release = await repository.GetById(result.ReleaseId, includeItems: true, includeTargets: true, cancellationToken);
             return Results.Ok(new ContractReleaseExecutionResponse(release!.ToResponse(), result.Results.Select(x => x.ToResponse()).ToArray()));
-        }).RequireKnOwlOperation(authorization, nameof(authorization.ReleasesExecutePolicy), "knowl.releases.execute");
+        }).RequireKnOwlOperation(authorization, nameof(authorization.ReleasesExecutePolicy), "knowl.releases.execute")
+            .WithMetadata(new KnOwlOwnedReferenceRequirement(KnOwlOwnedReferenceKind.ArtifactSelection));
     }
 
     private static IResult Conflict(string detail)

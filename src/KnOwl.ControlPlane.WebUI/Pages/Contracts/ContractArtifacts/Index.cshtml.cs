@@ -4,11 +4,12 @@ using KnOwl.ControlPlane.Distribution.Storage;
 using KnOwl.ControlPlane.WebUI.ButterMorph;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using KnOwl.Contracts.Authorization;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.ContractArtifacts;
 
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.artifacts.read")]
-public class IndexModel(IContractArtifactRepository artifacts) : PageModel
+public class IndexModel(IContractArtifactRepository artifacts, IKnOwlAuthorizer? authorizer = null) : PageModel
 {
     [BindProperty(SupportsGet = true)]
     public string? GroupKey { get; set; }
@@ -31,7 +32,8 @@ public class IndexModel(IContractArtifactRepository artifacts) : PageModel
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
-        var rows = await artifacts.GetAll(cancellationToken);
+        var rows = await new KnOwlResourceVisibility(authorizer).FilterAsync(await artifacts.GetAll(cancellationToken),
+            "knowl.artifacts.read", item => new KnOwlResourceKeyFactory().Create(item.ArtifactType, item.DefinitionId), cancellationToken);
         var groups = BuildGroups(rows);
         TotalGroups = groups.Count;
         Search = Normalize(Search);

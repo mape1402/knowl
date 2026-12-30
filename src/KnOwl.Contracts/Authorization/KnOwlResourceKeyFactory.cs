@@ -7,7 +7,8 @@ public sealed class KnOwlResourceKeyFactory
     public string Create(KnOwl.Contracts.Artifacts.ContractArtifactType kind, Guid definitionId) => Create(kind switch
     {
         KnOwl.Contracts.Artifacts.ContractArtifactType.Event => KnOwlResourceKind.EventDefinition,
-        KnOwl.Contracts.Artifacts.ContractArtifactType.Command => KnOwlResourceKind.CommandDefinition,
+        KnOwl.Contracts.Artifacts.ContractArtifactType.Command or KnOwl.Contracts.Artifacts.ContractArtifactType.CommandRequest
+            or KnOwl.Contracts.Artifacts.ContractArtifactType.CommandReply => KnOwlResourceKind.CommandDefinition,
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     }, definitionId);
 

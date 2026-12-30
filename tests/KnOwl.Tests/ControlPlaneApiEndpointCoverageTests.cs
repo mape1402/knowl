@@ -73,8 +73,8 @@ public sealed class ControlPlaneApiEndpointCoverageTests
 
         await AssertStatus(client.GetAsync("/api/v1/control-plane/artifacts/"), HttpStatusCode.OK);
         await AssertStatus(client.GetAsync("/api/v1/control-plane/artifacts/deployed"), HttpStatusCode.OK);
-        await AssertStatus(client.PostAsync($"/api/v1/control-plane/artifacts/events/{Guid.NewGuid()}/build", null), HttpStatusCode.OK);
-        await AssertStatus(client.PostAsync($"/api/v1/control-plane/artifacts/commands/{Guid.NewGuid()}/build", null), HttpStatusCode.OK);
+        await AssertStatus(client.PostAsync($"/api/v1/control-plane/artifacts/events/{state.Events.Single(item => item.Id == eventId).Versions.First().Id}/build", null), HttpStatusCode.OK);
+        await AssertStatus(client.PostAsync($"/api/v1/control-plane/artifacts/commands/{state.Commands.Single(item => item.Id == commandId).Versions.First().Id}/build", null), HttpStatusCode.OK);
 
         await AssertStatus(client.GetAsync("/api/v1/control-plane/runtime-environments/"), HttpStatusCode.OK);
         await AssertStatus(client.PostAsJsonAsync("/api/v1/control-plane/runtime-environments/", new CreateRuntimeEnvironmentRequest(" Development ", " dev ", "Dev")), HttpStatusCode.Created);

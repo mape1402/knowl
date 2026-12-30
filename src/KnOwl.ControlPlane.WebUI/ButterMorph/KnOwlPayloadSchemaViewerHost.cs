@@ -176,7 +176,7 @@ public sealed class KnOwlPayloadSchemaViewerHost(
     private KnOwlResourceKind RootKind(ContractArtifactType kind) => kind switch
     {
         ContractArtifactType.Event => KnOwlResourceKind.EventDefinition,
-        ContractArtifactType.Command => KnOwlResourceKind.CommandDefinition,
+        ContractArtifactType.Command or ContractArtifactType.CommandRequest or ContractArtifactType.CommandReply => KnOwlResourceKind.CommandDefinition,
         _ => throw new KnOwlAuthorizationException()
     };
 

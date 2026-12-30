@@ -22,4 +22,16 @@ public sealed class KnOwlResourceKeyTests
     [Fact]
     public void UnknownKindIsRejected()
         => Assert.Throws<ArgumentOutOfRangeException>(() => new KnOwlResourceKeyFactory().Create((KnOwlResourceKind)999, Guid.NewGuid()));
+
+    /// <summary>Both legacy command halves inherit the same command-definition owner as unified command artifacts.</summary>
+    [Theory]
+    [InlineData(KnOwl.Contracts.Artifacts.ContractArtifactType.Event, "event")]
+    [InlineData(KnOwl.Contracts.Artifacts.ContractArtifactType.Command, "command")]
+    [InlineData(KnOwl.Contracts.Artifacts.ContractArtifactType.CommandRequest, "command")]
+    [InlineData(KnOwl.Contracts.Artifacts.ContractArtifactType.CommandReply, "command")]
+    public void ArtifactKeyPreservesLegacyCommandOwnership(KnOwl.Contracts.Artifacts.ContractArtifactType kind, string segment)
+    {
+        var id = Guid.NewGuid();
+        Assert.Equal($"knowl/{segment}/{id:N}", new KnOwlResourceKeyFactory().Create(kind, id));
+    }
 }

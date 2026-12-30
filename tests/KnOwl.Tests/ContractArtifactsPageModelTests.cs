@@ -13,7 +13,7 @@ public class ContractArtifactsPageModelTests
         var versionId = Guid.NewGuid();
         var repository = new InMemoryContractArtifactRepository(
             CreateCommandArtifact(definitionId, versionId));
-        var model = new IndexModel(repository)
+        var model = new IndexModel(repository, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"))
         {
             GroupKey = $"Command:{definitionId:N}"
         };
@@ -42,7 +42,7 @@ public class ContractArtifactsPageModelTests
         var repository = new InMemoryContractArtifactRepository(
             CreateArtifact(definitionId, versionId, ContractArtifactType.CommandRequest, "Customer Register Request"),
             CreateArtifact(definitionId, versionId, ContractArtifactType.CommandReply, "Customer Register Reply"));
-        var model = new IndexModel(repository)
+        var model = new IndexModel(repository, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"))
         {
             GroupKey = $"Command:{definitionId:N}"
         };
@@ -83,7 +83,7 @@ public class ContractArtifactsPageModelTests
                 "Customer Registered",
                 contractKey: "customer.registered",
                 description: "Customer workflow artifact."));
-        var model = new IndexModel(repository)
+        var model = new IndexModel(repository, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"))
         {
             Search = "billing"
         };
@@ -116,7 +116,7 @@ public class ContractArtifactsPageModelTests
                 "Customer Registered",
                 contractKey: "customer.registered",
                 versionNumber: "2.0.0"));
-        var model = new IndexModel(repository)
+        var model = new IndexModel(repository, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"))
         {
             GroupKey = $"Event:{definitionId:N}",
             Search = "2.0.0"

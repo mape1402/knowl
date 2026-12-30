@@ -2,6 +2,8 @@ using System.Security.Claims;
 using KnOwl.Contracts.Authorization;
 using KnOwl.ControlPlane.Application;
 using KnOwl.Contracts.Artifacts;
+using KnOwl.ControlPlane.Distribution.Storage;
+using KnOwl.ControlPlane.Api.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -12,7 +14,8 @@ namespace KnOwl.ControlPlane.Api;
 /// <summary>Enforces bound operation permissions before Control Plane handlers can read or mutate state.</summary>
 public sealed class KnOwlControlPlaneAuthorizationFilter(IKnOwlAuthorizer? authorizer = null,
     ILogger<KnOwlControlPlaneAuthorizationFilter>? logger = null, IContractReviewService? reviews = null,
-    IEventInteractionService? events = null, ICommandInteractionService? commands = null) : IEndpointFilter
+    IEventInteractionService? events = null, ICommandInteractionService? commands = null,
+    IContractArtifactRepository? artifacts = null, IContractReleaseRepository? releases = null) : IEndpointFilter
 {
     /// <inheritdoc />
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
@@ -25,11 +28,23 @@ public sealed class KnOwlControlPlaneAuthorizationFilter(IKnOwlAuthorizer? autho
         {
             try
             {
-                if (!http.Request.RouteValues.TryGetValue(reference.ParameterName, out var value) ||
-                    !Guid.TryParse(value?.ToString(), out var id)) return Results.NotFound();
-                var resourceKey = await ResolveReferenceAsync(reference.Kind, id, http.RequestAborted);
-                if (resourceKey is null) return Results.NotFound();
-                decision = await guard.CheckAsync(requirements.Select(requirement => requirement.WithResource(_ => resourceKey)),
+                IReadOnlyList<string>? resourceKeys;
+                if (reference.Kind == KnOwlOwnedReferenceKind.ArtifactSelection)
+                {
+                    var selected = context.Arguments.OfType<CreateReleaseRequest>().SingleOrDefault()?.ArtifactIds ??
+                        context.Arguments.OfType<CreateAndExecuteReleaseRequest>().Single().ArtifactIds;
+                    resourceKeys = await new KnOwlContractOwnership(artifacts).GetArtifactKeysAsync(selected, http.RequestAborted);
+                }
+                else
+                {
+                    if (!http.Request.RouteValues.TryGetValue(reference.ParameterName, out var value) ||
+                        !Guid.TryParse(value?.ToString(), out var id)) return Results.NotFound();
+                    resourceKeys = await ResolveReferenceAsync(reference.Kind, id, http.RequestAborted);
+                }
+                if (resourceKeys is null) return Results.NotFound();
+                var ownedRequirements = resourceKeys.Count == 0 ? requirements :
+                    requirements.SelectMany(requirement => resourceKeys.Select(key => requirement.WithResource(_ => key)));
+                decision = await guard.CheckAsync(ownedRequirements,
                     context.Arguments, http.RequestAborted);
             }
             catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested) { throw; }
@@ -45,20 +60,24 @@ public sealed class KnOwlControlPlaneAuthorizationFilter(IKnOwlAuthorizer? autho
             extensions: new Dictionary<string, object?> { ["code"] = unsupported ? "unsupported-action" : "forbidden" });
     }
 
-    private async ValueTask<string?> ResolveReferenceAsync(KnOwlOwnedReferenceKind kind, Guid id, CancellationToken cancellationToken)
+    private async ValueTask<IReadOnlyList<string>?> ResolveReferenceAsync(KnOwlOwnedReferenceKind kind, Guid id, CancellationToken cancellationToken)
     {
         var keys = new KnOwlResourceKeyFactory();
         switch (kind)
         {
             case KnOwlOwnedReferenceKind.Review:
                 var review = await (reviews ?? throw new InvalidOperationException("Review source is not configured.")).Get(id, cancellationToken);
-                return review is null ? null : keys.Create(review.Kind, review.DefinitionId);
+                return review is null ? null : [keys.Create(review.Kind, review.DefinitionId)];
             case KnOwlOwnedReferenceKind.EventVersion:
                 var eventVersion = await (events ?? throw new InvalidOperationException("Event source is not configured.")).GetVersionById(id, cancellationToken);
-                return eventVersion is null ? null : keys.Create(ContractArtifactType.Event, eventVersion.EventDefinitionId);
+                return eventVersion is null ? null : [keys.Create(ContractArtifactType.Event, eventVersion.EventDefinitionId)];
             case KnOwlOwnedReferenceKind.CommandVersion:
                 var commandVersion = await (commands ?? throw new InvalidOperationException("Command source is not configured.")).GetVersionById(id, cancellationToken);
-                return commandVersion is null ? null : keys.Create(ContractArtifactType.Command, commandVersion.CommandDefinitionId);
+                return commandVersion is null ? null : [keys.Create(ContractArtifactType.Command, commandVersion.CommandDefinitionId)];
+            case KnOwlOwnedReferenceKind.Release:
+                var release = await (releases ?? throw new InvalidOperationException("Release source is not configured."))
+                    .GetById(id, includeItems: true, includeTargets: true, cancellationToken);
+                return release is null ? null : await new KnOwlContractOwnership(artifacts).GetReleaseKeysAsync(release, cancellationToken);
             default: throw new InvalidOperationException("Unsupported ownership reference.");
         }
     }

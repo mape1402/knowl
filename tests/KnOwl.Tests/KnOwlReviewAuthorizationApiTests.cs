@@ -8,6 +8,11 @@ using KnOwl.ControlPlane.Api;
 using KnOwl.ControlPlane.Api.Contracts;
 using KnOwl.ControlPlane.Application;
 using KnOwl.ControlPlane.Design.Core;
+using KnOwl.ControlPlane.Distribution.Core;
+using KnOwl.ControlPlane.Distribution.Storage;
+using KnOwl.ControlPlane.Application.Distribution.Artifacts;
+using KnOwl.ControlPlane.Application.Distribution.ReleaseBundles;
+using KnOwl.ControlPlane.Application.Distribution.ArtifactDelivery;
 using KnOwl.WolfAuth;
 using KnOwl.Documentation.Api;
 using KnOwl.Documentation.Application;
@@ -435,6 +440,97 @@ public sealed class KnOwlReviewAuthorizationApiTests
         Assert.Empty(await audit.GetRecentAsync());
     }
 
+    /// <summary>Release creation, planning and distribution cannot authorize a foreign artifact through a bundle reference.</summary>
+    [Theory]
+    [InlineData("create")]
+    [InlineData("plan")]
+    [InlineData("execute")]
+    [InlineData("combined")]
+    public async Task ReleaseMutationsRejectForeignArtifact(string operation)
+    {
+        var artifact = new ContractArtifact { ArtifactType = ContractArtifactType.Event, DefinitionId = Guid.NewGuid() };
+        var release = new ContractRelease { Name = "Bundle", Items = [new() { ArtifactId = artifact.Id, Artifact = artifact }] };
+        var key = new KnOwlResourceKeyFactory().Create(artifact.ArtifactType, artifact.DefinitionId);
+        var (authorizer, audit) = Authorizer("operator", ownsResource: false, resourceKey: key);
+        var artifacts = DispatchProxy.Create<IContractArtifactRepository, ApplicationProbe>();
+        ((ApplicationProbe)(object)artifacts).ArtifactRows = [artifact];
+        var releases = DispatchProxy.Create<IContractReleaseRepository, ApplicationProbe>();
+        ((ApplicationProbe)(object)releases).ReleaseRows = [release];
+        var creation = DispatchProxy.Create<IContractReleaseInteractionService, ApplicationProbe>();
+        var execution = DispatchProxy.Create<IContractReleaseExecutionService, ApplicationProbe>();
+        using var server = new HostBuilder().ConfigureWebHost(builder => builder.UseTestServer()
+            .ConfigureServices(services =>
+            {
+                services.AddRouting(); services.AddLogging(); services.AddSingleton(authorizer);
+                services.AddSingleton(artifacts); services.AddSingleton(releases); services.AddSingleton(creation); services.AddSingleton(execution);
+            }).Configure(app =>
+            {
+                app.UseRouting();
+                app.UseEndpoints(endpoints => endpoints.MapKnOwlControlPlaneApi(new KnOwlApiAuthorizationOptions()));
+            })).Start();
+        object body = new { name = "Bundle", description = "", artifactIds = new[] { artifact.Id },
+            runtimeNodeIds = new[] { Guid.NewGuid() }, rolloutGroup = "qa", initiatedBy = "caller-value" };
+        var path = operation switch
+        {
+            "create" => "/api/v1/control-plane/releases",
+            "plan" => $"/api/v1/control-plane/releases/{release.Id}/plan",
+            "execute" => $"/api/v1/control-plane/releases/{release.Id}/execute",
+            _ => "/api/v1/control-plane/releases/execute"
+        };
+        using var response = await server.GetTestClient().PostAsJsonAsync(path, body);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(0, ((ApplicationProbe)(object)creation).Calls + ((ApplicationProbe)(object)execution).Calls);
+        Assert.Equal(ContractReleaseStatus.Draft, release.Status);
+        Assert.Equal(key, Assert.Single(await audit.GetRecentAsync()).Metadata["resourceKey"]);
+    }
+
+    /// <summary>Artifact summaries stay hidden and build endpoints resolve the actual version owner before entering the builder.</summary>
+    [Fact]
+    public async Task ArtifactListAndBuildCannotBypassDefinitionOwnership()
+    {
+        var artifact = new ContractArtifact { ArtifactType = ContractArtifactType.Event, DefinitionId = Guid.NewGuid() };
+        var key = new KnOwlResourceKeyFactory().Create(artifact.ArtifactType, artifact.DefinitionId);
+        var (authorizer, audit) = Authorizer("contributor", ownsResource: false, resourceKey: key);
+        var artifacts = DispatchProxy.Create<IContractArtifactRepository, ApplicationProbe>();
+        ((ApplicationProbe)(object)artifacts).ArtifactRows = [artifact];
+        var events = DispatchProxy.Create<IEventInteractionService, ApplicationProbe>();
+        ((ApplicationProbe)(object)events).EventVersion = new() { EventDefinitionId = artifact.DefinitionId };
+        var builder = DispatchProxy.Create<IContractArtifactBuilder, ApplicationProbe>();
+        using var server = new HostBuilder().ConfigureWebHost(host => host.UseTestServer().ConfigureServices(services =>
+        {
+            services.AddRouting(); services.AddLogging(); services.AddSingleton(authorizer);
+            services.AddSingleton(artifacts); services.AddSingleton(events); services.AddSingleton(builder);
+        }).Configure(app =>
+        {
+            app.UseRouting(); app.UseEndpoints(endpoints => endpoints.MapKnOwlControlPlaneApi(new KnOwlApiAuthorizationOptions()));
+        })).Start();
+        using var list = await server.GetTestClient().GetAsync("/api/v1/control-plane/artifacts");
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        using var payload = System.Text.Json.JsonDocument.Parse(await list.Content.ReadAsStringAsync());
+        Assert.Empty(payload.RootElement.EnumerateArray());
+        using var build = await server.GetTestClient().PostAsync(
+            $"/api/v1/control-plane/artifacts/events/{((ApplicationProbe)(object)events).EventVersion!.Id}/build", null);
+        Assert.Equal(HttpStatusCode.Forbidden, build.StatusCode);
+        Assert.Equal(0, ((ApplicationProbe)(object)builder).Calls);
+        Assert.Equal(key, Assert.Single(await audit.GetRecentAsync()).Metadata["resourceKey"]);
+    }
+
+    /// <summary>An owned release route cannot push a target belonging to a different bundle.</summary>
+    [Fact]
+    public async Task ReleasePageCannotPushUnrelatedTarget()
+    {
+        var release = new ContractRelease { Name = "Owned bundle" };
+        var releases = DispatchProxy.Create<IContractReleaseRepository, ApplicationProbe>();
+        ((ApplicationProbe)(object)releases).ReleaseRows = [release];
+        var delivery = DispatchProxy.Create<IArtifactDeliveryInteractionService, ApplicationProbe>();
+        var execution = DispatchProxy.Create<IContractReleaseExecutionService, ApplicationProbe>();
+        var page = new KnOwl.ControlPlane.WebUI.Pages.Contracts.ContractReleases.ViewModel(releases, delivery, execution,
+            authorizer: new KnOwlDevelopmentAuthorizer("Testing"));
+        var result = await page.OnPostPushTargetAsync(release.Id, Guid.NewGuid(), CancellationToken.None);
+        Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundResult>(result);
+        Assert.Equal(0, ((ApplicationProbe)(object)delivery).Calls);
+    }
+
     /// <summary>Documentation import publishes immediately and therefore requires publication, rather than edit, permission.</summary>
     [Theory]
     [InlineData("viewer", false)]
@@ -562,6 +658,10 @@ public sealed class KnOwlReviewAuthorizationApiTests
         public IReadOnlyList<CommandDefinition> CommandRows { get; set; } = [];
         /// <summary>Gets or sets persisted schema versions for form catalog visibility tests.</summary>
         public IReadOnlyList<SchemaTypeVersion> SchemaTypeRows { get; set; } = [];
+        /// <summary>Gets or sets authoritative artifact records used by release resolution.</summary>
+        public IReadOnlyList<ContractArtifact> ArtifactRows { get; set; } = [];
+        /// <summary>Gets or sets fully loaded release records used by reference and target checks.</summary>
+        public IReadOnlyList<ContractRelease> ReleaseRows { get; set; } = [];
         /// <summary>Gets or sets a stored event version for authoritative-parent lookup tests.</summary>
         public EventVersion? EventVersion { get; set; }
         /// <summary>Gets or sets persisted documentation spaces used by ancestry lookup fixtures.</summary>
@@ -573,6 +673,14 @@ public sealed class KnOwlReviewAuthorizationApiTests
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
         {
             Calls++;
+            if (targetMethod?.DeclaringType == typeof(IContractArtifactRepository) && targetMethod.Name == "GetAll")
+                return Task.FromResult(ArtifactRows);
+            if (targetMethod?.DeclaringType == typeof(IContractArtifactRepository) && targetMethod.Name == "GetById")
+                return Task.FromResult(ArtifactRows.SingleOrDefault(item => item.Id == (Guid)args![0]!));
+            if (targetMethod?.DeclaringType == typeof(IContractReleaseRepository) && targetMethod.Name == "GetAll")
+                return Task.FromResult(ReleaseRows);
+            if (targetMethod?.DeclaringType == typeof(IContractReleaseRepository) && targetMethod.Name == "GetById")
+                return Task.FromResult(ReleaseRows.SingleOrDefault(item => item.Id == (Guid)args![0]!));
             if (targetMethod?.DeclaringType == typeof(IDocumentationInteractionService) && targetMethod.Name == "GetSpaces")
                 return Task.FromResult(DocumentationSpaces);
             if (targetMethod?.DeclaringType == typeof(IDocumentationInteractionService) && targetMethod.Name == "GetPage")

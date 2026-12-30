@@ -219,6 +219,8 @@ public sealed class ContractReleasePageModelCoverageTests
         var commandVersionId = Guid.NewGuid();
         var command = CreateArtifact("Register Customer", "customer.register", ContractArtifactType.Command, commandDefinitionId, commandVersionId);
         var request = CreateArtifact("Register Customer Request", "customer.register", ContractArtifactType.CommandRequest, commandDefinitionId, commandVersionId);
+        // Persisted ownership metadata exists while the navigation remains unloaded for the rendering fallback.
+        var unloaded = CreateArtifact("Stored event", "stored.event", ContractArtifactType.Event);
         var release = new ContractRelease
         {
             Id = Guid.NewGuid(),
@@ -228,7 +230,7 @@ public sealed class ContractReleasePageModelCoverageTests
         };
         var commandItem = new ContractReleaseItem { Id = Guid.NewGuid(), Release = release, ReleaseId = release.Id, Artifact = command, ArtifactId = command.Id };
         var requestItem = new ContractReleaseItem { Id = Guid.NewGuid(), Release = release, ReleaseId = release.Id, Artifact = request, ArtifactId = request.Id };
-        var unknownItem = new ContractReleaseItem { Id = Guid.NewGuid(), Release = release, ReleaseId = release.Id, ArtifactId = Guid.NewGuid() };
+        var unknownItem = new ContractReleaseItem { Id = Guid.NewGuid(), Release = release, ReleaseId = release.Id, ArtifactId = unloaded.Id };
         release.Items = [requestItem, commandItem, unknownItem];
         release.Targets =
         [
@@ -258,7 +260,7 @@ public sealed class ContractReleasePageModelCoverageTests
         var model = CreateViewModel(
             new ReleaseRepository([release]),
             new RecordingArtifactDeliveryInteractionService(),
-            new RecordingReleaseExecutionService());
+            new RecordingReleaseExecutionService(), new ArtifactRepository([command, request, unloaded]));
         model.Search = " failed ";
 
         Assert.IsType<PageResult>(await model.OnGetAsync(release.Id, CancellationToken.None));
@@ -284,7 +286,7 @@ public sealed class ContractReleasePageModelCoverageTests
         IRuntimeNodeRepository runtimeNodes,
         IContractReleaseExecutionService execution)
     {
-        var model = new ContractReleasesIndexPage(releases, artifacts, runtimeNodes, execution);
+        var model = new ContractReleasesIndexPage(releases, artifacts, runtimeNodes, execution, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
         AttachPageContext(model);
         return model;
     }
@@ -292,9 +294,10 @@ public sealed class ContractReleasePageModelCoverageTests
     private static ContractReleasesViewPage CreateViewModel(
         IContractReleaseRepository releases,
         IArtifactDeliveryInteractionService delivery,
-        IContractReleaseExecutionService execution)
+        IContractReleaseExecutionService execution, IContractArtifactRepository? artifacts = null)
     {
-        var model = new ContractReleasesViewPage(releases, delivery, execution);
+        var model = new ContractReleasesViewPage(releases, delivery, execution, artifacts: artifacts,
+            authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
         AttachPageContext(model);
         return model;
     }
