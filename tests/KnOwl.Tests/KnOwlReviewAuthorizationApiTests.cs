@@ -375,6 +375,24 @@ public sealed class KnOwlReviewAuthorizationApiTests
         Assert.Equal(0, ((ApplicationProbe)(object)promotion).Calls);
     }
 
+    /// <summary>Form catalogs do not serialize another team's stored schema while retaining visible owned types.</summary>
+    [Fact]
+    public async Task SchemaSelectionCatalogExcludesForeignRoots()
+    {
+        var owned = new SchemaTypeDefinition { Key = "owned", Name = "Owned schema", IsSystem = false };
+        var foreign = new SchemaTypeDefinition { Key = "secret", Name = "Secret schema", IsSystem = false };
+        var key = new KnOwlResourceKeyFactory().Create(KnOwlResourceKind.SchemaType, owned.Id);
+        var (authorizer, audit) = Authorizer("contributor", ownsResource: true, resourceKey: key);
+        var types = DispatchProxy.Create<ISchemaTypeInteractionService, ApplicationProbe>();
+        ((ApplicationProbe)(object)types).SchemaTypeRows = [
+            new() { SchemaTypeDefinitionId = owned.Id, SchemaTypeDefinition = owned, DefinitionJson = "{}" },
+            new() { SchemaTypeDefinitionId = foreign.Id, SchemaTypeDefinition = foreign, DefinitionJson = "{}" }];
+        var json = await KnOwl.ControlPlane.WebUI.SchemaTypes.SchemaTypeCatalog.GetSelectableTypesJsonAsync(types, authorizer);
+        Assert.Contains("Owned schema", json);
+        Assert.DoesNotContain("Secret schema", json);
+        Assert.Empty(await audit.GetRecentAsync());
+    }
+
     /// <summary>Documentation import publishes immediately and therefore requires publication, rather than edit, permission.</summary>
     [Theory]
     [InlineData("viewer", false)]
@@ -500,6 +518,8 @@ public sealed class KnOwlReviewAuthorizationApiTests
         public IReadOnlyList<EventDefinition> EventRows { get; set; } = [];
         /// <summary>Gets or sets the fixture's unfiltered command definitions.</summary>
         public IReadOnlyList<CommandDefinition> CommandRows { get; set; } = [];
+        /// <summary>Gets or sets persisted schema versions for form catalog visibility tests.</summary>
+        public IReadOnlyList<SchemaTypeVersion> SchemaTypeRows { get; set; } = [];
         /// <summary>Gets or sets a stored event version for authoritative-parent lookup tests.</summary>
         public EventVersion? EventVersion { get; set; }
         /// <summary>Gets or sets persisted documentation spaces used by ancestry lookup fixtures.</summary>
@@ -530,6 +550,8 @@ public sealed class KnOwlReviewAuthorizationApiTests
                 return Task.FromResult(EventRows);
             if (targetMethod?.DeclaringType == typeof(ICommandInteractionService) && targetMethod.Name == "GetAll")
                 return Task.FromResult(CommandRows);
+            if (targetMethod?.DeclaringType == typeof(ISchemaTypeInteractionService) && targetMethod.Name == "GetActiveVersions")
+                return Task.FromResult(SchemaTypeRows);
             if (targetMethod?.DeclaringType == typeof(IEventInteractionService) && targetMethod.Name == "GetVersionById")
                 return Task.FromResult(EventVersion?.Id == (Guid)args![0]! ? EventVersion : null);
             if (targetMethod?.DeclaringType == typeof(IRuntimeDesignNodeRepository) && targetMethod.Name == "GetById")

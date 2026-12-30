@@ -16,7 +16,8 @@ namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Events;
 public class NewVersionModel(
     IEventInteractionService events,
     ISchemaTypeInteractionService schemaTypes,
-    IContractFieldMetadataInteractionService metadataFields) : PageModel
+    IContractFieldMetadataInteractionService metadataFields,
+    KnOwl.Contracts.Authorization.IKnOwlAuthorizer? authorizer = null) : PageModel
 {
     [BindProperty]
     [Required]
@@ -97,8 +98,8 @@ public class NewVersionModel(
 
     private async Task LoadCatalogs(CancellationToken cancellationToken)
     {
-        SchemaTypesJson = await SchemaTypeCatalog.GetSelectableTypesJsonAsync(schemaTypes);
-        MetadataFieldsJson = await ContractFieldMetadataCatalog.GetApplicableMetadataJsonAsync(metadataFields, "events");
+        SchemaTypesJson = await SchemaTypeCatalog.GetSelectableTypesJsonAsync(schemaTypes, authorizer);
+        MetadataFieldsJson = await ContractFieldMetadataCatalog.GetApplicableMetadataJsonAsync(metadataFields, "events", authorizer);
     }
 
     /// <summary>Captures draft notes; numbering belongs to deployment.</summary>

@@ -42,7 +42,7 @@ public sealed class ControlPlanePageModelFlowCoverageTests
     [Fact]
     public async Task EventNewVersionReturnsNotFoundForMissingEvent()
     {
-        var model = new EventNewVersionModel(new EventServiceFake(), new SchemaTypeServiceFake(), new MetadataFieldServiceFake());
+        var model = new EventNewVersionModel(new EventServiceFake(), new SchemaTypeServiceFake(), new MetadataFieldServiceFake(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         Assert.IsType<NotFoundResult>(await model.OnGetAsync(Guid.NewGuid(), CancellationToken.None));
     }
@@ -54,7 +54,7 @@ public sealed class ControlPlanePageModelFlowCoverageTests
         var model = new EventNewVersionModel(
             new EventServiceFake([eventWithoutVersions]),
             new SchemaTypeServiceFake(),
-            new MetadataFieldServiceFake());
+            new MetadataFieldServiceFake(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         Assert.IsType<PageResult>(await model.OnGetAsync(eventWithoutVersions.Id, CancellationToken.None));
         Assert.Empty(model.Input.Version);
@@ -75,7 +75,7 @@ public sealed class ControlPlanePageModelFlowCoverageTests
         var model = new EventNewVersionModel(
             new EventServiceFake([eventWithNonSemanticVersion]),
             new SchemaTypeServiceFake(),
-            new MetadataFieldServiceFake());
+            new MetadataFieldServiceFake(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         Assert.IsType<PageResult>(await model.OnGetAsync(eventWithNonSemanticVersion.Id, CancellationToken.None));
         Assert.Empty(model.Input.Version);
@@ -84,7 +84,7 @@ public sealed class ControlPlanePageModelFlowCoverageTests
     [Fact]
     public async Task CommandNewVersionReturnsNotFoundForMissingCommand()
     {
-        var model = new CommandNewVersionModel(new CommandServiceFake(), new SchemaTypeServiceFake(), new MetadataFieldServiceFake());
+        var model = new CommandNewVersionModel(new CommandServiceFake(), new SchemaTypeServiceFake(), new MetadataFieldServiceFake(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         Assert.IsType<NotFoundResult>(await model.OnGetAsync(Guid.NewGuid(), CancellationToken.None));
     }

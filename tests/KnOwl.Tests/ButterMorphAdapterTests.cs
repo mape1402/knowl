@@ -361,7 +361,7 @@ public sealed class ButterMorphAdapterTests
             ]
         };
 
-        var json = await ContractFieldMetadataCatalog.GetApplicableMetadataJsonAsync(new MetadataInteractionStub([entity]), "events");
+        var json = await ContractFieldMetadataCatalog.GetApplicableMetadataJsonAsync(new MetadataInteractionStub([entity]), "events", authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         Assert.Contains("sample-pii-classification", json, StringComparison.Ordinal);
         Assert.Contains("\"isRequired\":true", json, StringComparison.Ordinal);
@@ -394,7 +394,7 @@ public sealed class ButterMorphAdapterTests
             ]
         };
 
-        var json = await ContractFieldMetadataCatalog.GetApplicableMetadataJsonAsync(new MetadataInteractionStub([entity]), "events");
+        var json = await ContractFieldMetadataCatalog.GetApplicableMetadataJsonAsync(new MetadataInteractionStub([entity]), "events", authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         Assert.DoesNotContain("source-system", json, StringComparison.Ordinal);
     }

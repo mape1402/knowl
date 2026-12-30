@@ -1,18 +1,23 @@
 using System.Text.Json;
 using KnOwl.ControlPlane.Application;
 using KnOwl.ControlPlane.WebUI.ButterMorph;
+using KnOwl.Contracts.Authorization;
 
 namespace KnOwl.ControlPlane.WebUI.ContractMetadata;
 
+/// <summary>Builds contract form metadata choices from visible persisted field roots.</summary>
 public static class ContractFieldMetadataCatalog
 {
     public static readonly string[] DataTypes = ["string", "number", "integer", "boolean", "date"];
     public static readonly string[] Sections = ["events", "commands"];
 
-    public static async Task<string> GetApplicableMetadataJsonAsync(IContractFieldMetadataInteractionService metadataFields, string section)
+    /// <summary>Serializes applicable metadata after ownership filtering.</summary>
+    public static async Task<string> GetApplicableMetadataJsonAsync(IContractFieldMetadataInteractionService metadataFields, string section,
+        IKnOwlAuthorizer? authorizer = null)
     {
         var normalizedSection = section.Trim().ToLowerInvariant();
-        var definitions = await metadataFields.GetActive();
+        var definitions = await new KnOwlResourceVisibility(authorizer).FilterAsync(await metadataFields.GetActive(),
+            KnOwlResourceKind.MetadataField, "knowl.metadata.read", field => field.Id);
 
         var applicable = definitions
             .Select(x => new

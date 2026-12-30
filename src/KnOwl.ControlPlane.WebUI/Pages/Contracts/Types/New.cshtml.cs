@@ -10,7 +10,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Types;
 
 [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.read")]
-public class NewModel(ISchemaTypeInteractionService schemaTypes) : PageModel
+public class NewModel(ISchemaTypeInteractionService schemaTypes,
+    KnOwl.Contracts.Authorization.IKnOwlAuthorizer? authorizer = null) : PageModel
 {
     [BindProperty]
     public TypeInput Input { get; set; } = new();
@@ -23,7 +24,7 @@ public class NewModel(ISchemaTypeInteractionService schemaTypes) : PageModel
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
-        SchemaTypesJson = await SchemaTypeCatalog.GetSelectableTypesJsonAsync(schemaTypes);
+        SchemaTypesJson = await SchemaTypeCatalog.GetSelectableTypesJsonAsync(schemaTypes, authorizer);
     }
 
     [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.write")]
@@ -43,7 +44,7 @@ public class NewModel(ISchemaTypeInteractionService schemaTypes) : PageModel
 
         if (!ModelState.IsValid)
         {
-            SchemaTypesJson = await SchemaTypeCatalog.GetSelectableTypesJsonAsync(schemaTypes);
+            SchemaTypesJson = await SchemaTypeCatalog.GetSelectableTypesJsonAsync(schemaTypes, authorizer);
             return Page();
         }
 
@@ -95,7 +96,9 @@ public class NewModel(ISchemaTypeInteractionService schemaTypes) : PageModel
             return null;
         }
 
-        var versions = await schemaTypes.GetActiveVersions(cancellationToken);
+        var versions = await new KnOwl.Contracts.Authorization.KnOwlResourceVisibility(authorizer).FilterAsync(
+            await schemaTypes.GetActiveVersions(cancellationToken), KnOwl.Contracts.Authorization.KnOwlResourceKind.SchemaType,
+            "knowl.schema-types.read", version => version.SchemaTypeDefinitionId, cancellationToken);
         return versions.FirstOrDefault(x => x.Id == Version.ArrayItemTypeVersionId);
     }
 

@@ -1,17 +1,22 @@
 using System.Text.Json;
 using KnOwl.ControlPlane.Application;
 using KnOwl.ControlPlane.Design.Core;
+using KnOwl.Contracts.Authorization;
 
 namespace KnOwl.ControlPlane.WebUI.SchemaTypes;
 
+/// <summary>Builds form choices from visible persisted schemas and the shared primitive type vocabulary.</summary>
 public static class SchemaTypeCatalog
 {
     public static readonly string[] BasicTypes = ["string", "number", "integer", "boolean", "object", "array"];
     public static readonly string[] SystemSemanticTypes = ["Date", "DateTime", "Time", "TimeSpan"];
 
-    public static async Task<string> GetSelectableTypesJsonAsync(ISchemaTypeInteractionService schemaTypes)
+    /// <summary>Serializes only stored schema roots visible to the current host authorizer.</summary>
+    public static async Task<string> GetSelectableTypesJsonAsync(ISchemaTypeInteractionService schemaTypes,
+        IKnOwlAuthorizer? authorizer = null)
     {
-        var versions = await schemaTypes.GetActiveVersions();
+        var versions = await new KnOwlResourceVisibility(authorizer).FilterAsync(await schemaTypes.GetActiveVersions(),
+            KnOwlResourceKind.SchemaType, "knowl.schema-types.read", version => version.SchemaTypeDefinitionId);
         var customVersions = versions
             .Where(x => x.SchemaTypeDefinition is { IsSystem: false })
             .OrderBy(x => x.SchemaTypeDefinition!.Name)
