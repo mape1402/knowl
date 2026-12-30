@@ -1732,7 +1732,8 @@ public sealed class ButterMorphAdapterTests
             commands ?? new CommandInteractionStub(),
             schemaTypes ?? new SchemaTypeInteractionStub(),
             metadata ?? new MetadataInteractionStub(),
-            store ?? new KnOwlButterMorphDraftStore());
+            store ?? new KnOwlButterMorphDraftStore(),
+            authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
     private static string InvokePrivateString(string methodName, string value)
         => (string)typeof(KnOwlButterMorphDefinitionMapper)
