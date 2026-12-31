@@ -1,4 +1,5 @@
 using KnOwl.Contracts.Authorization;
+using KnOwl.Contracts.Auditing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -12,6 +13,10 @@ public static class KnOwlAuthorizationServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.Replace(ServiceDescriptor.Scoped<IKnOwlAuthorizer, KnOwlWolfAuthAuthorizer>());
+        services.TryAddScoped<KnOwlAuditContext>();
+        services.TryAddScoped<KnOwlWolfAuthAuditSource>();
+        services.TryAddScoped<IKnOwlIdentityAuditSource>(provider => provider.GetRequiredService<KnOwlWolfAuthAuditSource>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IKnOwlOperationAuditPartition, KnOwlWolfAuthAuditSource>());
         return services;
     }
 }

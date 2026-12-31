@@ -1,3 +1,7 @@
+using KnOwl.Contracts.Auditing;
+using KnOwl.Auditing.Storage;
+using KnOwl.ControlPlane.Storage.EntityFramework.Auditing;
+using Microsoft.Extensions.DependencyInjection;
 using KnOwl.Contracts.Artifacts;
 using KnOwl.Contracts.Distribution;
 using KnOwl.ControlPlane.Distribution.Core;
@@ -14,11 +18,23 @@ namespace KnOwl.ControlPlane.Storage.EntityFramework.Design.Data;
 /// </summary>
 public class KnOwlDbContext : DbContext
 {
+    private readonly KnOwlAuditContext _auditContext;
+
+    /// <summary>Retains the options-only constructor for explicit system/background hosts.</summary>
     public KnOwlDbContext(DbContextOptions<KnOwlDbContext> options)
+        : this(options, new KnOwlAuditContext()) { }
+
+    /// <summary>Uses the host-scoped trusted actor and correlation for persisted operations.</summary>
+    [ActivatorUtilitiesConstructor]
+    public KnOwlDbContext(DbContextOptions<KnOwlDbContext> options, KnOwlAuditContext? auditContext = null)
         : base(options)
     {
+        _auditContext = auditContext ?? new KnOwlAuditContext();
         EnableRequiredTransactionsForMongo();
     }
+
+    /// <summary>Retained identifier-only operation evidence for this storage partition.</summary>
+    public DbSet<KnOwlOperationAuditEntry> ControlPlaneOperationAudits => Set<KnOwlOperationAuditEntry>();
 
     /// <summary>
     /// Event definitions persisted by KnOwl.
@@ -106,6 +122,7 @@ public class KnOwlDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ConfigureKnOwlAudit(nameof(ControlPlaneOperationAudits));
         modelBuilder.ConfigureRegistry();
         modelBuilder.ApplyConfiguration(new ContractReviewEntityConfiguration());
         modelBuilder.Entity<EventVersion>().Property(x => x.Revision).IsConcurrencyToken();
@@ -478,20 +495,29 @@ public class KnOwlDbContext : DbContext
         }
     }
 
-    /// <summary>Advances authoring concurrency tokens for every persisted version mutation.</summary>
+    /// <summary>Commits successful operation evidence with its business changes.</summary>
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         AdvanceVersionRevisions();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
+        var persistence = new KnOwlAuditPersistence(this);
+        persistence.Validate();
+        var generated = new KnOwlControlPlaneAuditMapper(this, _auditContext).Capture();
+        AddRange(generated);
+        try { return base.SaveChanges(acceptAllChangesOnSuccess); }
+        catch { persistence.Discard(generated); throw; }
     }
 
-    /// <summary>Advances authoring concurrency tokens for every persisted version mutation.</summary>
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    /// <summary>Commits successful operation evidence with its business changes.</summary>
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         AdvanceVersionRevisions();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        var persistence = new KnOwlAuditPersistence(this);
+        persistence.Validate();
+        var generated = new KnOwlControlPlaneAuditMapper(this, _auditContext).Capture();
+        AddRange(generated);
+        try { return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken); }
+        catch { persistence.Discard(generated); throw; }
     }
-
     private void AdvanceVersionRevisions()
     {
         ChangeTracker.DetectChanges();

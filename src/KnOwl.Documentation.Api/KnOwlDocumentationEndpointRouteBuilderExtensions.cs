@@ -1,3 +1,4 @@
+using KnOwl.Auditing.Http;
 using KnOwl.Documentation.Application;
 using KnOwl.Contracts.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -13,6 +14,8 @@ public static class KnOwlDocumentationEndpointRouteBuilderExtensions
     {
         authorization ??= new KnOwlApiAuthorizationOptions();
         var api = endpoints.MapGroup("/api/v1/documentation").WithTags("KnOwl Documentation API");
+
+        api.MapKnOwlAudit();
 
         api.MapGet("/spaces", async ([FromServices] IDocumentationInteractionService docs, CancellationToken cancellationToken,
             [FromServices] IKnOwlAuthorizer? authorizer = null)

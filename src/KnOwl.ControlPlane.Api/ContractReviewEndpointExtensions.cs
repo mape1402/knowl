@@ -75,6 +75,9 @@ public static class ContractReviewEndpointExtensions
                 null or "" => null,
                 _ => "knowl.contract-versions.review"
             };
+        }).WithAuditAction(arguments => arguments.OfType<ActOnContractReview>().SingleOrDefault()?.Action?.Trim().ToLowerInvariant() switch
+        {
+            "approve" => "approve", "reject" => "reject", "apply" => "apply", "abort" => "abort", _ => null
         }));
         if (!string.IsNullOrWhiteSpace(authorization.ReviewsWritePolicy))
             Require(endpoint, authorization.GetHostPolicy(nameof(authorization.ReviewsWritePolicy)));

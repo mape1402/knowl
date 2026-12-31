@@ -23,7 +23,7 @@ public sealed class KnOwlPermissionCatalog
         string[] reviews = ["reviews.write", "contract-versions.review", "contract-versions.approve",
             "contract-versions.reject", "contract-versions.apply"];
         string[] operations = ["releases.create", "releases.execute", "runtime-nodes.manage", "runtime-connections.manage",
-            "runtime-artifacts.apply", "contract-versions.promote", "contract-versions.release",
+            "runtime-artifacts.apply", "contract-versions.promote", "contract-versions.release", "audit.read",
             "contract-versions.distribute", "artifacts.distribute", "documentation.publish"];
         string[] administration = ["security.read", "security.write", "security.override", "ownership.transfer"];
         var all = reads.Concat(contributions).Concat(reviews).Concat(operations).Concat(administration).ToArray();

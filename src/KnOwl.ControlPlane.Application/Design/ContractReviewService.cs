@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using KnOwl.Contracts.Artifacts;
+using KnOwl.Contracts.Auditing;
 using KnOwl.ControlPlane.Application.Distribution.Artifacts;
 using KnOwl.ControlPlane.Design.Core;
 using KnOwl.ControlPlane.Design.Storage;
@@ -12,7 +13,7 @@ namespace KnOwl.ControlPlane.Application;
 internal sealed class ContractReviewService(
     IContractReviewRepository repository,
     IContractSnapshotValidationService validator,
-    ContractArtifactFingerprint fingerprints) : IContractReviewService
+    ContractArtifactFingerprint fingerprints, KnOwlAuditContext? audit = null) : IContractReviewService
 {
     public Task<ContractReview?> Get(Guid id, CancellationToken cancellationToken = default) => repository.Get(id, cancellationToken);
     public Task<ContractReviewPage> Query(ContractReviewQuery query, CancellationToken cancellationToken = default) => repository.Query(query, cancellationToken);
@@ -118,6 +119,7 @@ internal sealed class ContractReviewService(
                 break;
             default: throw new InvalidOperationException("That action is not available for this review.");
         }
+        using var operation = audit?.BeginOperation(action);
         await repository.Commit(source, review, revision, status, artifact, cancellationToken);
         return review;
     }

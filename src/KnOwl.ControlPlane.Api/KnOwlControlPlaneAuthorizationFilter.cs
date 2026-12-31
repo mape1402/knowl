@@ -1,3 +1,6 @@
+using KnOwl.Contracts.Auditing;
+using KnOwl.Auditing.Http;
+using Microsoft.Extensions.DependencyInjection;
 using System.Security.Claims;
 using KnOwl.Contracts.Authorization;
 using KnOwl.ControlPlane.Application;
@@ -17,11 +20,21 @@ public sealed class KnOwlControlPlaneAuthorizationFilter(IKnOwlAuthorizer? autho
     IEventInteractionService? events = null, ICommandInteractionService? commands = null,
     IContractArtifactRepository? artifacts = null, IContractReleaseRepository? releases = null) : IEndpointFilter
 {
+    private readonly KnOwlAuditBoundary? _audit;
+
+    /// <summary>Preserves legacy construction while enabling host-scoped persistent operation audit.</summary>
+    [ActivatorUtilitiesConstructor]
+    public KnOwlControlPlaneAuthorizationFilter(IEnumerable<KnOwlAuditBoundary> audits, IKnOwlAuthorizer? authorizer = null,
+        ILogger<KnOwlControlPlaneAuthorizationFilter>? logger = null, IContractReviewService? reviews = null,
+        IEventInteractionService? events = null, ICommandInteractionService? commands = null,
+        IContractArtifactRepository? artifacts = null, IContractReleaseRepository? releases = null)
+        : this(authorizer, logger, reviews, events, commands, artifacts, releases) => _audit = audits.SingleOrDefault();
     /// <inheritdoc />
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var http = context.HttpContext;
         var requirements = http.GetEndpoint()?.Metadata.GetOrderedMetadata<KnOwlOperationRequirement>() ?? [];
+        var audit = new KnOwlHttpAuditScope(_audit, context, requirements, http.GetEndpoint()?.Metadata.GetMetadata<KnOwlOwnedReferenceRequirement>() is not null);
         var guard = new KnOwlAuthorizationGuard(authorizer ?? new HostPolicyAuthorizer(http));
         var decision = await guard.CheckAsync(requirements, context.Arguments, http.RequestAborted);
         if (decision.IsAllowed && http.GetEndpoint()?.Metadata.GetMetadata<KnOwlOwnedReferenceRequirement>() is { } reference)
@@ -42,6 +55,7 @@ public sealed class KnOwlControlPlaneAuthorizationFilter(IKnOwlAuthorizer? autho
                     resourceKeys = await ResolveReferenceAsync(reference.Kind, id, http.RequestAborted);
                 }
                 if (resourceKeys is null) return Results.NotFound();
+                audit.SetRoots(resourceKeys);
                 var ownedRequirements = resourceKeys.Count == 0 ? requirements :
                     requirements.SelectMany(requirement => resourceKeys.Select(key => requirement.WithResource(_ => key)));
                 decision = await guard.CheckAsync(ownedRequirements,
@@ -50,7 +64,9 @@ public sealed class KnOwlControlPlaneAuthorizationFilter(IKnOwlAuthorizer? autho
             catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested) { throw; }
             catch (Exception) { decision = new() { IsAllowed = false, Reason = "provider-error" }; }
         }
-        if (decision.IsAllowed) return await next(context);
+        audit.Bind(decision);
+        if (decision.IsAllowed) return await audit.InvokeAsync(next);
+        await audit.DeniedAsync(decision);
         (logger ?? NullLogger<KnOwlControlPlaneAuthorizationFilter>.Instance).LogWarning(
             "KnOwl authorization denied actor {ActorId}, permission {PermissionKey}, reason {Reason}, policy {PolicyVersion}.",
             decision.ActorId ?? http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "unresolved",

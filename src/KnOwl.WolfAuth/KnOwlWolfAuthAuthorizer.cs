@@ -1,4 +1,6 @@
 using KnOwl.Contracts.Authorization;
+using KnOwl.Contracts.Auditing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using global::WolfAuth;
 using global::WolfAuth.AspNetCore;
@@ -15,6 +17,14 @@ public sealed class KnOwlWolfAuthAuthorizer : IKnOwlAuthorizer
     private readonly IWolfAuthAuditStore _audit;
     private readonly IWolfAuthUnitOfWork _unit;
     private readonly ILogger<KnOwlWolfAuthAuthorizer> _logger;
+    private readonly KnOwlAuditContext? _auditContext;
+
+    /// <summary>Shares the verified actor and correlation with optional product audit.</summary>
+    [ActivatorUtilitiesConstructor]
+    public KnOwlWolfAuthAuthorizer(KnOwlAuditContext auditContext, IWolfAuthEvaluator evaluator,
+        IWolfAuthCurrentSubjectAccessor actors, IWolfAuthPermissionRegistry registry, WolfAuthOptions options,
+        IWolfAuthAuditStore audit, IWolfAuthUnitOfWork unit, ILogger<KnOwlWolfAuthAuthorizer> logger)
+        : this(evaluator, actors, registry, options, audit, unit, logger) => _auditContext = auditContext;
 
     /// <summary>Initializes host-owned authorization, identity, registry, audit and persistence dependencies.</summary>
     public KnOwlWolfAuthAuthorizer(IWolfAuthEvaluator evaluator, IWolfAuthCurrentSubjectAccessor actors,
@@ -37,6 +47,7 @@ public sealed class KnOwlWolfAuthAuthorizer : IKnOwlAuthorizer
         try
         {
             actor = await _actors.GetCurrentSubjectAsync(cancellationToken);
+            if (actor is not null) _auditContext?.Initialize(actor.SubjectId.Value);
             if (actor is null) decision = Deny("unauthenticated", null, version);
             else if (string.IsNullOrWhiteSpace(version)) decision = Deny("policy-version-required", actor, version);
             else if (string.IsNullOrWhiteSpace(request.PermissionKey) ||
@@ -61,7 +72,7 @@ public sealed class KnOwlWolfAuthAuthorizer : IKnOwlAuthorizer
                     Message = decision.IsOverride ? "KnOwl ownership override" : "KnOwl authorization denied",
                     Metadata = new Dictionary<string, string>
                     {
-                        ["component"] = "KnOwl.authorization", ["correlationId"] = Guid.NewGuid().ToString("n"),
+                        ["component"] = "KnOwl.authorization", ["correlationId"] = (_auditContext?.CorrelationId ?? Guid.NewGuid()).ToString("n"),
                         ["permissionKey"] = request.PermissionKey ?? "unrecognized", ["resourceKey"] = request.ResourceKey ?? "",
                         ["decisionReason"] = decision.Reason, ["policyVersion"] = version ?? "unavailable",
                         ["overrideReason"] = decision.IsOverride ? request.OverrideReason!.Trim() : ""

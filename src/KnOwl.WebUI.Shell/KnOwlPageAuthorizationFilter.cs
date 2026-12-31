@@ -1,15 +1,24 @@
 using System.Reflection;
+using KnOwl.Contracts.Auditing;
 using KnOwl.Contracts.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace KnOwl.WebUI.Shell;
 
 /// <summary>Checks KnOwl Razor handlers before they can read data or mutate application state.</summary>
 public sealed class KnOwlPageAuthorizationFilter(IKnOwlAuthorizer? authorizer = null) : IAsyncPageFilter
 {
+    private readonly KnOwlAuditBoundary? _audit;
+
+    /// <summary>Uses the shared trusted audit boundary while preserving legacy filter construction.</summary>
+    [ActivatorUtilitiesConstructor]
+    public KnOwlPageAuthorizationFilter(IEnumerable<KnOwlAuditBoundary> audits, IKnOwlAuthorizer? authorizer = null)
+        : this(authorizer) => _audit = audits.SingleOrDefault();
+
     /// <inheritdoc />
     public Task OnPageHandlerSelectionAsync(PageHandlerSelectedContext context) => Task.CompletedTask;
 
@@ -24,9 +33,10 @@ public sealed class KnOwlPageAuthorizationFilter(IKnOwlAuthorizer? authorizer = 
         if (pagePermissions.Length == 0 && context.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>().Any())
         { await next(); return; }
         var isRead = HttpMethods.IsGet(context.HttpContext.Request.Method) || HttpMethods.IsHead(context.HttpContext.Request.Method);
+        _audit?.Prepare(context.HttpContext.Request.Headers["X-Correlation-ID"].ToString());
         // A write handler must declare its own action; inheriting a page's read permission is insufficient.
         if (pagePermissions.Length == 0 || !isRead && handlerPermissions.Length == 0)
-        { context.Result = Denied(); return; }
+        { await DenyAsync(context, "knowl.portal.read", null); return; }
 
         var ownership = type.GetCustomAttribute<KnOwlPageResourceAttribute>(true);
         string? resourceKey = null;
@@ -37,17 +47,46 @@ public sealed class KnOwlPageAuthorizationFilter(IKnOwlAuthorizer? authorizer = 
             if (value is Guid id && id != Guid.Empty)
                 resourceKey = new KnOwlResourceKeyFactory().Create(ownership.Kind, id);
             else if (!isRead || !ownership.AllowUnboundRead)
-            { context.Result = Denied(); return; }
+            { await DenyAsync(context, pagePermissions[0].PermissionKey, $"knowl/unresolved/{Guid.NewGuid():N}"); return; }
         }
         var requirements = pagePermissions.Concat(handlerPermissions).Select(permission =>
             new KnOwlOperationRequirement(permission.ReviewAction ? ReviewPermission(context.HandlerArguments) :
                 permission.LifecycleTransition ? TransitionPermission(context.HandlerArguments) : permission.PermissionKey)
-                .WithResource(_ => resourceKey));
+                .WithResource(_ => resourceKey)).ToArray();
         var effectiveAuthorizer = authorizer ?? new ExplicitHostAuthorizer(context);
         var decision = await new KnOwlAuthorizationGuard(effectiveAuthorizer)
             .CheckAsync(requirements, context.HandlerArguments.Values, context.HttpContext.RequestAborted);
-        if (!decision.IsAllowed) { context.Result = Denied(); return; }
-        await next();
+        _audit?.Bind(context.HttpContext.User, decision.ActorId);
+        if (!decision.IsAllowed) { await DenyAsync(context, decision.PermissionKey ?? "knowl.portal.read", resourceKey); return; }
+        var permission = AuditPermission(context, requirements.Last().Resolve(context.HandlerArguments.Values) ?? "knowl.portal.read");
+        using var operation = _audit?.Begin(permission);
+        PageHandlerExecutedContext executed;
+        try
+        {
+            executed = await next();
+        }
+        catch (OperationCanceledException) when (context.HttpContext.RequestAborted.IsCancellationRequested) { throw; }
+        catch (Exception)
+        {
+            if (_audit is not null) await _audit.RecordAsync(permission, resourceKey, null, "failed", context.HttpContext.RequestAborted);
+            throw;
+        }
+        if (executed.Exception is not null && !executed.ExceptionHandled && _audit is not null)
+            await _audit.RecordAsync(permission, resourceKey, null, "failed", context.HttpContext.RequestAborted);
+    }
+
+    private async Task DenyAsync(PageHandlerExecutingContext context, string permission, string? resource)
+    {
+        _audit?.Bind(context.HttpContext.User);
+        if (_audit is not null) await _audit.RecordAsync(AuditPermission(context, permission), resource, null, "denied", context.HttpContext.RequestAborted);
+        context.Result = Denied();
+    }
+
+    private string AuditPermission(PageHandlerExecutingContext context, string permission)
+    {
+        var review = context.HandlerMethod?.MethodInfo.GetCustomAttributes<KnOwlPagePermissionAttribute>(true).Any(attribute => attribute.ReviewAction) == true;
+        return review && context.HandlerArguments.TryGetValue("action", out var action) && action?.ToString() == "abort"
+            ? "knowl.contract-versions.abort" : permission;
     }
 
     private static string ReviewPermission(IDictionary<string, object?> arguments)

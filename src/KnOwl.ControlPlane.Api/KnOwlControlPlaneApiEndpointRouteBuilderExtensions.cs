@@ -1,3 +1,4 @@
+using KnOwl.Auditing.Http;
 using KnOwl.Contracts.Artifacts;
 using KnOwl.ControlPlane.Api.Contracts;
 using KnOwl.ControlPlane.Api.Mapping;
@@ -52,6 +53,8 @@ public static class KnOwlControlPlaneApiEndpointRouteBuilderExtensions
         {
             api.RequireAuthorization(authorization.FallbackPolicy);
         }
+
+        api.MapKnOwlAudit();
 
         MapSchemaTypes(api, authorization);
         MapMetadataFields(api, authorization);

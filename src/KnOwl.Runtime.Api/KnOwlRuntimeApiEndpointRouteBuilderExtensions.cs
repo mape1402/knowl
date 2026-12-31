@@ -1,3 +1,4 @@
+using KnOwl.Auditing.Http;
 using KnOwl.Contracts.Artifacts;
 using KnOwl.Contracts.Authorization;
 using KnOwl.Contracts.Features;
@@ -48,6 +49,8 @@ public static class KnOwlRuntimeApiEndpointRouteBuilderExtensions
         {
             api.RequireAuthorization(authorization.FallbackPolicy);
         }
+
+        api.MapKnOwlAudit();
 
         api.MapGet("/status", () => Results.Ok(new RuntimeStatusResponse("KnOwl.Runtime", "ok")))
             .WithName("GetKnOwlRuntimeApiStatus");

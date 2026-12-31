@@ -1,3 +1,6 @@
+using KnOwl.Contracts.Auditing;
+using KnOwl.Auditing.Http;
+using Microsoft.Extensions.DependencyInjection;
 using System.Security.Claims;
 using KnOwl.Contracts.Authorization;
 using Microsoft.AspNetCore.Authorization;
@@ -11,14 +14,23 @@ namespace KnOwl.Runtime.Api;
 public sealed class KnOwlRuntimeAuthorizationFilter(IKnOwlAuthorizer? authorizer = null,
     ILogger<KnOwlRuntimeAuthorizationFilter>? logger = null) : IEndpointFilter
 {
+    private readonly KnOwlAuditBoundary? _audit;
+
+    /// <summary>Preserves legacy construction while enabling host-scoped persistent operation audit.</summary>
+    [ActivatorUtilitiesConstructor]
+    public KnOwlRuntimeAuthorizationFilter(IEnumerable<KnOwlAuditBoundary> audits, IKnOwlAuthorizer? authorizer = null,
+        ILogger<KnOwlRuntimeAuthorizationFilter>? logger = null) : this(authorizer, logger) => _audit = audits.SingleOrDefault();
     /// <inheritdoc />
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var http = context.HttpContext;
         var requirements = http.GetEndpoint()?.Metadata.GetOrderedMetadata<KnOwlOperationRequirement>() ?? [];
+        var audit = new KnOwlHttpAuditScope(_audit, context, requirements, false);
         var guard = new KnOwlAuthorizationGuard(authorizer ?? new HostPolicyAuthorizer(http));
         var decision = await guard.CheckAsync(requirements, context.Arguments, http.RequestAborted);
-        if (decision.IsAllowed) return await next(context);
+        audit.Bind(decision);
+        if (decision.IsAllowed) return await audit.InvokeAsync(next);
+        await audit.DeniedAsync(decision);
         (logger ?? NullLogger<KnOwlRuntimeAuthorizationFilter>.Instance).LogWarning(
             "KnOwl authorization denied actor {ActorId}, permission {PermissionKey}, reason {Reason}, policy {PolicyVersion}.",
             decision.ActorId ?? http.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "unresolved",
