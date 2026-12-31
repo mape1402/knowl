@@ -5,14 +5,17 @@ using KnOwl.ControlPlane.Application.Distribution.ReleaseBundles;
 using KnOwl.ControlPlane.Distribution.Storage;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using KnOwl.ControlPlane.Application;
+using KnOwl.Contracts.Authorization;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.ContractReleases;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.releases.read")]
 public class IndexModel(
     IContractReleaseRepository releases,
     IContractArtifactRepository artifacts,
     IRuntimeNodeRepository runtimeNodes,
-    IContractReleaseExecutionService releaseExecution) : PageModel
+    IContractReleaseExecutionService releaseExecution, IKnOwlAuthorizer? authorizer = null) : PageModel
 {
     public IReadOnlyList<ContractRelease> Releases { get; private set; } = [];
     public IReadOnlyList<ReleaseCard> ReleaseCards { get; private set; } = [];
@@ -38,6 +41,7 @@ public class IndexModel(
         await Load(cancellationToken);
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.releases.create")]
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         Input.ArtifactIds = Input.ArtifactIds.Distinct().ToList();
@@ -64,6 +68,8 @@ public class IndexModel(
             ? $"Release {DateTime.UtcNow:yyyyMMdd-HHmmss}"
             : Input.Name.Trim();
 
+        await new KnOwlContractOwnership(artifacts, authorizer)
+            .RequireArtifactsAsync(Input.ArtifactIds, "knowl.releases.execute", cancellationToken);
         var result = await releaseExecution.CreateAndExecute(
             releaseName,
             string.IsNullOrWhiteSpace(Input.Description) ? null : Input.Description.Trim(),
@@ -80,11 +86,11 @@ public class IndexModel(
     {
         var releaseRows = await releases.GetAll(cancellationToken);
         var detailedReleases = new List<ContractRelease>(releaseRows.Count);
+        var ownership = new KnOwlContractOwnership(artifacts, authorizer);
         foreach (var release in releaseRows)
         {
-            detailedReleases.Add(
-                await releases.GetById(release.Id, includeItems: true, includeTargets: true, cancellationToken)
-                ?? release);
+            var detailed = await releases.GetById(release.Id, includeItems: true, includeTargets: true, cancellationToken);
+            if (detailed is not null && await ownership.IsVisibleAsync(detailed, cancellationToken)) detailedReleases.Add(detailed);
         }
 
         Releases = detailedReleases;
@@ -95,7 +101,8 @@ public class IndexModel(
                 ? releaseCards
                 : releaseCards.Where(MatchesSearch))
             .ToList();
-        Artifacts = await artifacts.GetAll(cancellationToken);
+        Artifacts = await new KnOwlResourceVisibility(authorizer).FilterAsync(await artifacts.GetAll(cancellationToken),
+            "knowl.artifacts.read", item => new KnOwlResourceKeyFactory().Create(item.ArtifactType, item.DefinitionId), cancellationToken);
         ReleaseOptions = BuildReleaseOptions(Artifacts);
         RuntimeNodes = await runtimeNodes.GetActiveEnabled(cancellationToken);
         RuntimeEnvironmentGroups = RuntimeNodes
@@ -212,6 +219,7 @@ public class IndexModel(
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.releases.read")]
 public sealed class ReleaseInput
 {
     public string? Name { get; set; }

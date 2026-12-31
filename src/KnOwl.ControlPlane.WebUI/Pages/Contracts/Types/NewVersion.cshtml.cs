@@ -9,7 +9,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Types;
 
-public class NewVersionModel(ISchemaTypeInteractionService schemaTypes) : PageModel
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.SchemaType, BoundPropertyName = "TypeId")]
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.read")]
+public class NewVersionModel(ISchemaTypeInteractionService schemaTypes,
+    KnOwl.Contracts.Authorization.IKnOwlAuthorizer? authorizer = null) : PageModel
 {
     [BindProperty]
     [Required]
@@ -34,7 +37,7 @@ public class NewVersionModel(ISchemaTypeInteractionService schemaTypes) : PageMo
         TypeId = entity.Id;
         TypeName = entity.Name;
         ButterMorphContext = KnOwlButterMorphContext.NewTypeVersion(entity.Id);
-        SchemaTypesJson = await SchemaTypeCatalog.GetSelectableTypesJsonAsync(schemaTypes);
+        SchemaTypesJson = await SchemaTypeCatalog.GetSelectableTypesJsonAsync(schemaTypes, authorizer);
         var latest = entity.Versions.OrderByDescending(x => x.CreatedAtUtc).FirstOrDefault();
         Version.VersionNumber = NextVersion(latest?.VersionNumber);
         if (latest is not null)
@@ -47,6 +50,7 @@ public class NewVersionModel(ISchemaTypeInteractionService schemaTypes) : PageMo
         return Page();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.write")]
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         var entity = await schemaTypes.GetById(TypeId, cancellationToken: cancellationToken);
@@ -56,7 +60,7 @@ public class NewVersionModel(ISchemaTypeInteractionService schemaTypes) : PageMo
         }
 
         TypeName = entity.Name;
-        SchemaTypesJson = await SchemaTypeCatalog.GetSelectableTypesJsonAsync(schemaTypes);
+        SchemaTypesJson = await SchemaTypeCatalog.GetSelectableTypesJsonAsync(schemaTypes, authorizer);
 
         if (await schemaTypes.VersionExists(TypeId, Version.VersionNumber.Trim(), cancellationToken))
         {

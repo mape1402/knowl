@@ -107,6 +107,7 @@ public sealed class BootstrapCompositionCoverageTests
         {
             EnvironmentName = environmentName ?? Environments.Development
         });
+        builder.Services.AddKnOwlFixtureAuthorization();
         builder.WebHost.UseTestServer();
 
         var configuration = new ConfigurationBuilder()
@@ -148,6 +149,7 @@ public sealed class BootstrapCompositionCoverageTests
         {
             EnvironmentName = environmentName ?? Environments.Development
         });
+        builder.Services.AddKnOwlFixtureAuthorization();
         builder.WebHost.UseTestServer();
 
         var configuration = new ConfigurationBuilder()

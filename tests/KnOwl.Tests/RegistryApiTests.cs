@@ -26,6 +26,7 @@ public sealed class RegistryApiTests
     public async Task RegistrationEndpointsRejectMissingOwnersOrOrphansAndExposeTheDeclaredOwner()
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddKnOwlFixtureAuthorization();
         builder.WebHost.UseTestServer();
         var databaseName = Guid.NewGuid().ToString();
         builder.Services.AddKnOwlControlPlaneStorageEntityFramework(options => options.UseInMemoryDatabase(databaseName));
@@ -68,6 +69,7 @@ public sealed class RegistryApiTests
     public async Task ExactVersionEndpointsExposeExplicitOwnersAndRejectMissingOrAmbiguousContracts()
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddKnOwlFixtureAuthorization();
         builder.WebHost.UseTestServer();
         var databaseName = Guid.NewGuid().ToString();
         builder.Services.AddKnOwlControlPlaneStorageEntityFramework(options => options.UseInMemoryDatabase(databaseName));
@@ -120,6 +122,7 @@ public sealed class RegistryApiTests
     public async Task RegistryRoutesUseConfiguredReadPolicy()
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddKnOwlFixtureAuthorization();
         builder.WebHost.UseTestServer();
         builder.Services.AddKnOwlControlPlaneStorageEntityFramework(options => options.UseInMemoryDatabase("registry-policy"));
         await using var app = builder.Build();

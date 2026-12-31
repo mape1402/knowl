@@ -17,4 +17,10 @@
     <Description>Reusable Minimal API endpoints for KnOwl runtime hosts.</Description>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="..\KnOwl.ControlPlane.Api\KnOwlHttpAuditScope.cs" Link="KnOwlHttpAuditScope.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\KnOwl.ControlPlane.Api\KnOwlAuditEndpointExtensions.cs" Link="KnOwlAuditEndpointExtensions.cs" />
+  </ItemGroup>
 </Project>

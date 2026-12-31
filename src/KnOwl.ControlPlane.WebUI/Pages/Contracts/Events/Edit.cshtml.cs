@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Events;
 
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.EventDefinition, BoundPropertyName = "Id")]
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.events.read")]
 public class EditModel(IEventInteractionService events) : PageModel
 {
     [BindProperty]
@@ -32,6 +34,7 @@ public class EditModel(IEventInteractionService events) : PageModel
         return Page();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.events.write")]
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)

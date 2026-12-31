@@ -11,10 +11,13 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Events;
 
 /// <summary>Creates an unnumbered editable contract draft.</summary>
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.EventDefinition, BoundPropertyName = "EventId")]
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.events.read")]
 public class NewVersionModel(
     IEventInteractionService events,
     ISchemaTypeInteractionService schemaTypes,
-    IContractFieldMetadataInteractionService metadataFields) : PageModel
+    IContractFieldMetadataInteractionService metadataFields,
+    KnOwl.Contracts.Authorization.IKnOwlAuthorizer? authorizer = null) : PageModel
 {
     [BindProperty]
     [Required]
@@ -50,6 +53,7 @@ public class NewVersionModel(
         return Page();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.contract-versions.create")]
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         var entity = await events.GetById(EventId, cancellationToken: cancellationToken);
@@ -94,8 +98,8 @@ public class NewVersionModel(
 
     private async Task LoadCatalogs(CancellationToken cancellationToken)
     {
-        SchemaTypesJson = await SchemaTypeCatalog.GetSelectableTypesJsonAsync(schemaTypes);
-        MetadataFieldsJson = await ContractFieldMetadataCatalog.GetApplicableMetadataJsonAsync(metadataFields, "events");
+        SchemaTypesJson = await SchemaTypeCatalog.GetSelectableTypesJsonAsync(schemaTypes, authorizer);
+        MetadataFieldsJson = await ContractFieldMetadataCatalog.GetApplicableMetadataJsonAsync(metadataFields, "events", authorizer);
     }
 
     /// <summary>Captures draft notes; numbering belongs to deployment.</summary>

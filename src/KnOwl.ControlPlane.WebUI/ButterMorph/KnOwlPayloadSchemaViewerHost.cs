@@ -1,3 +1,4 @@
+using KnOwl.Contracts.Authorization;
 namespace KnOwl.ControlPlane.WebUI.ButterMorph;
 
 using KnOwl.Contracts.Artifacts;
@@ -16,14 +17,18 @@ public sealed class KnOwlPayloadSchemaViewerHost(
     IContractArtifactRepository artifacts,
     IContractReviewService? reviews = null,
     ISchemaTypeInteractionService? schemaTypes = null,
-    IContractFieldMetadataInteractionService? metadataFields = null) : IButterMorphPayloadSchemaViewerHost
+    IContractFieldMetadataInteractionService? metadataFields = null,
+    IKnOwlAuthorizer? authorizer = null) : IButterMorphPayloadSchemaViewerHost
 {
     /// <inheritdoc />
     public async Task<ButterMorphPayloadSchemaViewerLoadResult> Load(ButterMorphPayloadSchemaViewerLoadRequest request)
     {
+        await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer()).RequireAsync(ViewerPermission(request.ContextKey));
         var contextKey = request.ContextKey ?? string.Empty;
         if (TryReadCatalogContext(contextKey, "type-version:view:", out var typeId, out var typeVersionId) && schemaTypes is not null)
         {
+            await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                .RequireResourceAsync(ViewerPermission(request.ContextKey), KnOwlResourceKind.SchemaType, typeId);
             var type = await schemaTypes.GetById(typeId, includeVersions: true);
             var version = type?.Versions.FirstOrDefault(x => x.Id == typeVersionId);
             if (type is null || version is null) return CreateResult(null, "Data type version was not found.");
@@ -31,6 +36,8 @@ public sealed class KnOwlPayloadSchemaViewerHost(
         }
         if (TryReadCatalogContext(contextKey, "field-version:view:", out var fieldId, out var fieldVersionId) && metadataFields is not null)
         {
+            await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                .RequireResourceAsync(ViewerPermission(request.ContextKey), KnOwlResourceKind.MetadataField, fieldId);
             var field = await metadataFields.GetById(fieldId, includeVersions: true);
             var version = field?.Versions.FirstOrDefault(x => x.Id == fieldVersionId);
             if (field is null || version is null) return CreateResult(null, "Custom field version was not found.");
@@ -43,6 +50,8 @@ public sealed class KnOwlPayloadSchemaViewerHost(
                 return CreateResult(null, "Review context was not recognized.");
             var review = await reviews.Get(reviewId);
             if (review is null) return CreateResult(null, "Review snapshot was not found.");
+            await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                .RequireResourceAsync(ViewerPermission(request.ContextKey), RootKind(review.Kind), review.DefinitionId);
             if (review.Kind == ContractArtifactType.Event) return CreateResult(review.PayloadSchemaJson, "Review payload was not found.", review.VersionNumber);
             var payload = CommandArtifactPayloadDocument.Read(review.PayloadSchemaJson);
             return CreateResult(parts[0] == "reply" ? payload.ReplyPayloadSchemaJson : payload.RequestPayloadSchemaJson, "This Command has no reply schema.", review.VersionNumber);
@@ -50,18 +59,27 @@ public sealed class KnOwlPayloadSchemaViewerHost(
         if (KnOwlButterMorphContext.TryReadGuid(contextKey, "event-version:view:", out var eventVersionId))
         {
             var version = await events.GetVersionById(eventVersionId);
+            if (version is not null)
+                await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                    .RequireResourceAsync(ViewerPermission(request.ContextKey), KnOwlResourceKind.EventDefinition, version.EventDefinitionId);
             return CreateResult(version?.PayloadSchemaJson, "Event schema was not found.", version?.VersionNumber);
         }
 
         if (KnOwlButterMorphContext.TryReadGuid(contextKey, "command-version-request:view:", out var commandRequestVersionId))
         {
             var version = await commands.GetVersionById(commandRequestVersionId);
+            if (version is not null)
+                await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                    .RequireResourceAsync(ViewerPermission(request.ContextKey), KnOwlResourceKind.CommandDefinition, version.CommandDefinitionId);
             return CreateResult(version?.PayloadSchemaJson, "Command request schema was not found.", version?.VersionNumber);
         }
 
         if (KnOwlButterMorphContext.TryReadGuid(contextKey, "command-version-reply:view:", out var commandReplyVersionId))
         {
             var version = await commands.GetVersionById(commandReplyVersionId);
+            if (version is not null)
+                await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                    .RequireResourceAsync(ViewerPermission(request.ContextKey), KnOwlResourceKind.CommandDefinition, version.CommandDefinitionId);
             return CreateResult(version?.ReplyPayloadSchemaJson, "Command reply schema was not found.", version?.VersionNumber);
         }
 
@@ -84,6 +102,8 @@ public sealed class KnOwlPayloadSchemaViewerHost(
         {
             return CreateResult(null, "Artifact schema was not found.");
         }
+        await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+            .RequireResourceAsync("knowl.artifacts.read", RootKind(artifact.ArtifactType), artifact.DefinitionId);
 
         if (artifact.ArtifactType == ContractArtifactType.Command)
         {
@@ -151,5 +171,23 @@ public sealed class KnOwlPayloadSchemaViewerHost(
         if (!contextKey.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return false;
         var parts = contextKey[prefix.Length..].Split(':');
         return parts.Length == 2 && Guid.TryParse(parts[0], out definitionId) && Guid.TryParse(parts[1], out versionId);
+    }
+
+    private KnOwlResourceKind RootKind(ContractArtifactType kind) => kind switch
+    {
+        ContractArtifactType.Event => KnOwlResourceKind.EventDefinition,
+        ContractArtifactType.Command or ContractArtifactType.CommandRequest or ContractArtifactType.CommandReply => KnOwlResourceKind.CommandDefinition,
+        _ => throw new KnOwlAuthorizationException()
+    };
+
+    private string ViewerPermission(string? context)
+    {
+        var kind = (context ?? string.Empty).Split(':')[0];
+        if (kind.StartsWith("event", StringComparison.OrdinalIgnoreCase)) return "knowl.events.read";
+        if (kind.StartsWith("command", StringComparison.OrdinalIgnoreCase)) return "knowl.commands.read";
+        if (kind.StartsWith("type-version", StringComparison.OrdinalIgnoreCase)) return "knowl.schema-types.read";
+        if (kind.StartsWith("metadata", StringComparison.OrdinalIgnoreCase)) return "knowl.metadata.read";
+        if (kind.StartsWith("review", StringComparison.OrdinalIgnoreCase)) return "knowl.reviews.read";
+        return "knowl.artifacts.read";
     }
 }

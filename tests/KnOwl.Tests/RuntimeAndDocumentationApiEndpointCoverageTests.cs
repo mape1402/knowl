@@ -59,6 +59,7 @@ public sealed class RuntimeAndDocumentationApiEndpointCoverageTests
     public void RuntimeApiCanMapStringFallbackPolicy()
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddKnOwlFixtureAuthorization();
         builder.WebHost.UseTestServer();
         var app = builder.Build();
 
@@ -126,6 +127,7 @@ public sealed class RuntimeAndDocumentationApiEndpointCoverageTests
         public static async Task<RuntimeApiFixture> Start()
         {
             var builder = WebApplication.CreateBuilder();
+        builder.Services.AddKnOwlFixtureAuthorization();
             builder.WebHost.UseTestServer();
             var state = new RuntimeState();
             builder.Services.AddSingleton(state);
@@ -243,6 +245,7 @@ public sealed class RuntimeAndDocumentationApiEndpointCoverageTests
         public static async Task<DocumentationApiFixture> Start()
         {
             var builder = WebApplication.CreateBuilder();
+        builder.Services.AddKnOwlFixtureAuthorization();
             builder.WebHost.UseTestServer();
             var state = new DocumentationState();
             builder.Services.AddSingleton<IDocumentationInteractionService>(state);

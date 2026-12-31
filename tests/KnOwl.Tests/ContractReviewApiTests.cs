@@ -80,6 +80,7 @@ public sealed class ContractReviewApiTests
         var database = Guid.NewGuid().ToString();
         return await new HostBuilder().ConfigureWebHost(web => web.UseTestServer().ConfigureServices(services =>
         {
+            services.AddKnOwlFixtureAuthorization();
             services.AddRouting();
             services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseInMemoryDatabase(database));
             services.AddKnOwlControlPlaneDistributionStorageEntityFramework();

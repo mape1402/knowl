@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Apis;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.registry.read")]
 public sealed class IndexModel : PageModel
 {
     public UnderConstructionViewModel Placeholder { get; } = new(

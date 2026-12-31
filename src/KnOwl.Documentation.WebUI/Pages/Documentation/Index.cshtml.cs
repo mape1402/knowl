@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.Documentation.WebUI.Pages.Documentation;
 
-public sealed class IndexModel(IDocumentationInteractionService documentation) : PageModel
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.documentation.read")]
+public sealed class IndexModel(IDocumentationInteractionService documentation,
+    KnOwl.Contracts.Authorization.IKnOwlAuthorizer? authorizer = null) : PageModel
 {
     public IReadOnlyList<KnOwl.Documentation.DocumentationSpace> Spaces { get; private set; } = [];
     public string? Search { get; private set; }
@@ -19,6 +21,7 @@ public sealed class IndexModel(IDocumentationInteractionService documentation) :
         await Load(search, cancellationToken);
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.documentation.write")]
     public async Task<IActionResult> OnPostCreateSpaceAsync(string? search, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
@@ -35,7 +38,9 @@ public sealed class IndexModel(IDocumentationInteractionService documentation) :
     private async Task Load(string? search, CancellationToken cancellationToken)
     {
         Search = search;
-        var spaces = await documentation.GetSpaces(cancellationToken);
+        var spaces = await new KnOwl.Contracts.Authorization.KnOwlResourceVisibility(authorizer).FilterAsync(
+            await documentation.GetSpaces(cancellationToken), KnOwl.Contracts.Authorization.KnOwlResourceKind.DocumentationSpace,
+            "knowl.documentation.read", space => space.Id, cancellationToken);
         Spaces = string.IsNullOrWhiteSpace(search)
             ? spaces
             : spaces.Where(space =>

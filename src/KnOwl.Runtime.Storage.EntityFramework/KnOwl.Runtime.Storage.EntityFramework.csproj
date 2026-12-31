@@ -21,4 +21,10 @@
     <Description>Entity Framework Core storage for KnOwl runtime contract metadata.</Description>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="..\KnOwl.ControlPlane.Storage.EntityFramework\Auditing\KnOwlEfAuditPartition.cs" Link="Auditing\KnOwlEfAuditPartition.cs" />
+    <Compile Include="..\KnOwl.ControlPlane.Storage.EntityFramework\Auditing\KnOwlAuditModelExtensions.cs" Link="Auditing\KnOwlAuditModelExtensions.cs" />
+    <Compile Include="..\KnOwl.ControlPlane.Storage.EntityFramework\Auditing\KnOwlAuditRegistrationExtensions.cs" Link="Auditing\KnOwlAuditRegistrationExtensions.cs" />
+    <Compile Include="..\KnOwl.ControlPlane.Storage.EntityFramework\Auditing\KnOwlAuditPersistence.cs" Link="Auditing\KnOwlAuditPersistence.cs" />
+  </ItemGroup>
 </Project>

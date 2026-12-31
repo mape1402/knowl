@@ -1,3 +1,4 @@
+using KnOwl.Contracts.Authorization;
 namespace KnOwl.ControlPlane.WebUI.ButterMorph;
 
 using global::ButterMorph.SchemaDesign;
@@ -12,11 +13,13 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
     ICommandInteractionService commands,
     ISchemaTypeInteractionService schemaTypes,
     IContractFieldMetadataInteractionService metadataFields,
-    KnOwlButterMorphDraftStore draftStore) : IButterMorphPayloadSchemaDesignerHost
+    KnOwlButterMorphDraftStore draftStore,
+    IKnOwlAuthorizer? authorizer = null) : IButterMorphPayloadSchemaDesignerHost
 {
     /// <inheritdoc />
     public async Task<ButterMorphPayloadSchemaDesignerLoadResult> Load(ButterMorphPayloadSchemaDesignerLoadRequest request)
     {
+        await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer()).RequireAsync(PayloadPermission(request.ContextKey));
         var result = new ButterMorphPayloadSchemaDesignerLoadResult
         {
             Version = "Draft",
@@ -30,6 +33,8 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
         }
         else if (KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "event-version:new:", out var eventId))
         {
+            await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                .RequireResourceAsync(PayloadPermission(request.ContextKey), KnOwlResourceKind.EventDefinition, eventId);
             var entity = await events.GetById(eventId, includeVersions: true);
             var latest = entity?.Versions.OrderByDescending(x => x.CreatedAtUtc).FirstOrDefault();
             if (entity is not null)
@@ -40,6 +45,9 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
         else if (KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "event-version:edit:", out var eventVersionId))
         {
             var version = await events.GetVersionById(eventVersionId);
+            if (version is not null)
+                await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                    .RequireResourceAsync(PayloadPermission(request.ContextKey), KnOwlResourceKind.EventDefinition, version.EventDefinitionId);
             if (version is not null)
             {
                 ApplyEventEditLoadResult(result, version);
@@ -56,6 +64,8 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
         }
         else if (KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "command-version:new:", out var commandId))
         {
+            await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                .RequireResourceAsync(PayloadPermission(request.ContextKey), KnOwlResourceKind.CommandDefinition, commandId);
             var entity = await commands.GetById(commandId, includeVersions: true);
             var latest = entity?.Versions.OrderByDescending(x => x.CreatedAtUtc).FirstOrDefault();
             if (entity is not null)
@@ -65,6 +75,8 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
         }
         else if (KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "command-version-request:new:", out var commandRequestId))
         {
+            await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                .RequireResourceAsync(PayloadPermission(request.ContextKey), KnOwlResourceKind.CommandDefinition, commandRequestId);
             var entity = await commands.GetById(commandRequestId, includeVersions: true);
             var latest = entity?.Versions.OrderByDescending(x => x.CreatedAtUtc).FirstOrDefault();
             if (entity is not null)
@@ -76,12 +88,17 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
         {
             var version = await commands.GetVersionById(commandRequestVersionId);
             if (version is not null)
+                await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                    .RequireResourceAsync(PayloadPermission(request.ContextKey), KnOwlResourceKind.CommandDefinition, version.CommandDefinitionId);
+            if (version is not null)
             {
                 ApplyCommandRequestEditLoadResult(result, version);
             }
         }
         else if (KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "command-version-reply:new:", out var commandReplyId))
         {
+            await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                .RequireResourceAsync(PayloadPermission(request.ContextKey), KnOwlResourceKind.CommandDefinition, commandReplyId);
             var entity = await commands.GetById(commandReplyId, includeVersions: true);
             var latest = entity?.Versions.OrderByDescending(x => x.CreatedAtUtc).FirstOrDefault();
             if (entity is not null)
@@ -92,6 +109,9 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
         else if (KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "command-version-reply:edit:", out var commandReplyVersionId))
         {
             var version = await commands.GetVersionById(commandReplyVersionId);
+            if (version is not null)
+                await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                    .RequireResourceAsync(PayloadPermission(request.ContextKey), KnOwlResourceKind.CommandDefinition, version.CommandDefinitionId);
             if (version is not null)
             {
                 ApplyCommandReplyEditLoadResult(result, version);
@@ -239,6 +259,7 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
     /// <inheritdoc />
     public async Task<ButterMorphPayloadSchemaDesignerSaveResult> Save(ButterMorphPayloadSchemaDesignerSaveRequest request)
     {
+        await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer()).RequireAsync(PayloadPermission(request.ContextKey));
         request.Definition.Version = "Draft";
         var schemaJson = KnOwlButterMorphDefinitionMapper.GetSchemaJson(request.Definition);
         if (request.ContextKey.StartsWith("event:new:", StringComparison.OrdinalIgnoreCase))
@@ -253,6 +274,8 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
 
         if (KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "event-version:new:", out var eventId))
         {
+            await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                .RequireResourceAsync(PayloadPermission(request.ContextKey), KnOwlResourceKind.EventDefinition, eventId);
             var entity = await events.GetById(eventId);
             if (entity is null)
             {
@@ -282,6 +305,10 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
 
         if (KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "event-version:edit:", out var eventVersionId))
         {
+            var version = await events.GetVersionById(eventVersionId);
+            if (version is null) return Failed("Event version not found.");
+            await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                .RequireResourceAsync(PayloadPermission(request.ContextKey), KnOwlResourceKind.EventDefinition, version.EventDefinitionId);
             try
             {
                 await events.UpdateDraftVersion(
@@ -303,6 +330,8 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
 
         if (KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "command-version:new:", out var commandId))
         {
+            await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                .RequireResourceAsync(PayloadPermission(request.ContextKey), KnOwlResourceKind.CommandDefinition, commandId);
             var entity = await commands.GetById(commandId);
             if (entity is null)
             {
@@ -329,6 +358,9 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
         if (KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "command-version-request:edit:", out var requestVersionId))
         {
             var version = await commands.GetVersionById(requestVersionId);
+            if (version is not null)
+                await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                    .RequireResourceAsync(PayloadPermission(request.ContextKey), KnOwlResourceKind.CommandDefinition, version.CommandDefinitionId);
             if (version is null)
             {
                 return Failed("Command version not found.");
@@ -357,6 +389,9 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
         if (KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "command-version-reply:edit:", out var replyVersionId))
         {
             var version = await commands.GetVersionById(replyVersionId);
+            if (version is not null)
+                await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                    .RequireResourceAsync(PayloadPermission(request.ContextKey), KnOwlResourceKind.CommandDefinition, version.CommandDefinitionId);
             if (version is null)
             {
                 return Failed("Command version not found.");
@@ -504,7 +539,8 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
 
     private async Task<IReadOnlyCollection<SchemaTypeCatalogItem>> LoadTypeCatalogAsync()
     {
-        var versions = await schemaTypes.GetActiveVersions();
+        var versions = await new KnOwlResourceVisibility(authorizer).FilterAsync(await schemaTypes.GetActiveVersions(),
+            KnOwlResourceKind.SchemaType, "knowl.schema-types.read", version => version.SchemaTypeDefinitionId);
 
         var persistedItems = versions
             .Where(x => x.SchemaTypeDefinition is not null)
@@ -534,7 +570,8 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
 
     private async Task<IReadOnlyCollection<FieldMetadataCatalogItem>> LoadMetadataCatalogAsync()
     {
-        var entities = await metadataFields.GetActive();
+        var entities = await new KnOwlResourceVisibility(authorizer).FilterAsync(await metadataFields.GetActive(),
+            KnOwlResourceKind.MetadataField, "knowl.metadata.read", field => field.Id);
 
         var items = entities
             .Select(x => new
@@ -585,6 +622,19 @@ public sealed class KnOwlPayloadSchemaDesignerHost(
             string.Equals(name, "TimeSpan", StringComparison.OrdinalIgnoreCase);
     }
 
+
+    private string PayloadPermission(string? context)
+    {
+        var parts = (context ?? string.Empty).Split(':');
+        if (parts.Length < 2) return "knowl.unsupported-designer";
+        var kind = parts[0].ToLowerInvariant();
+        var action = parts[1].ToLowerInvariant();
+        if (kind == "event" && action == "new") return "knowl.events.write";
+        if (kind is "command" or "command-create-request" or "command-create-reply" && action == "new")
+            return "knowl.commands.write";
+        if (kind is "event-version" or "command-version" or "command-version-request" or "command-version-reply")
+            return action switch { "new" => "knowl.contract-versions.create", "edit" => "knowl.contract-versions.edit",
+                _ => "knowl.unsupported-designer" };
+        return "knowl.unsupported-designer";
+    }
 }
-
-

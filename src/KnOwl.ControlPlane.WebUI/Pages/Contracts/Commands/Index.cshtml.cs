@@ -2,10 +2,13 @@ using KnOwl.ControlPlane.Application;
 using KnOwl.ControlPlane.Design.Core;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using KnOwl.Contracts.Authorization;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Commands;
 
-public class IndexModel(ICommandInteractionService commands) : PageModel
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.CommandDefinition, AllowUnboundRead = true)]
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.commands.read")]
+public class IndexModel(ICommandInteractionService commands, KnOwlResourceVisibility visibility) : PageModel
 {
     public IReadOnlyList<CommandDefinition> Commands { get; private set; } = [];
     public int TotalCommands { get; private set; }
@@ -15,7 +18,8 @@ public class IndexModel(ICommandInteractionService commands) : PageModel
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
-        var commandRows = await commands.GetAll(cancellationToken);
+        var commandRows = await visibility.FilterAsync(await commands.GetAll(cancellationToken), KnOwlResourceKind.CommandDefinition,
+            "knowl.commands.read", item => item.Id, cancellationToken);
         TotalCommands = commandRows.Count;
         Search = Normalize(Search);
         Commands = string.IsNullOrWhiteSpace(Search)
@@ -23,6 +27,7 @@ public class IndexModel(ICommandInteractionService commands) : PageModel
             : commandRows.Where(MatchesSearch).ToArray();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.commands.write")]
     public async Task<IActionResult> OnPostDeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         await commands.Delete(id, cancellationToken);

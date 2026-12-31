@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Commands;
 
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.CommandDefinition)]
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.commands.read")]
 public class ViewModel(
     ICommandInteractionService commands,
     IContractVersionPromotionService promotion,
@@ -62,8 +64,11 @@ public class ViewModel(
         return Page();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.contract-versions.promote", LifecycleTransition = true)]
     public async Task<IActionResult> OnPostTransitionAsync(Guid id, Guid versionId, ContractVersionStatus targetStatus, CancellationToken cancellationToken)
     {
+        var definition = await commands.GetById(id, includeVersions: true, cancellationToken);
+        if (definition is null || definition.Versions.All(version => version.Id != versionId)) return NotFound();
         try
         {
             await promotion.TransitionCommandVersion(versionId, targetStatus, cancellationToken);

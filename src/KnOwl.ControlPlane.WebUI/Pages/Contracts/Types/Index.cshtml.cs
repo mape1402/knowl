@@ -2,10 +2,13 @@ using KnOwl.ControlPlane.Application;
 using KnOwl.ControlPlane.Design.Core;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using KnOwl.Contracts.Authorization;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Types;
 
-public class IndexModel(ISchemaTypeInteractionService schemaTypes) : PageModel
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.SchemaType, AllowUnboundRead = true)]
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.read")]
+public class IndexModel(ISchemaTypeInteractionService schemaTypes, KnOwlResourceVisibility visibility) : PageModel
 {
     public IReadOnlyList<SchemaTypeDefinition> Types { get; private set; } = [];
     public int TotalTypes { get; private set; }
@@ -15,7 +18,8 @@ public class IndexModel(ISchemaTypeInteractionService schemaTypes) : PageModel
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
-        var typeRows = await schemaTypes.GetAll(cancellationToken);
+        var typeRows = await visibility.FilterAsync(await schemaTypes.GetAll(cancellationToken), KnOwlResourceKind.SchemaType,
+            "knowl.schema-types.read", item => item.Id, cancellationToken);
         TotalTypes = typeRows.Count;
         Search = Normalize(Search);
         Types = (string.IsNullOrWhiteSpace(Search)
@@ -26,6 +30,7 @@ public class IndexModel(ISchemaTypeInteractionService schemaTypes) : PageModel
             .ToList();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.schema-types.write")]
     public async Task<IActionResult> OnPostDeactivateAsync(Guid id, CancellationToken cancellationToken)
     {
         var entity = await schemaTypes.GetById(id, cancellationToken: cancellationToken);

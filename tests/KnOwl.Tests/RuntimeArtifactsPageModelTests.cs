@@ -16,7 +16,7 @@ public sealed class RuntimeArtifactsPageModelTests
     public async Task DetailAdvertisesRegisteredConsumerRoutes(ContractArtifactType type, string segment)
     {
         var artifact = CreateArtifact(Guid.NewGuid(), Guid.NewGuid(), type, "Inspection", "inspection/key");
-        var model = new KnOwl.Runtime.WebUI.Pages.Artifacts.ViewModel(new InMemoryRuntimeContractCatalogService(artifact))
+        var model = new KnOwl.Runtime.WebUI.Pages.Artifacts.ViewModel(new InMemoryRuntimeContractCatalogService(artifact), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"))
         {
             PageContext = new Microsoft.AspNetCore.Mvc.RazorPages.PageContext
             {
@@ -34,7 +34,7 @@ public sealed class RuntimeArtifactsPageModelTests
     [Fact]
     public void ArtifactTypesExposeOnlyEventAndCommand()
     {
-        var model = new RuntimeArtifactsIndexModel(new InMemoryRuntimeContractCatalogService());
+        var model = new RuntimeArtifactsIndexModel(new InMemoryRuntimeContractCatalogService(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         Assert.Equal(["Event", "Command"], model.ArtifactTypes);
     }
@@ -46,7 +46,7 @@ public sealed class RuntimeArtifactsPageModelTests
         var versionId = Guid.NewGuid();
         var model = new RuntimeArtifactsIndexModel(new InMemoryRuntimeContractCatalogService(
             CreateArtifact(definitionId, versionId, ContractArtifactType.CommandRequest, "Customer Register Request"),
-            CreateArtifact(definitionId, versionId, ContractArtifactType.CommandReply, "Customer Register Reply")));
+            CreateArtifact(definitionId, versionId, ContractArtifactType.CommandReply, "Customer Register Reply")), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         await model.OnGet(CancellationToken.None);
 
@@ -61,7 +61,7 @@ public sealed class RuntimeArtifactsPageModelTests
     {
         var model = new RuntimeArtifactsIndexModel(new InMemoryRuntimeContractCatalogService(
             CreateArtifact(Guid.NewGuid(), Guid.NewGuid(), ContractArtifactType.Event, "Customer Registered", contractKey: "customer.registered"),
-            CreateArtifact(Guid.NewGuid(), Guid.NewGuid(), ContractArtifactType.Command, "Customer Register", contractKey: "customer.register")))
+            CreateArtifact(Guid.NewGuid(), Guid.NewGuid(), ContractArtifactType.Command, "Customer Register", contractKey: "customer.register")), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"))
         {
             Type = "Command"
         };
@@ -91,7 +91,7 @@ public sealed class RuntimeArtifactsPageModelTests
             "Shipment Create",
             contractKey: "shipment.create");
         ignored.ContentHash = "xyz789";
-        var model = new RuntimeArtifactsIndexModel(new InMemoryRuntimeContractCatalogService(matching, ignored))
+        var model = new RuntimeArtifactsIndexModel(new InMemoryRuntimeContractCatalogService(matching, ignored), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"))
         {
             Type = "event",
             Query = " abc123 "
@@ -116,7 +116,7 @@ public sealed class RuntimeArtifactsPageModelTests
             "Billing Event",
             contractKey: "billing.event",
             versionNumber: "2.1.0");
-        var model = new RuntimeArtifactsIndexModel(new InMemoryRuntimeContractCatalogService(artifact))
+        var model = new RuntimeArtifactsIndexModel(new InMemoryRuntimeContractCatalogService(artifact), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"))
         {
             Type = "Reply",
             Query = "2.1.0"
@@ -134,7 +134,7 @@ public sealed class RuntimeArtifactsPageModelTests
         var definitionId = Guid.NewGuid();
         var versionId = Guid.NewGuid();
         var model = new RuntimeArtifactsIndexModel(new InMemoryRuntimeContractCatalogService(
-            CreateArtifact(definitionId, versionId, ContractArtifactType.CommandReply, "Customer Register Reply")));
+            CreateArtifact(definitionId, versionId, ContractArtifactType.CommandReply, "Customer Register Reply")), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         await model.OnGet(CancellationToken.None);
 

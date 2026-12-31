@@ -14,7 +14,7 @@
 
             @if (Model.TypeDefinition is not null && !Model.TypeDefinition.IsSystem)
             {
-                <knowl-create-action id="create-type-version" label="New version" url="@Url.Page("/Contracts/Types/NewVersion", new { id = Model.TypeDefinition.Id })"></knowl-create-action>
+                <knowl-create-action knowl-permission="knowl.schema-types.write" id="create-type-version" label="New version" url="@Url.Page("/Contracts/Types/NewVersion", new { id = Model.TypeDefinition.Id })"></knowl-create-action>
             }
         </div>
     </div>
@@ -53,7 +53,7 @@
                                             @if (!Model.TypeDefinition.IsSystem && version.IsActive)
                                             {
 
-                                                    <form method="post" asp-page-handler="DeactivateVersion" class="od-inline-form">
+                                                    <form knowl-permission="knowl.schema-types.write" method="post" asp-page-handler="DeactivateVersion" class="od-inline-form">
                                                         <input type="hidden" name="id" value="@Model.TypeDefinition.Id" />
                                                         <input type="hidden" name="versionId" value="@version.Id" />
                                                         <button type="submit" role="menuitem" class="z-menu-item">Deactivate version</button>

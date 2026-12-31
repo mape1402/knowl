@@ -22,6 +22,7 @@ public sealed class ContractFlowRegistryApiTests
     public async Task ExactContractFlowIsReadableAndAcceptsOnlyExplicitParticipants()
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddKnOwlFixtureAuthorization();
         builder.WebHost.UseTestServer();
         var database = Guid.NewGuid().ToString();
         builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseInMemoryDatabase(database));

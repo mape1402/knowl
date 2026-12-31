@@ -108,6 +108,7 @@ public sealed class ContractReviewRouteTests
     private static async Task<WebApplication> Start()
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "QA" });
+        builder.Services.AddKnOwlFixtureAuthorization();
         builder.WebHost.UseTestServer();
         builder.Services.AddRazorPages().AddApplicationPart(typeof(KnOwl.ControlPlane.WebUI.Pages.Contracts.Reviews.IndexModel).Assembly);
         builder.Services.AddKnOwlControlPlaneWebUI(); builder.Services.AddKnOwlControlPlaneApplication();

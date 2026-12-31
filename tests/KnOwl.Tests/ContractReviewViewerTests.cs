@@ -47,7 +47,7 @@ public sealed class ContractReviewViewerTests
         var viewer = new KnOwlPayloadSchemaViewerHost(scope.ServiceProvider.GetRequiredService<IEventInteractionService>(),
             scope.ServiceProvider.GetRequiredService<ICommandInteractionService>(), scope.ServiceProvider.GetRequiredService<IContractArtifactRepository>(),
             schemaTypes: scope.ServiceProvider.GetRequiredService<ISchemaTypeInteractionService>(),
-            metadataFields: scope.ServiceProvider.GetRequiredService<IContractFieldMetadataInteractionService>());
+            metadataFields: scope.ServiceProvider.GetRequiredService<IContractFieldMetadataInteractionService>(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
         var result = await viewer.Load(new ButterMorphPayloadSchemaViewerLoadRequest { ContextKey = $"{kind}-version:view:{parentId}:{versionId}" });
         using var json = System.Text.Json.JsonDocument.Parse(result.JsonSchema);
         Assert.Equal("1.0.0", result.Definition.Version);
@@ -77,7 +77,8 @@ public sealed class ContractReviewViewerTests
         var review = new ContractReview { Kind = ContractArtifactType.Event, Name = "Retained contract", VersionId = Guid.NewGuid(), PayloadSchemaJson = "{\"type\":\"object\"}" };
         db.ContractReviews.Add(review); await db.SaveChangesAsync();
         var model = new KnOwl.ControlPlane.WebUI.Pages.Contracts.Reviews.DetailsModel(
-            scope.ServiceProvider.GetRequiredService<IContractReviewService>(), scope.ServiceProvider.GetRequiredService<IContractReviewRepository>());
+            scope.ServiceProvider.GetRequiredService<IContractReviewService>(), scope.ServiceProvider.GetRequiredService<IContractReviewRepository>(),
+            authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
         Assert.IsType<Microsoft.AspNetCore.Mvc.RazorPages.PageResult>(await model.OnGetAsync(review.Id, CancellationToken.None));
         Assert.False(model.SourceAvailable); Assert.Equal(review.PayloadSchemaJson, model.Review.PayloadSchemaJson);
     }
@@ -94,11 +95,11 @@ public sealed class ContractReviewViewerTests
         services.AddKnOwlControlPlaneApplication(); services.AddKnOwlControlPlaneDistributionApplication();
         using var provider = services.BuildServiceProvider(); using var scope = provider.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<KnOwlDbContext>();
-        var review = new ContractReview { Kind = kind, PayloadSchemaJson = kind == ContractArtifactType.Event ? request : CommandArtifactPayloadDocument.Compose(request, reply) };
+        var review = new ContractReview { Kind = kind, DefinitionId = Guid.NewGuid(), PayloadSchemaJson = kind == ContractArtifactType.Event ? request : CommandArtifactPayloadDocument.Compose(request, reply) };
         db.ContractReviews.Add(review); await db.SaveChangesAsync();
         var viewer = new KnOwlPayloadSchemaViewerHost(scope.ServiceProvider.GetRequiredService<IEventInteractionService>(),
             scope.ServiceProvider.GetRequiredService<ICommandInteractionService>(), scope.ServiceProvider.GetRequiredService<IContractArtifactRepository>(),
-            scope.ServiceProvider.GetRequiredService<IContractReviewService>());
+            scope.ServiceProvider.GetRequiredService<IContractReviewService>(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
         var result = await viewer.Load(new ButterMorphPayloadSchemaViewerLoadRequest { ContextKey = $"review:view:{part}:{review.Id}" });
         Assert.Equal(expected, result.JsonSchema); Assert.Equal(string.Empty, result.Message);
     }

@@ -3,7 +3,7 @@
 @{ var editUrl = $"/buttermorph/language-type-mappings/designer?context={Uri.EscapeDataString(item.Key)}&mode=edit&popup=true"; }
 <div class="od-item-top">
     <div>
-        <h2 class="od-item-title"><button type="button" class="knowl-catalog-open" data-buttermorph-url="@editUrl" data-buttermorph-title="Edit @item.Name">@item.Name</button></h2>
+        <h2 class="od-item-title"><button knowl-permission="knowl.registry.write" type="button" class="knowl-catalog-open" data-buttermorph-url="@editUrl" data-buttermorph-title="Edit @item.Name">@item.Name</button></h2>
         <p class="od-item-meta">@item.Key</p>
     </div>
     <div class="d-flex align-items-start gap-2">

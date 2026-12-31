@@ -1,3 +1,4 @@
+using KnOwl.Contracts.Authorization;
 using KnOwl.TestHosting;
 using KnOwl.ControlPlane.Bootstrap;
 using KnOwl.ControlPlaneHost.Mongo.Sample.Design;
@@ -5,6 +6,14 @@ using KnOwl.ControlPlaneHost.Mongo.Sample.Documentation;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddScoped<IKnOwlAuthorizer>(_ => new KnOwlDevelopmentAuthorizer(builder.Environment.EnvironmentName));
+}
+else
+{
+    builder.Services.AddScoped<IKnOwlAuthorizer, KnOwlDenyAuthorizer>();
+}
 builder.AddKnOwlTestHosting("KnOwlDb", true);
 var connectionString = builder.Configuration.GetConnectionString("KnOwlDb");
 if (string.IsNullOrWhiteSpace(connectionString))

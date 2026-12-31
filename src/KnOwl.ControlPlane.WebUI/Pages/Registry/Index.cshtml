@@ -1,4 +1,5 @@
 @page "/registry"
+@model KnOwl.ControlPlane.WebUI.Pages.Registry.IndexModel
 @{
     ViewData["Title"] = "Backend Registry";
 }
@@ -12,7 +13,7 @@
 
     <section class="od-list-shell" aria-labelledby="context-title">
         <h2 id="context-title">Bounded context</h2>
-        <form data-registry-form="context">
+        <form knowl-permission="knowl.registry.write" data-registry-form="context">
             <label>Context key <input name="contextKey" required maxlength="100" /></label>
             <label>Version <input name="versionNumber" required maxlength="64" /></label>
             <button type="submit">Find context</button>
@@ -22,7 +23,7 @@
 
     <section class="od-list-shell" aria-labelledby="service-title">
         <h2 id="service-title">Service</h2>
-        <form data-registry-form="service">
+        <form knowl-permission="knowl.registry.write" data-registry-form="service">
             <label>Context ID <input name="contextId" required /></label>
             <label>Service key <input name="serviceKey" required maxlength="100" /></label>
             <label>Version <input name="versionNumber" required maxlength="64" /></label>
@@ -33,7 +34,7 @@
 
     <section class="od-list-shell" aria-labelledby="owner-title">
         <h2 id="owner-title">Contract owner</h2>
-        <form data-registry-form="owner">
+        <form knowl-permission="knowl.registry.write" data-registry-form="owner">
             <label>Contract type <select name="contractType"><option value="event">Event</option><option value="command">Command</option></select></label>
             <label>Contract key <input name="contractKey" required maxlength="100" /></label>
             <label>Version <input name="versionNumber" required maxlength="13" /></label>
@@ -44,7 +45,7 @@
 
     <section class="od-list-shell" aria-labelledby="capability-title">
         <h2 id="capability-title">Capability providers</h2>
-        <form data-registry-form="capability">
+        <form knowl-permission="knowl.registry.write" data-registry-form="capability">
             <label>Capability key <input name="capabilityKey" required maxlength="100" /></label>
             <label>Version <input name="versionNumber" required maxlength="64" /></label>
             <button type="submit">Find capability</button>

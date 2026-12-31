@@ -1,3 +1,5 @@
+using KnOwl.Auditing.Storage;
+using KnOwl.Runtime.Storage.EntityFramework.Auditing;
 using KnOwl.Runtime.Storage;
 using KnOwl.Runtime.Storage.EntityFramework.Data;
 using KnOwl.Runtime.Storage.EntityFramework.Repositories;
@@ -29,6 +31,7 @@ public static class ServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddKnOwlRuntimeStorageEntityFramework(this IServiceCollection services)
     {
+        services.AddKnOwlAuditPartition<KnOwlRuntimeAuditPartition>();
         services.AddScoped<IRuntimeContractArtifactRepository, RuntimeContractArtifactRepository>();
         services.AddScoped<IRuntimeDesignNodeRepository, RuntimeDesignNodeRepository>();
         return services;

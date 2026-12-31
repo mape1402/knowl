@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.RuntimeNodes;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-nodes.read")]
 public class IndexModel(
     IRuntimeNodeRepository runtimeNodes,
     IRuntimeEnvironmentRepository environments,
@@ -38,6 +39,7 @@ public class IndexModel(
         await Load(cancellationToken);
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-nodes.manage")]
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         ModelState.Clear();
@@ -61,6 +63,7 @@ public class IndexModel(
         return RedirectToPage();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-connections.manage")]
     public async Task<IActionResult> OnPostGenerateCredentialsAsync(CancellationToken cancellationToken)
     {
         if (CredentialInput.RuntimeNodeId == Guid.Empty)
@@ -92,6 +95,7 @@ public class IndexModel(
         }
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-connections.manage")]
     public async Task<IActionResult> OnPostImportCredentialsAsync(CancellationToken cancellationToken)
     {
         ModelState.Clear();
@@ -126,6 +130,7 @@ public class IndexModel(
         }
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-connections.manage")]
     public async Task<IActionResult> OnPostValidateConnectionAsync(Guid runtimeNodeId, CancellationToken cancellationToken)
     {
         if (runtimeNodeId == Guid.Empty)
@@ -162,6 +167,7 @@ public class IndexModel(
         }
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-nodes.manage")]
     public async Task<IActionResult> OnPostWizardUpsertAsync(CancellationToken cancellationToken)
     {
         ModelState.Clear();
@@ -186,21 +192,27 @@ public class IndexModel(
         }
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-connections.manage")]
     public Task<IActionResult> OnPostWizardImportCredentialsAsync(CancellationToken cancellationToken)
         => OnPostImportCredentialsAsync(cancellationToken);
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-connections.manage")]
     public Task<IActionResult> OnPostWizardGenerateCredentialsAsync(CancellationToken cancellationToken)
         => OnPostGenerateCredentialsAsync(cancellationToken);
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-connections.manage")]
     public Task<IActionResult> OnPostWizardValidateConnectionAsync(Guid runtimeNodeId, CancellationToken cancellationToken)
         => OnPostValidateConnectionAsync(runtimeNodeId, cancellationToken);
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-nodes.manage")]
     public Task<IActionResult> OnPostSetEnabledAsync(Guid runtimeNodeId, bool isEnabled, CancellationToken cancellationToken)
         => ChangeEnabledState(runtimeNodeId, isEnabled, redirect: true, cancellationToken);
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-nodes.manage")]
     public async Task<IActionResult> OnPostWizardSetEnabledAsync(Guid runtimeNodeId, bool isEnabled, CancellationToken cancellationToken)
         => await ChangeEnabledState(runtimeNodeId, isEnabled, redirect: false, cancellationToken);
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-nodes.manage")]
     public async Task<IActionResult> OnPostDeleteAsync(Guid runtimeNodeId, CancellationToken cancellationToken)
     {
         if (runtimeNodeId == Guid.Empty)
@@ -507,6 +519,7 @@ public class IndexModel(
         => value.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
 }
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-nodes.read")]
 public sealed class RuntimeNodeCredentialInput
 {
     public Guid RuntimeNodeId { get; set; }
@@ -537,6 +550,7 @@ public sealed record RuntimeNodeClientModel(
     string RegisteredAt,
     string LastUpdatedAt);
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-nodes.read")]
 public sealed class RuntimeNodeCredentialImportInput
 {
     public Guid RuntimeNodeId { get; set; }

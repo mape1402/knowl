@@ -1,3 +1,4 @@
+using KnOwl.Contracts.Authorization;
 namespace KnOwl.ControlPlane.WebUI.ButterMorph;
 
 using System.Text.Json;
@@ -12,7 +13,8 @@ using global::ButterMorph.Web.Razor;
 public sealed class KnOwlLanguageTypeMappingHost(
     ISchemaTypeInteractionService schemaTypes,
     ILanguageTypeMappingInteractionService mappings,
-    ILanguageTypeBundleInteractionService bundles) : IButterMorphLanguageTypeMappingHost
+    ILanguageTypeBundleInteractionService bundles,
+    IKnOwlAuthorizer? authorizer = null) : IButterMorphLanguageTypeMappingHost
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -22,6 +24,7 @@ public sealed class KnOwlLanguageTypeMappingHost(
     /// <inheritdoc />
     public async Task<ButterMorphLanguageTypeMappingLoadResult> Load(ButterMorphLanguageTypeMappingLoadRequest request)
     {
+        await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer()).RequireAsync("knowl.registry.read");
         var languageKey = NormalizeLanguageKey(request.LanguageKey);
         var mappingRows = await mappings.GetActive();
         var bundleRows = await bundles.GetActive();
@@ -54,6 +57,7 @@ public sealed class KnOwlLanguageTypeMappingHost(
     /// <inheritdoc />
     public async Task<ButterMorphLanguageTypeMappingSaveResult> SaveProfile(ButterMorphLanguageTypeMappingSaveRequest request)
     {
+        await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer()).RequireAsync("knowl.registry.write");
         var document = request.Document;
         if (string.IsNullOrWhiteSpace(document?.Key) && request.Profile is not null)
         {

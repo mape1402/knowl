@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.Documentation.WebUI.Pages.Documentation;
 
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.DocumentationSpace, ParameterName = "spaceId")]
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.documentation.read")]
 public sealed class DocumentationPageModel(IDocumentationInteractionService documentation) : Microsoft.AspNetCore.Mvc.RazorPages.PageModel
 {
     public KnOwl.Documentation.DocumentationSpace? Space { get; private set; }
@@ -29,6 +31,7 @@ public sealed class DocumentationPageModel(IDocumentationInteractionService docu
         return Page();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.documentation.publish")]
     public async Task<IActionResult> OnPostUploadVersionAsync(Guid spaceId, Guid topicId, Guid pageId, string? search, CancellationToken cancellationToken)
     {
         Search = search;

@@ -17,7 +17,7 @@ public sealed class SchemaTypeCatalogTests
             CreateSystemType("TimeSpan", "{\"type\":\"string\",\"pattern\":\"^(?:\\\\d+\\\\.)?\\\\d{2}:\\\\d{2}:\\\\d{2}\"}")
         ]);
 
-        var json = await SchemaTypeCatalog.GetSelectableTypesJsonAsync(schemaTypes);
+        var json = await SchemaTypeCatalog.GetSelectableTypesJsonAsync(schemaTypes, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
         using var document = JsonDocument.Parse(json);
         var names = document.RootElement
             .EnumerateArray()
@@ -52,7 +52,7 @@ public sealed class SchemaTypeCatalogTests
         };
         var schemaTypes = new FakeSchemaTypeInteractionService([customVersion]);
 
-        var json = await SchemaTypeCatalog.GetSelectableTypesJsonAsync(schemaTypes);
+        var json = await SchemaTypeCatalog.GetSelectableTypesJsonAsync(schemaTypes, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
         using var document = JsonDocument.Parse(json);
         var custom = document.RootElement.EnumerateArray().Single(x => x.GetProperty("typeId").GetString() == customDefinition.Id.ToString());
 

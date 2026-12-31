@@ -1,3 +1,5 @@
+using KnOwl.Auditing.Storage;
+using KnOwl.ControlPlane.Storage.EntityFramework.Auditing;
 using KnOwl.Contracts.Registry;
 using KnOwl.ControlPlane.Registry;
 using KnOwl.ControlPlane.Storage.EntityFramework.Registry;
@@ -23,6 +25,7 @@ public static class ServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(configureDbContext);
 
+        services.AddKnOwlAuditPartition<KnOwlControlPlaneAuditPartition>();
         services.AddDbContext<KnOwlDbContext>(configureDbContext);
         services.AddScoped<IBoundedContextRegistryRepository, BoundedContextRegistryRepository>();
         services.AddScoped<IBoundedContextRegistry>(provider => provider.GetRequiredService<IBoundedContextRegistryRepository>());

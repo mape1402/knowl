@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Events;
 
 /// <summary>Displays contract version content and its guarded review entry points.</summary>
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.EventDefinition)]
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.events.read")]
 public class VersionModel(
     IEventInteractionService events,
     IContractVersionPromotionService promotion,
@@ -29,8 +31,11 @@ public class VersionModel(
         return result ?? Page();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.contract-versions.promote", LifecycleTransition = true)]
     public async Task<IActionResult> OnPostTransitionAsync(Guid id, Guid versionId, ContractVersionStatus targetStatus, CancellationToken cancellationToken)
     {
+        var loaded = await Load(id, versionId, cancellationToken);
+        if (loaded is not null) return loaded;
         try
         {
             await promotion.TransitionEventVersion(versionId, targetStatus, cancellationToken);
@@ -52,6 +57,7 @@ public class VersionModel(
         return RedirectToPage(new { id, versionId });
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.contract-versions.submit")]
     public async Task<IActionResult> OnPostRequestReviewAsync(Guid id, Guid versionId, ContractReviewOperation operation, CancellationToken cancellationToken)
     {
         var loaded = await Load(id, versionId, cancellationToken);

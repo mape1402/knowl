@@ -4,7 +4,7 @@
     ViewData["Title"] = "Commands";
 }
 
-@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Commands", "Global commands with request and optional reply schemas.", "New command", Url.Page("/Contracts/Commands/New")!, OpensDesigner: false, DesignerTitle: "New command"))
+@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Commands", "Global commands with request and optional reply schemas.", "New command", Url.Page("/Contracts/Commands/New")!, OpensDesigner: false, DesignerTitle: "New command", CreatePermission: "knowl.commands.write"))
 
 @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("commands-search", "Search commands", Model.Search, "Name, key, description, version, status", Url.Page("/Contracts/Commands/Index")!, Model.Commands.Count, Model.TotalCommands))
 
@@ -24,4 +24,3 @@
     <script src="~/_content/KnOwl.ControlPlane.WebUI/js/buttermorph-knowl-host.js" asp-append-version="true"></script>
     <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
 }
-

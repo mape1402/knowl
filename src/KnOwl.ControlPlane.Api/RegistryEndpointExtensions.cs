@@ -37,7 +37,7 @@ internal static class RegistryEndpointExtensions
             try { await registry.Link(request.Query, versionId, cancellationToken); return Results.NoContent(); }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy).RequireKnOwlPolicy(authorization.DocumentationReadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryWritePolicy), "knowl.registry.write").RequireKnOwlOperation(authorization, nameof(authorization.DocumentationReadPolicy), "knowl.documentation.read");
 
         group.MapPost("/map/orchestrations", async ([FromBody] RegisterBackendMapOrchestrationRequest request,
             [FromServices] IBackendMapOrchestrationRegistry registry, CancellationToken cancellationToken) =>
@@ -49,7 +49,7 @@ internal static class RegistryEndpointExtensions
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryWritePolicy), "knowl.registry.write");
 
         group.MapPost("/map/orchestrations/{parentId:guid}/children", async (Guid parentId,
             [FromBody] LinkBackendMapChildRequest request, [FromServices] IBackendMapOrchestrationRegistry registry, CancellationToken cancellationToken) =>
@@ -57,7 +57,7 @@ internal static class RegistryEndpointExtensions
             try { await registry.LinkChild(parentId, request.ChildId, cancellationToken); return Results.NoContent(); }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryWritePolicy), "knowl.registry.write");
 
         group.MapPost("/map/reconcile", async ([FromBody] ReconcileRuntimeLineageRequest request,
             [FromServices] IBackendMapGraph graph, CancellationToken cancellationToken) =>
@@ -70,7 +70,7 @@ internal static class RegistryEndpointExtensions
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryReadPolicy), "knowl.registry.read");
 
         group.MapGet("/map/{kind}/{key}/versions/{versionNumber}", async (string kind, string key, string versionNumber,
             string? ownerTeam, HttpContext context, [FromServices] IBackendMapGraph graph, CancellationToken cancellationToken) =>
@@ -95,7 +95,7 @@ internal static class RegistryEndpointExtensions
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryReadPolicy), "knowl.registry.read");
 
         group.MapGet("/lineage/{kind}/{versionId:guid}", async (string kind, Guid versionId,
             [FromServices] IVersionLineageRegistry registry, CancellationToken cancellationToken) =>
@@ -103,7 +103,7 @@ internal static class RegistryEndpointExtensions
             try { return Results.Ok(await registry.GetLineage(new(kind, versionId), cancellationToken)); }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryReadPolicy), "knowl.registry.read");
 
         group.MapGet("/impact/{kind}/{versionId:guid}", async (string kind, Guid versionId,
             [FromServices] IVersionLineageRegistry registry, CancellationToken cancellationToken) =>
@@ -111,7 +111,7 @@ internal static class RegistryEndpointExtensions
             try { return Results.Ok(await registry.GetImpact(new(kind, versionId), cancellationToken)); }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryReadPolicy), "knowl.registry.read");
 
         group.MapPost("/lineage/{kind}/{versionId:guid}/deprecate", async (string kind, Guid versionId,
             [FromBody] DeprecateVersionRequest request, [FromServices] IVersionLineageRegistryRepository registry, CancellationToken cancellationToken) =>
@@ -119,7 +119,7 @@ internal static class RegistryEndpointExtensions
             try { await registry.Deprecate(new(kind, versionId), request.Replacement, cancellationToken); return Results.NoContent(); }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryWritePolicy), "knowl.registry.write");
 
         group.MapPost("/dependencies", async ([FromBody] RegisterVersionDependencyRequest request,
             [FromServices] IVersionLineageRegistryRepository registry, CancellationToken cancellationToken) =>
@@ -127,7 +127,7 @@ internal static class RegistryEndpointExtensions
             try { await registry.AddDependency(request.Dependent, request.Target, cancellationToken); return Results.NoContent(); }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryWritePolicy), "knowl.registry.write");
 
         group.MapGet("/services/{serviceId:guid}/messaging", async (
             Guid serviceId, [FromServices] IMessagingInventoryRegistry registry, CancellationToken cancellationToken) =>
@@ -138,7 +138,7 @@ internal static class RegistryEndpointExtensions
                 return entries is null ? Results.NotFound() : Results.Ok(entries);
             }
             catch (ArgumentException) { return Results.BadRequest(); }
-        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryReadPolicy), "knowl.registry.read");
 
         group.MapGet("/services/{serviceId:guid}/messaging/{key}/versions/{versionNumber}", async (
             Guid serviceId, string key, string versionNumber, [FromServices] IMessagingInventoryRegistry registry, CancellationToken cancellationToken) =>
@@ -150,7 +150,7 @@ internal static class RegistryEndpointExtensions
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryReadPolicy), "knowl.registry.read");
 
         group.MapPost("/services/{serviceId:guid}/messaging", async (
             Guid serviceId, [FromBody] RegisterMessagingRequest request,
@@ -166,7 +166,7 @@ internal static class RegistryEndpointExtensions
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryWritePolicy), "knowl.registry.write");
 
         group.MapPost("/services/{serviceId:guid}/operations/import-openapi", async (
             Guid serviceId, [FromBody] ImportOpenApiRequest request,
@@ -179,7 +179,7 @@ internal static class RegistryEndpointExtensions
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryWritePolicy), "knowl.registry.write");
 
         group.MapGet("/services/{serviceId:guid}/operations", async (
             Guid serviceId, [FromServices] IApiOperationRegistry registry, CancellationToken cancellationToken) =>
@@ -190,7 +190,7 @@ internal static class RegistryEndpointExtensions
                 return operations is null ? Results.NotFound() : Results.Ok(operations);
             }
             catch (ArgumentException) { return Results.BadRequest(); }
-        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryReadPolicy), "knowl.registry.read");
 
         group.MapGet("/services/{serviceId:guid}/operations/{operationKey}/versions/{versionNumber}", async (
             Guid serviceId, string operationKey, string versionNumber, [FromServices] IApiOperationRegistry registry, CancellationToken cancellationToken) =>
@@ -202,7 +202,7 @@ internal static class RegistryEndpointExtensions
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryReadPolicy), "knowl.registry.read");
 
         group.MapPost("/services/{serviceId:guid}/operations", async (
             Guid serviceId, [FromBody] RegisterApiOperationRequest request,
@@ -216,7 +216,7 @@ internal static class RegistryEndpointExtensions
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryWritePolicy), "knowl.registry.write");
 
         group.MapGet("/contracts/{contractType}/{contractKey}/versions/{versionNumber}/flow", async (
             string contractType, string contractKey, string versionNumber, [FromServices] IContractFlowRegistry registry, CancellationToken cancellationToken) =>
@@ -230,7 +230,7 @@ internal static class RegistryEndpointExtensions
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryReadPolicy), "knowl.registry.read");
 
         group.MapPost("/contracts/{contractType}/{contractKey}/versions/{versionNumber}/producer", async (
             string contractType, string contractKey, string versionNumber, [FromBody] ContractFlowServiceRequest request,
@@ -241,7 +241,7 @@ internal static class RegistryEndpointExtensions
             try { await registry.SetProducer(type.Value, contractKey, versionNumber, request.ServiceId, cancellationToken); return Results.NoContent(); }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryWritePolicy), "knowl.registry.write");
 
         group.MapPost("/contracts/{contractType}/{contractKey}/versions/{versionNumber}/consumer-services", async (
             string contractType, string contractKey, string versionNumber, [FromBody] ContractFlowServiceRequest request,
@@ -252,7 +252,7 @@ internal static class RegistryEndpointExtensions
             try { await registry.AddServiceConsumer(type.Value, contractKey, versionNumber, request.ServiceId, cancellationToken); return Results.NoContent(); }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryWritePolicy), "knowl.registry.write");
 
         group.MapPost("/contracts/{contractType}/{contractKey}/versions/{versionNumber}/consumer-orchestrations", async (
             string contractType, string contractKey, string versionNumber, [FromBody] ContractFlowOrchestrationRequest request,
@@ -263,7 +263,7 @@ internal static class RegistryEndpointExtensions
             try { await registry.AddOrchestrationConsumer(type.Value, contractKey, versionNumber, request.Key, request.VersionNumber, cancellationToken); return Results.NoContent(); }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryWritePolicy), "knowl.registry.write");
 
         group.MapGet("/contexts/{contextKey}/versions/{versionNumber}", async (
             string contextKey, string versionNumber, [FromServices] IBoundedContextRegistry registry, CancellationToken cancellationToken) =>
@@ -271,7 +271,7 @@ internal static class RegistryEndpointExtensions
             if (!IsExactValue(contextKey, 100) || !IsExactValue(versionNumber, 64)) return Results.BadRequest();
             var context = await registry.GetBoundedContext(contextKey, versionNumber, cancellationToken);
             return context is null ? Results.NotFound() : Results.Ok(context);
-        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryReadPolicy), "knowl.registry.read");
 
         group.MapGet("/contexts/{contextId:guid}/services/{serviceKey}/versions/{versionNumber}", async (
             Guid contextId, string serviceKey, string versionNumber, [FromServices] IBoundedContextRegistry registry, CancellationToken cancellationToken) =>
@@ -279,7 +279,7 @@ internal static class RegistryEndpointExtensions
             if (contextId == Guid.Empty || !IsExactValue(serviceKey, 100) || !IsExactValue(versionNumber, 64)) return Results.BadRequest();
             var service = await registry.GetService(contextId, serviceKey, versionNumber, cancellationToken);
             return service is null ? Results.NotFound() : Results.Ok(service);
-        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryReadPolicy), "knowl.registry.read");
 
         group.MapGet("/contracts/{contractType}/{contractKey}/versions/{versionNumber}/owner", async (
             string contractType, string contractKey, string versionNumber, [FromServices] IBoundedContextRegistry registry, CancellationToken cancellationToken) =>
@@ -297,7 +297,7 @@ internal static class RegistryEndpointExtensions
             {
                 return Results.Conflict();
             }
-        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryReadPolicy), "knowl.registry.read");
 
         group.MapPost("/contexts", async ([FromBody] RegisterContextRequest request,
             [FromServices] IBoundedContextRegistryRepository registry, CancellationToken cancellationToken) =>
@@ -309,7 +309,7 @@ internal static class RegistryEndpointExtensions
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryWritePolicy), "knowl.registry.write");
 
         group.MapPost("/contexts/{contextId:guid}/services", async (Guid contextId, [FromBody] RegisterServiceRequest request,
             [FromServices] IBoundedContextRegistryRepository registry, CancellationToken cancellationToken) =>
@@ -322,7 +322,7 @@ internal static class RegistryEndpointExtensions
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryWritePolicy), "knowl.registry.write");
 
         group.MapPost("/contracts/{contractType}/{contractKey}/versions/{versionNumber}/owner", async (
             string contractType, string contractKey, string versionNumber, [FromBody] AssignContractOwnerRequest request,
@@ -338,7 +338,7 @@ internal static class RegistryEndpointExtensions
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryWritePolicy), "knowl.registry.write");
 
         group.MapGet("/capabilities/{capabilityKey}/versions/{versionNumber}", async (
             string capabilityKey, string versionNumber, [FromServices] ICapabilityRegistry registry, CancellationToken cancellationToken) =>
@@ -351,7 +351,7 @@ internal static class RegistryEndpointExtensions
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryReadPolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryReadPolicy), "knowl.registry.read");
 
         group.MapPost("/capabilities", async ([FromBody] RegisterCapabilityRequest request,
             [FromServices] ICapabilityRegistryRepository registry, CancellationToken cancellationToken) =>
@@ -363,7 +363,7 @@ internal static class RegistryEndpointExtensions
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryWritePolicy), "knowl.registry.write");
 
         group.MapPost("/capabilities/{capabilityId:guid}/providers", async (Guid capabilityId, [FromBody] AddCapabilityProviderRequest request,
             [FromServices] ICapabilityRegistryRepository registry, CancellationToken cancellationToken) =>
@@ -375,7 +375,7 @@ internal static class RegistryEndpointExtensions
             }
             catch (ArgumentException) { return Results.BadRequest(); }
             catch (InvalidOperationException) { return Results.Conflict(); }
-        }).RequireKnOwlPolicy(authorization.RegistryWritePolicy);
+        }).RequireKnOwlOperation(authorization, nameof(authorization.RegistryWritePolicy), "knowl.registry.write");
     }
 
     private static async Task<BackendMapDocumentationReference?> ResolveDocument(

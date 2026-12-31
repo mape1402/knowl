@@ -18,4 +18,12 @@
     <Description>Provider-agnostic Entity Framework Core storage for KnOwl documentation metadata and database-backed content.</Description>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="..\KnOwl.ControlPlane.Storage.EntityFramework\Auditing\KnOwlEfAuditPartition.cs" Link="Auditing\KnOwlEfAuditPartition.cs" />
+    <Compile Include="..\KnOwl.ControlPlane.Storage.EntityFramework\Auditing\KnOwlAuditModelExtensions.cs" Link="Auditing\KnOwlAuditModelExtensions.cs" />
+    <Compile Include="..\KnOwl.ControlPlane.Storage.EntityFramework\Auditing\KnOwlAuditRegistrationExtensions.cs" Link="Auditing\KnOwlAuditRegistrationExtensions.cs" />
+    <Compile Include="..\KnOwl.ControlPlane.Storage.EntityFramework\Auditing\KnOwlAuditPersistence.cs" Link="Auditing\KnOwlAuditPersistence.cs" />
+  </ItemGroup>
+  <ItemGroup><ProjectReference Include="..\KnOwl.Contracts\KnOwl.Contracts.csproj" /></ItemGroup>
+
 </Project>

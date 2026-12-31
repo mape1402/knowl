@@ -19,7 +19,7 @@ public sealed class DocumentationPageModelCoverageTests
     public async Task DocumentationIndexSearchCreateAndValidationBranches()
     {
         var docs = new DocumentationServiceFake();
-        var model = Attach(new IndexModel(docs));
+        var model = Attach(new IndexModel(docs, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing")));
 
         await model.OnGetAsync("orchestrator", CancellationToken.None);
         Assert.Single(model.Spaces);
@@ -29,7 +29,7 @@ public sealed class DocumentationPageModelCoverageTests
         Assert.IsType<PageResult>(invalid);
         Assert.True(model.ShowNewSpaceModal);
 
-        var validModel = Attach(new IndexModel(docs));
+        var validModel = Attach(new IndexModel(docs, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing")));
         validModel.NewSpace = new IndexModel.SpaceInput
         {
             Key = "new-space",

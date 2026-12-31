@@ -21,6 +21,7 @@ public sealed class CapabilityRegistryApiTests
     public async Task ConsumerCanRegisterAndReadEveryProviderWithoutGuessing()
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddKnOwlFixtureAuthorization();
         builder.WebHost.UseTestServer();
         var name = Guid.NewGuid().ToString();
         builder.Services.AddKnOwlControlPlaneStorageEntityFramework(o => o.UseInMemoryDatabase(name));

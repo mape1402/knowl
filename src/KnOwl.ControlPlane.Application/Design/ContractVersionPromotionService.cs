@@ -1,5 +1,6 @@
 using KnOwl.ControlPlane.Design.Storage;
 using KnOwl.ControlPlane.Design.Core;
+using KnOwl.Contracts.Auditing;
 
 namespace KnOwl.ControlPlane.Application;
 
@@ -7,7 +8,7 @@ namespace KnOwl.ControlPlane.Application;
 internal sealed class ContractVersionPromotionService(
     IEventRepository events,
     ICommandRepository commands,
-    IContractVersionTransitionPolicy transitionPolicy) : IContractVersionPromotionService
+    IContractVersionTransitionPolicy transitionPolicy, KnOwlAuditContext? audit = null) : IContractVersionPromotionService
 {
     /// <inheritdoc />
     public async Task TransitionEventVersion(Guid versionId, ContractVersionStatus targetStatus, CancellationToken cancellationToken = default)
@@ -17,6 +18,7 @@ internal sealed class ContractVersionPromotionService(
 
         transitionPolicy.EnsureCanTransition(version.Status, targetStatus);
         if (version.ActiveReviewId is not null) throw new InvalidOperationException("This version is reserved by an active review.");
+        using var operation = targetStatus is ContractVersionStatus.Deprecated or ContractVersionStatus.Archived ? audit?.BeginOperation("promote") : null;
         await events.UpdateVersionStatus(versionId, targetStatus, DateTime.UtcNow, cancellationToken);
     }
 
@@ -28,6 +30,7 @@ internal sealed class ContractVersionPromotionService(
 
         transitionPolicy.EnsureCanTransition(version.Status, targetStatus);
         if (version.ActiveReviewId is not null) throw new InvalidOperationException("This version is reserved by an active review.");
+        using var operation = targetStatus is ContractVersionStatus.Deprecated or ContractVersionStatus.Archived ? audit?.BeginOperation("promote") : null;
         await commands.UpdateVersionStatus(versionId, targetStatus, DateTime.UtcNow, cancellationToken);
     }
 

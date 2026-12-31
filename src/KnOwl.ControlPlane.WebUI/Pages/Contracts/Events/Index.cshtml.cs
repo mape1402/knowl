@@ -2,10 +2,13 @@ using KnOwl.ControlPlane.Application;
 using KnOwl.ControlPlane.Design.Core;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using KnOwl.Contracts.Authorization;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Events;
 
-public class IndexModel(IEventInteractionService events) : PageModel
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.EventDefinition, AllowUnboundRead = true)]
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.events.read")]
+public class IndexModel(IEventInteractionService events, KnOwlResourceVisibility visibility) : PageModel
 {
     public IReadOnlyList<EventDefinition> Events { get; private set; } = [];
     public int TotalEvents { get; private set; }
@@ -15,7 +18,8 @@ public class IndexModel(IEventInteractionService events) : PageModel
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
-        var eventRows = await events.GetAll(cancellationToken);
+        var eventRows = await visibility.FilterAsync(await events.GetAll(cancellationToken), KnOwlResourceKind.EventDefinition,
+            "knowl.events.read", item => item.Id, cancellationToken);
         TotalEvents = eventRows.Count;
         Search = Normalize(Search);
         Events = string.IsNullOrWhiteSpace(Search)
@@ -23,6 +27,7 @@ public class IndexModel(IEventInteractionService events) : PageModel
             : eventRows.Where(MatchesSearch).ToArray();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.events.write")]
     public async Task<IActionResult> OnPostDeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         await events.Delete(id, cancellationToken);

@@ -5,7 +5,7 @@
     var designerUrl = "/buttermorph/schema-types/designer?context=type:new&mode=create&popup=true";
 }
 
-@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Data Types", "Basic and custom types available for JSON payloads.", "New data type", designerUrl, OpensDesigner: true, DesignerTitle: "New data type", DesignerRedirectUrl: Url.Page("/Contracts/Types/Index")))
+@await Html.PartialAsync("_CatalogHeader", new KnOwlCatalogHeaderOptions("Data Types", "Basic and custom types available for JSON payloads.", "New data type", designerUrl, OpensDesigner: true, DesignerTitle: "New data type", DesignerRedirectUrl: Url.Page("/Contracts/Types/Index"), CreatePermission: "knowl.schema-types.write"))
 
 @await Html.PartialAsync("_CatalogSearch", new KnOwlCatalogSearchOptions("types-search", "Search data types", Model.Search, "Name, key, description, base type, version, status", Url.Page("/Contracts/Types/Index")!, Model.Types.Count, Model.TotalTypes))
 
@@ -25,4 +25,3 @@
     <script src="~/_content/KnOwl.ControlPlane.WebUI/js/buttermorph-knowl-host.js" asp-append-version="true"></script>
     <script src="/_content/ButterMorph.Web.Razor/buttermorph/buttermorph-host.js"></script>
 }
-

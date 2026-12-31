@@ -22,7 +22,7 @@
 
             @if (Model.Command is not null)
             {
-                <knowl-create-action id="create-command-draft" label="Create draft" url="@Url.Page("/Contracts/Commands/NewVersion", new { id = Model.Command.Id })"></knowl-create-action>
+                <knowl-create-action knowl-permission="knowl.contract-versions.create" id="create-command-draft" label="Create draft" url="@Url.Page("/Contracts/Commands/NewVersion", new { id = Model.Command.Id })"></knowl-create-action>
             }
         </div>
     </div>

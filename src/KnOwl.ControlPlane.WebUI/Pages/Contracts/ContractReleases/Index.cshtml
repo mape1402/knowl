@@ -22,7 +22,7 @@
             <h1>Contract Releases</h1>
             <p>Bundle released Event and Command artifacts and distribute them to runtime nodes.</p>
         </div>
-        <knowl-create-action id="create-knowl-controlplane-webui-pages-contracts-contractreleases-index-cshtml" label="New release" data-z-dialog-open="#releaseModal"></knowl-create-action>
+        <knowl-create-action knowl-permission="knowl.releases.create" id="create-knowl-controlplane-webui-pages-contracts-contractreleases-index-cshtml" label="New release" data-z-dialog-open="#releaseModal"></knowl-create-action>
     </div>
 
     @await Html.PartialAsync("_StatusMessageBox", Model.StatusMessage)
@@ -61,7 +61,7 @@
                                         or ContractReleaseTargetStatus.PushScheduled or ContractReleaseTargetStatus.AvailableForPull
                                         or ContractReleaseTargetStatus.Failed))
                                 {
-                                    <form method="post" asp-page="/Contracts/ContractReleases/View" asp-page-handler="PushAll" asp-route-id="@release.Id" data-status-transition-form data-confirm-title="Distribute release" data-confirm-message="Distribute all executable targets in @release.Name?" data-confirm-label="Distribute all">
+                                    <form knowl-permission="knowl.releases.execute" method="post" asp-page="/Contracts/ContractReleases/View" asp-page-handler="PushAll" asp-route-id="@release.Id" data-status-transition-form data-confirm-title="Distribute release" data-confirm-message="Distribute all executable targets in @release.Name?" data-confirm-label="Distribute all">
                                         <input type="hidden" name="id" value="@release.Id" />
                                         <button type="submit" role="menuitem" class="z-menu-item">Distribute all</button>
                                     </form>
@@ -84,7 +84,7 @@
 </section>
 
 <knowl-dialog id="releaseModal" title="New release" size="wide">
-            <form method="post" id="releaseWizardForm">
+            <form knowl-permission="knowl.releases.create" method="post" id="releaseWizardForm">
                 <div class="knowl-dialog-header">
                     <div>
                         <h5 class="knowl-dialog-title">New release</h5>

@@ -1,3 +1,4 @@
+using KnOwl.Contracts.Authorization;
 namespace KnOwl.ControlPlane.WebUI.ButterMorph;
 
 using global::ButterMorph.SchemaDesign;
@@ -8,11 +9,13 @@ using KnOwlSchemaTypeDefinition = KnOwl.ControlPlane.Design.Core.SchemaTypeDefin
 using ButterMorphSchemaTypeDefinition = global::ButterMorph.SchemaDesign.SchemaTypeDefinition;
 
 /// <inheritdoc />
-public sealed class KnOwlSchemaTypeDesignerHost(ISchemaTypeInteractionService schemaTypes) : IButterMorphSchemaTypeDesignerHost
+public sealed class KnOwlSchemaTypeDesignerHost(ISchemaTypeInteractionService schemaTypes,
+    IKnOwlAuthorizer? authorizer = null) : IButterMorphSchemaTypeDesignerHost
 {
     /// <inheritdoc />
     public async Task<ButterMorphSchemaTypeDesignerLoadResult> Load(ButterMorphSchemaTypeDesignerLoadRequest request)
     {
+        await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer()).RequireAsync("knowl.schema-types.read");
         var result = new ButterMorphSchemaTypeDesignerLoadResult
         {
             SchemaTypes = await LoadCatalogAsync(),
@@ -21,6 +24,8 @@ public sealed class KnOwlSchemaTypeDesignerHost(ISchemaTypeInteractionService sc
 
         if (KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "type-version:new:", out var typeId))
         {
+            await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                .RequireResourceAsync("knowl.schema-types.read", KnOwlResourceKind.SchemaType, typeId);
             var type = await LoadTypeAsync(typeId);
             var latest = type?.Versions.Where(x => x.IsActive).OrderByDescending(x => x.CreatedAtUtc).FirstOrDefault();
             if (type is not null && latest is not null)
@@ -36,6 +41,10 @@ public sealed class KnOwlSchemaTypeDesignerHost(ISchemaTypeInteractionService sc
     /// <inheritdoc />
     public async Task<ButterMorphSchemaTypeDesignerSaveResult> Save(ButterMorphSchemaTypeDesignerSaveRequest request)
     {
+        await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer()).RequireAsync("knowl.schema-types.write");
+        if (KnOwlButterMorphContext.TryReadGuid(request.ContextKey, "type-version:new:", out var ownedId))
+            await new KnOwlAuthorizationGuard(authorizer ?? new KnOwlDenyAuthorizer())
+                .RequireResourceAsync("knowl.schema-types.write", KnOwlResourceKind.SchemaType, ownedId);
         var definition = request.Definition;
         var now = DateTime.UtcNow;
         var definitionJson = KnOwlButterMorphDefinitionMapper.SerializeSchemaTypeDefinition(definition);
@@ -138,7 +147,8 @@ public sealed class KnOwlSchemaTypeDesignerHost(ISchemaTypeInteractionService sc
 
     private async Task<IReadOnlyCollection<SchemaTypeCatalogItem>> LoadCatalogAsync()
     {
-        var versions = await schemaTypes.GetActiveVersions();
+        var versions = await new KnOwlResourceVisibility(authorizer).FilterAsync(await schemaTypes.GetActiveVersions(),
+            KnOwlResourceKind.SchemaType, "knowl.schema-types.read", version => version.SchemaTypeDefinitionId);
 
         return versions
             .Where(x => x.SchemaTypeDefinition is not null)
@@ -162,4 +172,3 @@ public sealed class KnOwlSchemaTypeDesignerHost(ISchemaTypeInteractionService sc
         return string.IsNullOrWhiteSpace(version) ? "1.0.0" : $"{version}.1";
     }
 }
-

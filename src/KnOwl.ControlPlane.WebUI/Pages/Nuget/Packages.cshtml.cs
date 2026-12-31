@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Nuget;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.registry.read")]
 public sealed class PackagesModel : PageModel
 {
     public UnderConstructionViewModel Placeholder { get; } = new(

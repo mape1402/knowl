@@ -154,7 +154,7 @@ public sealed class ContractPageModelPostCoverageTests
         var commands = new CommandServiceFake([command]);
         var schemaTypes = new SchemaTypeServiceFake();
         var metadata = new MetadataFieldServiceFake();
-        var model = new CommandNewVersionModel(commands, schemaTypes, metadata);
+        var model = new CommandNewVersionModel(commands, schemaTypes, metadata, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var getResult = await model.OnGetAsync(command.Id, CancellationToken.None);
         model.Input.Version = "1.0.10";
@@ -173,7 +173,7 @@ public sealed class ContractPageModelPostCoverageTests
     [Fact]
     public async Task CommandNewVersionPostReturnsNotFoundForMissingCommand()
     {
-        var model = new CommandNewVersionModel(new CommandServiceFake(), new SchemaTypeServiceFake(), new MetadataFieldServiceFake())
+        var model = new CommandNewVersionModel(new CommandServiceFake(), new SchemaTypeServiceFake(), new MetadataFieldServiceFake(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"))
         {
             CommandId = Guid.NewGuid()
         };
@@ -241,7 +241,7 @@ public sealed class ContractPageModelPostCoverageTests
         var events = new EventServiceFake([eventDefinition]);
         var schemaTypes = new SchemaTypeServiceFake();
         var metadata = new MetadataFieldServiceFake();
-        var model = new EventNewVersionModel(events, schemaTypes, metadata);
+        var model = new EventNewVersionModel(events, schemaTypes, metadata, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var getResult = await model.OnGetAsync(eventDefinition.Id, CancellationToken.None);
         model.Input.Version = "2.0.1";
@@ -257,7 +257,7 @@ public sealed class ContractPageModelPostCoverageTests
     [Fact]
     public async Task EventNewVersionPostReturnsNotFoundForMissingEvent()
     {
-        var model = new EventNewVersionModel(new EventServiceFake(), new SchemaTypeServiceFake(), new MetadataFieldServiceFake())
+        var model = new EventNewVersionModel(new EventServiceFake(), new SchemaTypeServiceFake(), new MetadataFieldServiceFake(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"))
         {
             EventId = Guid.NewGuid()
         };
@@ -310,7 +310,7 @@ public sealed class ContractPageModelPostCoverageTests
     {
         var activeItemVersion = new SchemaTypeVersion { Id = Guid.NewGuid(), VersionNumber = "1.0.0", DefinitionJson = """{"type":"string"}""", IsActive = true };
         var schemaTypes = new SchemaTypeServiceFake(activeVersions: [activeItemVersion]);
-        var model = new TypeNewModel(schemaTypes)
+        var model = new TypeNewModel(schemaTypes, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"))
         {
             Input = new TypeNewModel.TypeInput { Name = "CustomerList", Description = "Customers" },
             Version = new TypeVersionInput
@@ -335,7 +335,7 @@ public sealed class ContractPageModelPostCoverageTests
     [Fact]
     public async Task TypeNewPostRejectsMissingArrayItemType()
     {
-        var model = new TypeNewModel(new SchemaTypeServiceFake())
+        var model = new TypeNewModel(new SchemaTypeServiceFake(), authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"))
         {
             Input = new TypeNewModel.TypeInput { Name = "BrokenArray" },
             Version = new TypeVersionInput
@@ -356,7 +356,7 @@ public sealed class ContractPageModelPostCoverageTests
     public async Task TypeNewPostRejectsDuplicateKeyAndBuilderValidationErrors()
     {
         var schemaTypes = new SchemaTypeServiceFake(existingKeys: ["Duplicate"]);
-        var model = new TypeNewModel(schemaTypes)
+        var model = new TypeNewModel(schemaTypes, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"))
         {
             Input = new TypeNewModel.TypeInput { Name = "Duplicate" },
             Version = new TypeVersionInput
@@ -379,7 +379,7 @@ public sealed class ContractPageModelPostCoverageTests
     public async Task TypeNewVersionGetAndPostCreatesVersion()
     {
         var (schemaType, arrayItem, schemaTypes) = CreateTypeVersionFixture();
-        var model = new TypeNewVersionModel(schemaTypes);
+        var model = new TypeNewVersionModel(schemaTypes, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var getResult = await model.OnGetAsync(schemaType.Id, CancellationToken.None);
         model.Version.VersionNumber = "1.0.1";
@@ -402,7 +402,7 @@ public sealed class ContractPageModelPostCoverageTests
     public async Task TypeNewVersionPostReturnsNotFoundForMissingType()
     {
         var (_, _, schemaTypes) = CreateTypeVersionFixture();
-        var model = new TypeNewVersionModel(schemaTypes) { TypeId = Guid.NewGuid() };
+        var model = new TypeNewVersionModel(schemaTypes, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing")) { TypeId = Guid.NewGuid() };
 
         var result = await model.OnPostAsync(CancellationToken.None);
 
@@ -416,7 +416,7 @@ public sealed class ContractPageModelPostCoverageTests
         var systemType = new SchemaTypeDefinition { Id = Guid.NewGuid(), Key = "sys", Name = "System", IsSystem = true };
         schemaTypes.Definitions.Add(systemType);
 
-        var result = await new TypeNewVersionModel(schemaTypes).OnGetAsync(systemType.Id, CancellationToken.None);
+        var result = await new TypeNewVersionModel(schemaTypes, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing")).OnGetAsync(systemType.Id, CancellationToken.None);
 
         Assert.IsType<NotFoundResult>(result);
     }
@@ -426,7 +426,7 @@ public sealed class ContractPageModelPostCoverageTests
     {
         var (schemaType, _, schemaTypes) = CreateTypeVersionFixture();
 
-        var duplicate = new TypeNewVersionModel(schemaTypes)
+        var duplicate = new TypeNewVersionModel(schemaTypes, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"))
         {
             TypeId = schemaType.Id,
             Version = new TypeVersionInput { VersionNumber = "1.0.0", BaseType = "string" }
@@ -442,7 +442,7 @@ public sealed class ContractPageModelPostCoverageTests
     public async Task TypeNewVersionPostRejectsMissingArrayItemType()
     {
         var (schemaType, _, schemaTypes) = CreateTypeVersionFixture();
-        var model = new TypeNewVersionModel(schemaTypes)
+        var model = new TypeNewVersionModel(schemaTypes, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"))
         {
             TypeId = schemaType.Id,
             Version = new TypeVersionInput
@@ -463,7 +463,7 @@ public sealed class ContractPageModelPostCoverageTests
     public async Task TypeNewVersionPostRejectsInvalidStringLengthRange()
     {
         var (schemaType, _, schemaTypes) = CreateTypeVersionFixture();
-        var model = new TypeNewVersionModel(schemaTypes)
+        var model = new TypeNewVersionModel(schemaTypes, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"))
         {
             TypeId = schemaType.Id,
             Version = new TypeVersionInput
@@ -503,7 +503,7 @@ public sealed class ContractPageModelPostCoverageTests
         };
         var schemaTypes = new SchemaTypeServiceFake();
         schemaTypes.Definitions.Add(schemaType);
-        var model = new TypeNewVersionModel(schemaTypes);
+        var model = new TypeNewVersionModel(schemaTypes, authorizer: new KnOwl.Contracts.Authorization.KnOwlDevelopmentAuthorizer("Testing"));
 
         var result = await model.OnGetAsync(schemaType.Id, CancellationToken.None);
 
@@ -610,7 +610,7 @@ public sealed class ContractPageModelPostCoverageTests
     public async Task TypeIndexSearchFiltersByDefinitionJson()
     {
         var (_, schemaTypes) = CreateEditableSchemaTypeFixture();
-        var model = new TypeIndexModel(schemaTypes) { Search = " needle " };
+        var model = new TypeIndexModel(schemaTypes, visibility: KnOwlFixtureAuthorizationExtensions.CreateVisibility()) { Search = " needle " };
 
         await model.OnGetAsync(CancellationToken.None);
 
@@ -623,7 +623,7 @@ public sealed class ContractPageModelPostCoverageTests
     public async Task TypeIndexDeactivateUpdatesSelectedType()
     {
         var (schemaType, schemaTypes) = CreateEditableSchemaTypeFixture();
-        var model = new TypeIndexModel(schemaTypes);
+        var model = new TypeIndexModel(schemaTypes, visibility: KnOwlFixtureAuthorizationExtensions.CreateVisibility());
 
         var result = await model.OnPostDeactivateAsync(schemaType.Id, CancellationToken.None);
 
@@ -636,7 +636,7 @@ public sealed class ContractPageModelPostCoverageTests
     public async Task TypeIndexDeactivateIgnoresMissingType()
     {
         var (_, schemaTypes) = CreateEditableSchemaTypeFixture();
-        var model = new TypeIndexModel(schemaTypes);
+        var model = new TypeIndexModel(schemaTypes, visibility: KnOwlFixtureAuthorizationExtensions.CreateVisibility());
 
         var result = await model.OnPostDeactivateAsync(Guid.NewGuid(), CancellationToken.None);
 

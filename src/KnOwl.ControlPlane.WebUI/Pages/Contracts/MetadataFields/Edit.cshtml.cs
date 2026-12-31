@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.MetadataFields;
 
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.MetadataField, BoundPropertyName = "Id")]
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.metadata.read")]
 public class EditModel(IContractFieldMetadataInteractionService metadataFields) : PageModel
 {
     [BindProperty]

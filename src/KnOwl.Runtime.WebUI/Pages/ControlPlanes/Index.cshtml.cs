@@ -12,6 +12,7 @@ namespace KnOwl.Runtime.WebUI.Pages.ControlPlanes;
 /// <summary>
 /// Manages Control Plane connections known by the Runtime host.
 /// </summary>
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-nodes.read")]
 public sealed class IndexModel(
     IRuntimeDesignNodeRepository designNodes,
     IRuntimeDesignNodeConnectionService connections) : PageModel
@@ -67,6 +68,7 @@ public sealed class IndexModel(
     /// <summary>
     /// Creates or updates a Control Plane connection from the wizard.
     /// </summary>
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-connections.manage")]
     public async Task<IActionResult> OnPostWizardUpsertAsync(CancellationToken cancellationToken)
     {
         ModelState.Clear();
@@ -94,6 +96,7 @@ public sealed class IndexModel(
     /// <summary>
     /// Generates Runtime credentials for Control Plane push flows.
     /// </summary>
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-connections.manage")]
     public async Task<IActionResult> OnPostWizardGenerateCredentialsAsync(Guid designNodeId, CancellationToken cancellationToken)
     {
         if (designNodeId == Guid.Empty)
@@ -126,6 +129,7 @@ public sealed class IndexModel(
     /// <summary>
     /// Imports Control Plane credentials for Runtime pull flows.
     /// </summary>
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-connections.manage")]
     public async Task<IActionResult> OnPostWizardImportCredentialsAsync(CancellationToken cancellationToken)
     {
         ModelState.Clear();
@@ -159,12 +163,14 @@ public sealed class IndexModel(
     /// <summary>
     /// Validates Runtime outbound connectivity to Control Plane.
     /// </summary>
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-connections.manage")]
     public async Task<IActionResult> OnPostWizardValidateConnectionAsync(Guid designNodeId, CancellationToken cancellationToken)
         => await ValidateConnection(designNodeId, redirect: false, cancellationToken);
 
     /// <summary>
     /// Validates a Control Plane connection from a card action.
     /// </summary>
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-connections.manage")]
     public async Task<IActionResult> OnPostValidateConnectionAsync(Guid designNodeId, CancellationToken cancellationToken)
         => await ValidateConnection(designNodeId, redirect: true, cancellationToken);
 
@@ -207,12 +213,14 @@ public sealed class IndexModel(
     /// <summary>
     /// Enables or suspends a Runtime-side Control Plane connection.
     /// </summary>
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-connections.manage")]
     public async Task<IActionResult> OnPostWizardSetEnabledAsync(Guid designNodeId, bool isEnabled, CancellationToken cancellationToken)
         => await SetEnabledState(designNodeId, isEnabled, redirect: false, cancellationToken);
 
     /// <summary>
     /// Enables or suspends a Runtime-side Control Plane connection from a card action.
     /// </summary>
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-connections.manage")]
     public async Task<IActionResult> OnPostSetEnabledAsync(Guid designNodeId, bool isEnabled, CancellationToken cancellationToken)
         => await SetEnabledState(designNodeId, isEnabled, redirect: true, cancellationToken);
 
@@ -498,6 +506,7 @@ public sealed class IndexModel(
 /// <summary>
 /// Runtime-side Control Plane connection capture model.
 /// </summary>
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-nodes.read")]
 public sealed class ControlPlaneConnectionInput
 {
     /// <summary>
@@ -550,6 +559,7 @@ public sealed class ControlPlaneConnectionInput
 /// <summary>
 /// Runtime credential package generation input.
 /// </summary>
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-nodes.read")]
 public sealed class RuntimeCredentialGenerationInput
 {
     /// <summary>
@@ -561,6 +571,7 @@ public sealed class RuntimeCredentialGenerationInput
 /// <summary>
 /// Runtime credential package import input.
 /// </summary>
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.runtime-nodes.read")]
 public sealed class RuntimeCredentialImportInput
 {
     /// <summary>

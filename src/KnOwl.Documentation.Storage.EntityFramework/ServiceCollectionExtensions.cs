@@ -1,3 +1,5 @@
+using KnOwl.Auditing.Storage;
+using KnOwl.Documentation.Storage.EntityFramework.Auditing;
 using KnOwl.Documentation.Storage;
 using KnOwl.Documentation.Storage.EntityFramework.Data;
 using KnOwl.Documentation.Storage.EntityFramework.Storage;
@@ -17,6 +19,7 @@ public static class ServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(configureDbContext);
 
+        services.AddKnOwlAuditPartition<KnOwlDocumentationAuditPartition>();
         services.AddDbContext<KnOwlDocumentationDbContext>(configureDbContext);
         services.AddScoped<IDocumentationRepository, DocumentationRepository>();
         services.AddScoped<IDocumentationContentStore, DatabaseDocumentationContentStore>();

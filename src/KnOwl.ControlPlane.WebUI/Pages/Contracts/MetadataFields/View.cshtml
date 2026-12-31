@@ -16,7 +16,7 @@
 
             @if (Model.Field is not null)
             {
-                <knowl-create-action id="create-knowl-controlplane-webui-pages-contracts-metadatafields-view-cshtml" label="New version"
+                <knowl-create-action knowl-permission="knowl.metadata.write" id="create-knowl-controlplane-webui-pages-contracts-metadatafields-view-cshtml" label="New version"
                         data-buttermorph-url="@designerUrl"
                         data-buttermorph-title="New version of @field.Name"
                         data-buttermorph-redirect-url="@Url.Page("/Contracts/MetadataFields/View", new { id = field.Id })"></knowl-create-action>
@@ -58,7 +58,7 @@
                                             @if (version.IsActive)
                                             {
 
-                                                    <form method="post" asp-page-handler="DeactivateVersion" class="od-inline-form">
+                                                    <form knowl-permission="knowl.metadata.write" method="post" asp-page-handler="DeactivateVersion" class="od-inline-form">
                                                         <input type="hidden" name="id" value="@field.Id" />
                                                         <input type="hidden" name="versionId" value="@version.Id" />
                                                         <button type="submit" role="menuitem" class="z-menu-item">Deactivate version</button>

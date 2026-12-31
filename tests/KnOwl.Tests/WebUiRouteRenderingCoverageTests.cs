@@ -5,6 +5,7 @@ using KnOwl.Contracts.ArtifactDelivery;
 using KnOwl.Contracts.Artifacts;
 using KnOwl.Contracts.Distribution;
 using KnOwl.Contracts.Security;
+using KnOwl.Contracts.Authorization;
 using KnOwl.ControlPlane.Application;
 using KnOwl.ControlPlane.Application.Distribution.Artifacts;
 using KnOwl.ControlPlane.Application.Distribution.ArtifactDelivery;
@@ -39,6 +40,24 @@ namespace KnOwl.Tests;
 /// <summary>Verifies routed UI behavior, host customization and optional authenticated presentation.</summary>
 public sealed class WebUiRouteRenderingCoverageTests
 {
+    /// <summary>A reader can open the registry without receiving its registration controls.</summary>
+    [Fact]
+    public async Task RegistryReaderDoesNotSeeWriteForms()
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start(authorizer: new RegistryReader());
+        using var response = await fixture.Client.GetAsync("/registry");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Backend Registry", html);
+        Assert.DoesNotContain("data-registry-form", html);
+    }
+
+    private sealed class RegistryReader : IKnOwlAuthorizer
+    {
+        public ValueTask<KnOwlAuthorizationDecision> AuthorizeAsync(KnOwlAuthorizationRequest request, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(new KnOwlAuthorizationDecision { IsAllowed = request.PermissionKey == "knowl.registry.read", Reason = "registry-reader" });
+    }
+
     [Fact]
     public async Task BackendMapRendersContractLinksAndFilterControls()
     {
@@ -720,9 +739,12 @@ public sealed class WebUiRouteRenderingCoverageTests
         public static async Task<ControlPlaneWebUiFixture> Start(
             bool authenticated = false,
             bool registerWolfAuth = false,
-            Action<KnOwlControlPlaneHomeOptions>? configureHome = null)
+            Action<KnOwlControlPlaneHomeOptions>? configureHome = null,
+            IKnOwlAuthorizer? authorizer = null)
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+        builder.Services.AddKnOwlFixtureAuthorization();
+            if (authorizer is not null) builder.Services.AddSingleton(authorizer);
             builder.WebHost.UseTestServer();
             builder.Services.AddRazorPages().AddApplicationPart(typeof(ControlPlaneHomeModel).Assembly);
             builder.Services.AddKnOwlControlPlaneWebUI(configureHome: configureHome);
@@ -787,6 +809,7 @@ public sealed class WebUiRouteRenderingCoverageTests
             Action<KnOwlRuntimeHomeOptions>? configureHome = null)
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+        builder.Services.AddKnOwlFixtureAuthorization();
             builder.WebHost.UseTestServer();
             builder.Services.AddRazorPages().AddApplicationPart(typeof(RuntimeHomeModel).Assembly);
             builder.Services.AddKnOwlRuntimeWebUI(configureHome: configureHome);
@@ -849,6 +872,7 @@ public sealed class WebUiRouteRenderingCoverageTests
         public static async Task<DocumentationWebUiFixture> Start()
         {
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+        builder.Services.AddKnOwlFixtureAuthorization();
             builder.WebHost.UseTestServer();
             builder.Services.AddRazorPages().AddApplicationPart(typeof(DocumentationIndexModel).Assembly);
             builder.Services.AddKnOwlDocumentationWebUI();

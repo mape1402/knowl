@@ -4,11 +4,16 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.Documentation.WebUI.Pages.Documentation;
 
-public sealed class LegacyTopicModel(IDocumentationInteractionService documentation) : PageModel
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.documentation.read")]
+public sealed class LegacyTopicModel(IDocumentationInteractionService documentation,
+    KnOwl.Contracts.Authorization.IKnOwlAuthorizer? authorizer = null) : PageModel
 {
     public async Task<IActionResult> OnGetAsync(Guid id, CancellationToken cancellationToken)
     {
         var topic = await documentation.GetTopic(id, cancellationToken);
+        if (topic is not null)
+            await new KnOwl.Contracts.Authorization.KnOwlAuthorizationGuard(authorizer ?? new KnOwl.Contracts.Authorization.KnOwlDenyAuthorizer())
+                .RequireResourceAsync("knowl.documentation.read", KnOwl.Contracts.Authorization.KnOwlResourceKind.DocumentationSpace, topic.SpaceId, cancellationToken);
         return topic is null
             ? NotFound()
             : RedirectToPage("/Documentation/Topic", new { spaceId = topic.SpaceId, topicId = topic.Id });

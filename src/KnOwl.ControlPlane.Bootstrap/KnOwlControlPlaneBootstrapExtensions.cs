@@ -1,3 +1,4 @@
+using KnOwl.WebUI.Shell;
 using ButterMorph.Web.Razor;
 using KnOwl.ControlPlane.Api;
 using KnOwl.ControlPlane.Application;
@@ -79,6 +80,7 @@ public static class KnOwlControlPlaneBootstrapExtensions
             app.UseHsts();
         }
 
+        app.UseKnOwlAuthorizationErrors();
         app.UseHttpsRedirection();
         app.UseKnOwlBrowserStatusPages();
         app.UseRouting();

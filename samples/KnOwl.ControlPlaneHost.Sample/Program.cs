@@ -1,5 +1,6 @@
 using KnOwl.TestHosting;
 using KnOwl.WolfAuth;
+using KnOwl.Contracts.Authorization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using KnOwl.ControlPlane.Bootstrap;
@@ -54,7 +55,19 @@ if (entraId.IsConfigured)
     builder.Services.AddWolfAuth(wolf =>
     {
         wolf.ClaimsMapping.DefaultProvider = "microsoft-entra-id";
+        wolf.Registry.AddKnOwlPermissions();
+        wolf.Options.PolicyVersion = builder.Configuration["KnOwl:Authorization:PolicyVersion"]
+            ?? throw new InvalidOperationException("KnOwl:Authorization:PolicyVersion is required for WolfAuth authorization.");
     });
+    builder.Services.AddKnOwlWolfAuthAuthorization();
+}
+else if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddScoped<IKnOwlAuthorizer>(_ => new KnOwlDevelopmentAuthorizer(builder.Environment.EnvironmentName));
+}
+else
+{
+    builder.Services.AddScoped<IKnOwlAuthorizer, KnOwlDenyAuthorizer>();
 }
 
 var knowlServices = builder.Services.AddKnOwlControlPlane(builder.Configuration, options =>

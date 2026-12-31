@@ -39,6 +39,7 @@ public sealed class BrowserStatusPageTests
     private async Task<WebApplication> Start()
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "QA" });
+        builder.Services.AddKnOwlFixtureAuthorization();
         builder.WebHost.UseTestServer();
         builder.Services.AddRazorPages().AddApplicationPart(typeof(KnOwl.ControlPlane.WebUI.Pages.StatusModel).Assembly);
         builder.Services.AddKnOwlControlPlaneWebUI();

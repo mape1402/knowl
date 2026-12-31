@@ -6,6 +6,7 @@ using ButterMorphLanguageTypeMappingDocument = global::ButterMorph.Language.Butt
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.TypeMappings;
 
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.registry.read")]
 public class IndexModel(ILanguageTypeMappingInteractionService mappings) : PageModel
 {
     public IReadOnlyList<TypeMappingCard> Items { get; private set; } = [];
@@ -34,6 +35,7 @@ public class IndexModel(ILanguageTypeMappingInteractionService mappings) : PageM
             .ToArray();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.registry.write")]
     public async Task<IActionResult> OnPostSaveDocumentAsync([FromBody] ButterMorphLanguageTypeMappingDocument document, CancellationToken cancellationToken)
     {
         if (document is null)
@@ -46,6 +48,7 @@ public class IndexModel(ILanguageTypeMappingInteractionService mappings) : PageM
         return new JsonResult(new { succeeded = true, message = "Type mapping saved." });
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.registry.write")]
     public async Task<IActionResult> OnPostDeactivateAsync(Guid id, CancellationToken cancellationToken)
     {
         await mappings.SetActive(id, isActive: false, DateTime.UtcNow, cancellationToken);

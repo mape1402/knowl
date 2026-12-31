@@ -7,7 +7,9 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Reviews;
 
 /// <summary>Displays storage-filtered review submissions and retained history across all contract versions.</summary>
-public sealed class IndexModel(IContractReviewService reviews) : PageModel
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.reviews.read")]
+public sealed class IndexModel(IContractReviewService reviews,
+    KnOwl.Contracts.Authorization.IKnOwlAuthorizer? authorizer = null) : PageModel
 {
     [BindProperty(SupportsGet = true)] public string? Search { get; set; }
     [BindProperty(SupportsGet = true)] public ContractArtifactType? Kind { get; set; }
@@ -21,7 +23,7 @@ public sealed class IndexModel(IContractReviewService reviews) : PageModel
     public ContractReviewPage Results { get; private set; } = new([], 0, 1, 20);
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
-        => Results = await reviews.Query(new(Search, Kind, VersionId, Decision, Application, Operation, PageNumber, 25) { Sort = Sort, Descending = Descending }, cancellationToken);
+        => Results = await new KnOwlOwnedReviewCatalog(reviews, authorizer).QueryAsync(new(Search, Kind, VersionId, Decision, Application, Operation, PageNumber, 25) { Sort = Sort, Descending = Descending }, cancellationToken);
     /// <summary>Returns one metadata-only block for the shared infinite grid and cards.</summary>
     public async Task<PartialViewResult> OnGetItemsAsync(CancellationToken cancellationToken)
     {

@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace KnOwl.ControlPlane.WebUI.Pages.Contracts.Commands;
 
+[KnOwl.WebUI.Shell.KnOwlPageResource(KnOwl.Contracts.Authorization.KnOwlResourceKind.CommandDefinition, BoundPropertyName = "Id")]
+[KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.commands.read")]
 public class EditModel(ICommandInteractionService commands) : PageModel
 {
     [BindProperty]
@@ -32,6 +34,7 @@ public class EditModel(ICommandInteractionService commands) : PageModel
         return Page();
     }
 
+    [KnOwl.WebUI.Shell.KnOwlPagePermission("knowl.commands.write")]
     public async Task<IActionResult> OnPostAsync(CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
