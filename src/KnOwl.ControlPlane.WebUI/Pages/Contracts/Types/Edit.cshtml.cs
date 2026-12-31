@@ -49,7 +49,7 @@ public class EditModel(ISchemaTypeInteractionService schemaTypes) : PageModel
         var name = Input.Name.Trim();
         if (await schemaTypes.KeyExists(name, excludingId: Id, cancellationToken))
         {
-            ModelState.AddModelError(nameof(Input.Name), "A type with this name already exists.");
+            ModelState.AddModelError($"{nameof(Input)}.{nameof(Input.Name)}", "A type with this name already exists.");
             return Page();
         }
 
