@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   group: knowl-verification-${{ github.event.pull_request.number || github.sha }}
@@ -25,6 +26,8 @@ jobs:
     timeout-minutes: 30
     env:
       KNOWL_SQLSERVER: Server=localhost,1433;Database=KnOwlTests;User Id=sa;Password=KnOwl_12345!;TrustServerCertificate=True;Encrypt=False
+      NUGET_PACKAGES: ${{ github.workspace }}/.ci/nuget-packages
+      NuGetPackageSourceCredentials_elysium: Username=${{ github.actor }};Password=${{ secrets.GITHUB_TOKEN }};ValidAuthenticationTypes=Basic
       PACKAGE_VERSION: ${{ !inputs.verify-release && format('0.0.0-verify.{0}.{1}', github.run_id, github.run_attempt) || '' }}
     services:
       sqlserver:
@@ -53,50 +56,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install Node.js for the existing JavaScript regression suites
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
       - name: Record toolchain
         run: dotnet --info
       - name: Verify read-only release guard
         run: python -B -m unittest discover -s eng/tests -v
-      - name: Resolve pinned public dependency source for PR validation
-        if: github.event_name == 'pull_request'
-        shell: bash
-        run: |
-          set -euo pipefail
-          source_sha=$(jq -r .sourceCommit eng/zoorce-source.json)
-          [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]]
-          echo "ZOORCE_SOURCE_SHA=$source_sha" >> "$GITHUB_ENV"
-          echo "ZoorceWebUiVersion=0.0.0-ci.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_ENV"
-
-      - name: Checkout pinned Zoorce source for PR validation
-        if: github.event_name == 'pull_request'
-        uses: actions/checkout@v4
-        with:
-          repository: mape1402/zoorce
-          ref: ${{ env.ZOORCE_SOURCE_SHA }}
-          path: .ci/zoorce
-          persist-credentials: false
-
-      - name: Install Node.js for shared dependency validation
-        if: github.event_name == 'pull_request'
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24.x
-
-      - name: Build isolated PR dependency packages
-        if: github.event_name == 'pull_request'
-        working-directory: .ci/zoorce
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$ZOORCE_SOURCE_SHA"
-          npm ci
-          npm run css:build
-          dotnet pack Zoorce.slnx -c Release -o "$RUNNER_TEMP/zoorce-packages" \
-            "-p:Version=$ZoorceWebUiVersion" "-p:PackageVersion=$ZoorceWebUiVersion"
-
+      - name: Build the existing provider verification input with strict audit
+        if: ${{ !inputs.verify-release }}
+        run: python eng/verify.py provider-input
       - name: Restore
         if: ${{ !inputs.verify-release }}
         run: python eng/verify.py restore
+      - name: Audit the complete restored dependency graph
+        if: ${{ !inputs.verify-release }}
+        run: python eng/audit.py
       - name: Build every solution project
         if: ${{ !inputs.verify-release }}
         run: python eng/verify.py build
@@ -106,9 +82,6 @@ jobs:
       - name: Run all existing KnOwl test suites
         if: ${{ !inputs.verify-release }}
         run: python eng/verify.py test
-      - name: Run JavaScript regressions
-        if: github.event_name == 'pull_request'
-        run: node --test tests/js/*.cjs
       - name: Verify release branch, marker, and source
         if: inputs.verify-release
         run: python eng/release_verify.py
