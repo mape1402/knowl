@@ -225,7 +225,8 @@ class PrivateDependencyTests(unittest.TestCase):
         output.write_text('{"stale":true}')
         with mock.patch.object(verify, 'ROOT', self.root), mock.patch.dict('os.environ', {}, clear=True), \
                 mock.patch.object(sys, 'argv', ['verify.py', 'restore']), \
-                mock.patch.object(verify, 'run', side_effect=[None, subprocess.CalledProcessError(1, 'dotnet')]):
+                mock.patch.object(verify.private_source_inputs, 'prepare', return_value=self.root / 'NuGet.Config'), \
+                mock.patch.object(verify, 'run', side_effect=[None, None, subprocess.CalledProcessError(1, 'dotnet')]):
             with self.assertRaises(subprocess.CalledProcessError):
                 verify.main()
         self.assertFalse(output.exists())

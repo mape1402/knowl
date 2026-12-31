@@ -11,14 +11,23 @@ PACKAGE_IDS = frozenset('Zoorce.Web.UI' + suffix for suffix in (
     '.Foundation', '.Layout', '.Navigation', '.Realtime.SignalR', '.Theming', '.Timelines'))
 SHELL_PROJECT = 'src/KnOwl.WebUI.Shell/KnOwl.WebUI.Shell.csproj'
 FEED = 'https://nuget.pkg.github.com/mape1402/index.json'
+ADDITIONAL_COHORTS = {
+    'wolfauth': frozenset(('WolfAuth', 'WolfAuth.AspNetCore', 'WolfAuth.Microsoft.EntraId', 'WolfAuth.OpenIdConnect')),
+    'buttermorph': frozenset('ButterMorph' + suffix for suffix in (
+        '', '.Contracts', '.Design', '.Json', '.Json.Schema', '.Language', '.Language.CSharp', '.SchemaDesign', '.Web.Razor')),
+}
 
 
 def digest(document):
     return hashlib.sha256(json.dumps(document, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
-def cohort(document):
+def cohort(document, profile='zoorce'):
     """Reject changed scope, provenance, incomplete framework assets or stale consumer proof."""
+    if profile != 'zoorce' and profile not in ADDITIONAL_COHORTS:
+        raise ValueError('Unregistered private dependency family.')
+    package_ids = PACKAGE_IDS if profile == 'zoorce' else ADDITIONAL_COHORTS[profile]
+    prefix = {'zoorce': 'Zoorce.', 'wolfauth': 'WolfAuth', 'buttermorph': 'ButterMorph'}[profile]
     manifest = document['manifest']
     version = document['privateVersion']
     publisher = document['publisherRunId']
@@ -31,7 +40,7 @@ def cohort(document):
     for name in ('sourceCommit', 'publisherSha', 'stateSha'):
         if not re.fullmatch(r'[0-9a-f]{40}', document[name]):
             raise ValueError('Immutable source, publisher and state commits are required.')
-    expected = {'schemaVersion': 1, 'repository': 'mape1402/zoorce', 'feed': FEED,
+    expected = {'schemaVersion': 1, 'repository': 'mape1402/' + profile, 'feed': FEED,
                 'sourceSha': document['sourceCommit'], 'sourceRunId': document['sourceRunId'],
                 'publisherRepository': 'mape1402/elysium-delivery',
                 'publisherSha': document['publisherSha'], 'internalVersion': version}
@@ -41,19 +50,23 @@ def cohort(document):
             or digest(manifest) != document['candidateDigest']):
         raise ValueError('Candidate manifest differs from its retained provenance/digest.')
     packages = {p['id']: p for p in manifest['packages']}
-    if set(packages) != PACKAGE_IDS or len(manifest['packages']) != len(PACKAGE_IDS):
-        raise ValueError('The complete thirteen-package Zoorce cohort is required.')
+    if set(packages) != package_ids or len(manifest['packages']) != len(package_ids):
+        if profile == 'zoorce':
+            raise ValueError('The complete thirteen-package Zoorce cohort is required.')
+        raise ValueError('The complete registered ' + profile + ' package cohort is required.')
     for package in packages.values():
         frameworks = {'net10.0'} if package['id'] == 'Zoorce.Web.UI.Realtime.SignalR' else {'net9.0', 'net10.0'}
+        if profile == 'wolfauth':
+            frameworks.add('net8.0')
         if (package['version'] != version or set(package['frameworks']) != frameworks
                 or not re.fullmatch(r'[0-9a-f]{64}', package['sha256'])):
             raise ValueError('Package version, frameworks or archive digest differs from the cohort.')
         for dependency in package['dependencies']:
-            if dependency['id'].startswith('Zoorce.') and (
+            if dependency['id'].startswith(prefix) and (
                     dependency['id'] not in packages or dependency['version'] != version):
                 raise ValueError('Private dependency escapes the exact retained cohort.')
     receipt = document['privateConsumption']
-    identity = {'schemaVersion': 1, 'profile': 'zoorce', 'candidateDigest': document['candidateDigest'],
+    identity = {'schemaVersion': 1, 'profile': profile, 'candidateDigest': document['candidateDigest'],
                 'sourceSha': document['sourceCommit'], 'internalVersion': version,
                 'publisherRunId': publisher, 'publisherRepository': expected['publisherRepository']}
     if (any(receipt.get(key) != value for key, value in identity.items())

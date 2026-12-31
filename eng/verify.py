@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 from private_dependencies import load, retain_restore
+import private_source_inputs
 
 ROOT = Path(__file__).resolve().parents[1]
 SOLUTION = 'KnOwl.slnx'
@@ -86,12 +87,19 @@ def main():
         run(['dotnet', 'build', project, '--no-restore', '-c', 'Release', *version])
     elif stage == 'restore':
         (ROOT / 'artifacts/security/zoorce-dependencies.json').unlink(missing_ok=True)
+        private_source_inputs.clear(ROOT)
+        graph = ROOT / 'artifacts/security/dependency-input-graph.json'
+        graph.parent.mkdir(parents=True, exist_ok=True)
+        run(['dotnet', 'msbuild', SOLUTION, '-nologo', '-t:GenerateRestoreGraphFile',
+             '-p:RestoreGraphOutputPath=' + str(graph), *version])
+        config = private_source_inputs.prepare(ROOT, graph, config, private)
         command = ['dotnet', 'restore', SOLUTION, '--configfile', str(config),
                    '-p:RestorePackagesWithLockFile=true', *qualification_audit, *version]
         run(command)
         run([*command, '--locked-mode'])
         if private:
             retain_restore(ROOT)
+        private_source_inputs.retain_restore(ROOT, private)
     elif stage == 'test':
         test(version)
     else:

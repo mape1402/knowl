@@ -1,0 +1,1097 @@
+{
+  "schemaVersion": 1,
+  "repository": "mape1402/buttermorph",
+  "sourceCommit": "21d8e3b345a7d4eed8dbc6de55638fbe28bf67a7",
+  "sourceRunId": "52778721831",
+  "privateVersion": "0.0.0-build.52780681573.1",
+  "publisherRepository": "mape1402/elysium-delivery",
+  "publisherRunId": "52780681573",
+  "publisherRun": "https://github.com/mape1402/elysium-delivery/actions/runs/52780681573",
+  "publisherSha": "56a9967f3338412617f8424b40d5814beb7e16c0",
+  "stateSha": "266ae2717ec67c45d9fa038d2f6e57250c52e0b0",
+  "candidateDigest": "7d93ba68ad53fbf1017a2b91d1e00d81ce553486d0776e219f6518e03e8ce512",
+  "qualifiedArtifact": {
+    "id": 18253342499,
+    "name": "qualified-buttermorph-52780681573-1",
+    "digest": "sha256:c74fe2e11560ab220de45652afaed8f83b74a123f98c25a2abfb3622c26d932d",
+    "size_in_bytes": 2759945
+  },
+  "consumerArtifact": {
+    "id": 18254485490,
+    "name": "private-consumer-buttermorph-52780681573-1",
+    "digest": "sha256:f76dcb270bbc4507c8add59f20cbb84942853873f77e15f6bce7fcd974b424b5",
+    "size_in_bytes": 3368
+  },
+  "manifest": {
+    "coverage": {
+      "branch": 68.53989813242785,
+      "line": 80.9080325960419
+    },
+    "feed": "https://nuget.pkg.github.com/mape1402/index.json",
+    "internalVersion": "0.0.0-build.52780681573.1",
+    "packages": [
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9"
+          }
+        ],
+        "file": "ButterMorph.0.0.0-build.52780681573.1.nupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph",
+        "packageTypes": [
+          "Dependency"
+        ],
+        "sha256": "68fdd9efcc58b49af8a9216ac48e08af5112dbe8368d693e1ba9ea166273f899",
+        "version": "0.0.0-build.52780681573.1"
+      },
+      {
+        "dependencies": [],
+        "file": "ButterMorph.Contracts.0.0.0-build.52780681573.1.nupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph.Contracts",
+        "packageTypes": [
+          "Dependency"
+        ],
+        "sha256": "fd25ea6ee739bf67f4b8374620b852449f7dea822a731e2e34b89d6b0d08ea2b",
+        "version": "0.0.0-build.52780681573.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9"
+          }
+        ],
+        "file": "ButterMorph.Design.0.0.0-build.52780681573.1.nupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph.Design",
+        "packageTypes": [
+          "Dependency"
+        ],
+        "sha256": "095a56d8e136b7140303a01f459c6eb9cfe201a0a30b05d0fc925752b0ea9fff",
+        "version": "0.0.0-build.52780681573.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          }
+        ],
+        "file": "ButterMorph.Json.0.0.0-build.52780681573.1.nupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph.Json",
+        "packageTypes": [
+          "Dependency"
+        ],
+        "sha256": "a4190a77d92ceff0b56e8ee8531e0f4af8576e4cf042f70000e712290cfca36e",
+        "version": "0.0.0-build.52780681573.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9"
+          }
+        ],
+        "file": "ButterMorph.Json.Schema.0.0.0-build.52780681573.1.nupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph.Json.Schema",
+        "packageTypes": [
+          "Dependency"
+        ],
+        "sha256": "d45392ad2741d51e1024e039fdcf80b055a4a475c902321cb1da6a434c76864a",
+        "version": "0.0.0-build.52780681573.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1"
+          }
+        ],
+        "file": "ButterMorph.Language.0.0.0-build.52780681573.1.nupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph.Language",
+        "packageTypes": [
+          "Dependency"
+        ],
+        "sha256": "99c3b50acfa82849bd513a791213ecf1a3030c44a7578eba1cb6d06486c82134",
+        "version": "0.0.0-build.52780681573.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Language",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Language",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          }
+        ],
+        "file": "ButterMorph.Language.CSharp.0.0.0-build.52780681573.1.nupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph.Language.CSharp",
+        "packageTypes": [
+          "Dependency"
+        ],
+        "sha256": "3371953367a55a44f8bef158ce5f703d110da7ebb32264c58037f1228742537c",
+        "version": "0.0.0-build.52780681573.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Json.Schema",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Json.Schema",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9"
+          }
+        ],
+        "file": "ButterMorph.SchemaDesign.0.0.0-build.52780681573.1.nupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph.SchemaDesign",
+        "packageTypes": [
+          "Dependency"
+        ],
+        "sha256": "bb43377a9fe8351199e84afbcdea580d1a75cc782c770b9c12c04a155ded9642",
+        "version": "0.0.0-build.52780681573.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Contracts",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Design",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Json.Schema",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Language",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "System.Reflection.MetadataLoadContext",
+            "version": "10.0.9"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Contracts",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Design",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Json.Schema",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Language",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "System.Reflection.MetadataLoadContext",
+            "version": "10.0.9"
+          }
+        ],
+        "file": "ButterMorph.Web.Razor.0.0.0-build.52780681573.1.nupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph.Web.Razor",
+        "packageTypes": [
+          "Dependency"
+        ],
+        "sha256": "a9945929d931c0b780490a05c94c9b352b13b37dc980778f9e997681529f109a",
+        "version": "0.0.0-build.52780681573.1"
+      }
+    ],
+    "publisherRepository": "mape1402/elysium-delivery",
+    "publisherSha": "56a9967f3338412617f8424b40d5814beb7e16c0",
+    "repository": "mape1402/buttermorph",
+    "resolvedDependencies": {
+      "ButterMorph.Design/Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.9",
+      "ButterMorph.Json.Schema/Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.9",
+      "ButterMorph.Json/Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.9",
+      "ButterMorph.Language.CSharp/Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.9",
+      "ButterMorph.Language/Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.9",
+      "ButterMorph.SchemaDesign/Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.9",
+      "ButterMorph.Web.Razor/Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.9",
+      "ButterMorph.Web.Razor/System.Collections.Immutable": "10.0.9",
+      "ButterMorph.Web.Razor/System.Reflection.Metadata": "10.0.9",
+      "ButterMorph.Web.Razor/System.Reflection.MetadataLoadContext": "10.0.9",
+      "ButterMorph/Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.9"
+    },
+    "schemaVersion": 1,
+    "sourceRunAttempt": "1",
+    "sourceRunId": "52778721831",
+    "sourceSha": "21d8e3b345a7d4eed8dbc6de55638fbe28bf67a7",
+    "sourceWorkflow": ".github/workflows/library-verification.yml",
+    "symbolPackages": [
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9"
+          }
+        ],
+        "file": "ButterMorph.0.0.0-build.52780681573.1.snupkg",
+        "format": "snupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph",
+        "packageTypes": [
+          "SymbolsPackage"
+        ],
+        "sha256": "d8021ea4276f6c690cefd7a6afeae9545c599a30e6ada804ef3c2a8638bf0b27",
+        "version": "0.0.0-build.52780681573.1"
+      },
+      {
+        "dependencies": [],
+        "file": "ButterMorph.Contracts.0.0.0-build.52780681573.1.snupkg",
+        "format": "snupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph.Contracts",
+        "packageTypes": [
+          "SymbolsPackage"
+        ],
+        "sha256": "afa9f43d4b5c499989b405a288b4f38785378824f72874905a161be6a8e6a79c",
+        "version": "0.0.0-build.52780681573.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9"
+          }
+        ],
+        "file": "ButterMorph.Design.0.0.0-build.52780681573.1.snupkg",
+        "format": "snupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph.Design",
+        "packageTypes": [
+          "SymbolsPackage"
+        ],
+        "sha256": "90894174aa766756f0a8732d06aeed67d022a275776b852904b4dc533f8aa021",
+        "version": "0.0.0-build.52780681573.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          }
+        ],
+        "file": "ButterMorph.Json.0.0.0-build.52780681573.1.snupkg",
+        "format": "snupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph.Json",
+        "packageTypes": [
+          "SymbolsPackage"
+        ],
+        "sha256": "28ff95de3dfd65575d93895d57d9ef11d512c45709e5e1e4ef11a1e3d1322343",
+        "version": "0.0.0-build.52780681573.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9"
+          }
+        ],
+        "file": "ButterMorph.Json.Schema.0.0.0-build.52780681573.1.snupkg",
+        "format": "snupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph.Json.Schema",
+        "packageTypes": [
+          "SymbolsPackage"
+        ],
+        "sha256": "ee783b983dce387cc0935df461d2962433eebaba739681fd002a7c87795ef734",
+        "version": "0.0.0-build.52780681573.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1"
+          }
+        ],
+        "file": "ButterMorph.Language.0.0.0-build.52780681573.1.snupkg",
+        "format": "snupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph.Language",
+        "packageTypes": [
+          "SymbolsPackage"
+        ],
+        "sha256": "d1a2c3128844c944d00ad8917e720eb689bbb92946ef7e769be7efc79747aefd",
+        "version": "0.0.0-build.52780681573.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Language",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Language",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          }
+        ],
+        "file": "ButterMorph.Language.CSharp.0.0.0-build.52780681573.1.snupkg",
+        "format": "snupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph.Language.CSharp",
+        "packageTypes": [
+          "SymbolsPackage"
+        ],
+        "sha256": "bd909d9ff9efd18589f58b4d17468108ff9eb84d35618c5838159629396d5f94",
+        "version": "0.0.0-build.52780681573.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Json.Schema",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Json.Schema",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9"
+          }
+        ],
+        "file": "ButterMorph.SchemaDesign.0.0.0-build.52780681573.1.snupkg",
+        "format": "snupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph.SchemaDesign",
+        "packageTypes": [
+          "SymbolsPackage"
+        ],
+        "sha256": "9e0d4230432b546b2bab777845cce70b3af1c2bc3ea76dd585d881706ecb81b1",
+        "version": "0.0.0-build.52780681573.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Contracts",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Design",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Json.Schema",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Language",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "System.Reflection.MetadataLoadContext",
+            "version": "10.0.9"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Contracts",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Design",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Json.Schema",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.Language",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "System.Reflection.MetadataLoadContext",
+            "version": "10.0.9"
+          }
+        ],
+        "file": "ButterMorph.Web.Razor.0.0.0-build.52780681573.1.snupkg",
+        "format": "snupkg",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "id": "ButterMorph.Web.Razor",
+        "packageTypes": [
+          "SymbolsPackage"
+        ],
+        "sha256": "dba43072667f5d12bd92807fc4f777c89001a2912a0f2007d2094356f64a385a",
+        "version": "0.0.0-build.52780681573.1"
+      }
+    ]
+  },
+  "privateConsumption": {
+    "schemaVersion": 1,
+    "authorizedRead": true,
+    "anonymousDenied": true,
+    "publisherRepository": "mape1402/elysium-delivery",
+    "sourceSha": "21d8e3b345a7d4eed8dbc6de55638fbe28bf67a7",
+    "internalVersion": "0.0.0-build.52780681573.1",
+    "packages": [
+      {
+        "id": "ButterMorph",
+        "version": "0.0.0-build.52780681573.1",
+        "file": "ButterMorph.0.0.0-build.52780681573.1.nupkg",
+        "sha256": "68fdd9efcc58b49af8a9216ac48e08af5112dbe8368d693e1ba9ea166273f899",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "ButterMorph.Contracts",
+        "version": "0.0.0-build.52780681573.1",
+        "file": "ButterMorph.Contracts.0.0.0-build.52780681573.1.nupkg",
+        "sha256": "fd25ea6ee739bf67f4b8374620b852449f7dea822a731e2e34b89d6b0d08ea2b",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "ButterMorph.Design",
+        "version": "0.0.0-build.52780681573.1",
+        "file": "ButterMorph.Design.0.0.0-build.52780681573.1.nupkg",
+        "sha256": "095a56d8e136b7140303a01f459c6eb9cfe201a0a30b05d0fc925752b0ea9fff",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "ButterMorph.Json",
+        "version": "0.0.0-build.52780681573.1",
+        "file": "ButterMorph.Json.0.0.0-build.52780681573.1.nupkg",
+        "sha256": "a4190a77d92ceff0b56e8ee8531e0f4af8576e4cf042f70000e712290cfca36e",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "ButterMorph.Json.Schema",
+        "version": "0.0.0-build.52780681573.1",
+        "file": "ButterMorph.Json.Schema.0.0.0-build.52780681573.1.nupkg",
+        "sha256": "d45392ad2741d51e1024e039fdcf80b055a4a475c902321cb1da6a434c76864a",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "ButterMorph.Language",
+        "version": "0.0.0-build.52780681573.1",
+        "file": "ButterMorph.Language.0.0.0-build.52780681573.1.nupkg",
+        "sha256": "99c3b50acfa82849bd513a791213ecf1a3030c44a7578eba1cb6d06486c82134",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "ButterMorph.Language.CSharp",
+        "version": "0.0.0-build.52780681573.1",
+        "file": "ButterMorph.Language.CSharp.0.0.0-build.52780681573.1.nupkg",
+        "sha256": "3371953367a55a44f8bef158ce5f703d110da7ebb32264c58037f1228742537c",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "ButterMorph.Language",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph.Language",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "ButterMorph.SchemaDesign",
+        "version": "0.0.0-build.52780681573.1",
+        "file": "ButterMorph.SchemaDesign.0.0.0-build.52780681573.1.nupkg",
+        "sha256": "bb43377a9fe8351199e84afbcdea580d1a75cc782c770b9c12c04a155ded9642",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "ButterMorph.Json.Schema",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph.Json.Schema",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+            "version": "10.0.9",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "ButterMorph.Web.Razor",
+        "version": "0.0.0-build.52780681573.1",
+        "file": "ButterMorph.Web.Razor.0.0.0-build.52780681573.1.nupkg",
+        "sha256": "a9945929d931c0b780490a05c94c9b352b13b37dc980778f9e997681529f109a",
+        "frameworks": [
+          "net10.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "ButterMorph.Contracts",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph.Design",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph.Json.Schema",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph.Language",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "System.Reflection.MetadataLoadContext",
+            "version": "10.0.9",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph.Contracts",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph.Design",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph.Json.Schema",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph.Language",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph.SchemaDesign",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "ButterMorph",
+            "version": "0.0.0-build.52780681573.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "System.Reflection.MetadataLoadContext",
+            "version": "10.0.9",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      }
+    ],
+    "resolvedDependencies": {
+      "net10.0/ButterMorph": "0.0.0-build.52780681573.1",
+      "net10.0/ButterMorph.Contracts": "0.0.0-build.52780681573.1",
+      "net10.0/ButterMorph.Design": "0.0.0-build.52780681573.1",
+      "net10.0/ButterMorph.Json": "0.0.0-build.52780681573.1",
+      "net10.0/ButterMorph.Json.Schema": "0.0.0-build.52780681573.1",
+      "net10.0/ButterMorph.Language": "0.0.0-build.52780681573.1",
+      "net10.0/ButterMorph.Language.CSharp": "0.0.0-build.52780681573.1",
+      "net10.0/ButterMorph.SchemaDesign": "0.0.0-build.52780681573.1",
+      "net10.0/ButterMorph.Web.Razor": "0.0.0-build.52780681573.1",
+      "net10.0/Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.9",
+      "net10.0/System.Reflection.MetadataLoadContext": "10.0.9"
+    },
+    "isolatedConsumerBuild": true,
+    "lockedRestore": true,
+    "candidateDigest": "7d93ba68ad53fbf1017a2b91d1e00d81ce553486d0776e219f6518e03e8ce512",
+    "publisherRunId": "52780681573",
+    "profile": "buttermorph"
+  }
+}

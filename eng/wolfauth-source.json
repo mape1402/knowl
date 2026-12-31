@@ -1,0 +1,440 @@
+{
+  "schemaVersion": 1,
+  "repository": "mape1402/wolfauth",
+  "sourceCommit": "fbdd1cd671cc75967ae85aac73040e92afef93fd",
+  "sourceRunId": "52843988576",
+  "privateVersion": "0.0.0-build.52847958632.1",
+  "publisherRepository": "mape1402/elysium-delivery",
+  "publisherRunId": "52847958632",
+  "publisherRun": "https://github.com/mape1402/elysium-delivery/actions/runs/52847958632",
+  "publisherSha": "85d6aecaa92b3ec0f5cadb6622bf7500ff773a03",
+  "stateSha": "266ae2717ec67c45d9fa038d2f6e57250c52e0b0",
+  "candidateDigest": "c0ef0e95a6e83b7fa30e5044da26c83d02c3fba05e9fa149840c45ad63157b6c",
+  "qualifiedArtifact": {
+    "id": 18280228794,
+    "name": "qualified-wolfauth-52847958632-1",
+    "digest": "sha256:b6f5a3618f416e2cc93df2c0a3f1247e5b7a87ccd9610f91b3b15953bb24163c",
+    "size_in_bytes": 2179127
+  },
+  "consumerArtifact": {
+    "id": 18281301210,
+    "name": "private-consumer-wolfauth-52847958632-1",
+    "digest": "sha256:f8c53c510b2f745189551eedb7ff2f8ae8b4a3810e2b81763bdbeb2511fe34bb",
+    "size_in_bytes": 2246
+  },
+  "manifest": {
+    "coverage": {
+      "branch": 99.05548996458087,
+      "line": 99.62706446457112
+    },
+    "feed": "https://nuget.pkg.github.com/mape1402/index.json",
+    "internalVersion": "0.0.0-build.52847958632.1",
+    "packages": [
+      {
+        "dependencies": [],
+        "file": "WolfAuth.0.0.0-build.52847958632.1.nupkg",
+        "frameworks": [
+          "net10.0",
+          "net8.0",
+          "net9.0"
+        ],
+        "id": "WolfAuth",
+        "packageTypes": [
+          "Dependency"
+        ],
+        "sha256": "47b6a6ab14c19b2022603c5a000f4a814860358cf7014bfff474fe4b4a78869b",
+        "version": "0.0.0-build.52847958632.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          }
+        ],
+        "file": "WolfAuth.AspNetCore.0.0.0-build.52847958632.1.nupkg",
+        "frameworks": [
+          "net10.0",
+          "net8.0",
+          "net9.0"
+        ],
+        "id": "WolfAuth.AspNetCore",
+        "packageTypes": [
+          "Dependency"
+        ],
+        "sha256": "fce77ce5c9ac04b6834906149ec24466cdc4144489d7d2a1b6876b8405dc70d9",
+        "version": "0.0.0-build.52847958632.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth.OpenIdConnect",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth.OpenIdConnect",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth.OpenIdConnect",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          }
+        ],
+        "file": "WolfAuth.Microsoft.EntraId.0.0.0-build.52847958632.1.nupkg",
+        "frameworks": [
+          "net10.0",
+          "net8.0",
+          "net9.0"
+        ],
+        "id": "WolfAuth.Microsoft.EntraId",
+        "packageTypes": [
+          "Dependency"
+        ],
+        "sha256": "bea6f0589a4f188b3626542c486373ec07d8ca395caf7af52cc8892dea1154b3",
+        "version": "0.0.0-build.52847958632.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          }
+        ],
+        "file": "WolfAuth.OpenIdConnect.0.0.0-build.52847958632.1.nupkg",
+        "frameworks": [
+          "net10.0",
+          "net8.0",
+          "net9.0"
+        ],
+        "id": "WolfAuth.OpenIdConnect",
+        "packageTypes": [
+          "Dependency"
+        ],
+        "sha256": "0d11c4fb99c333d7a52c4491fe5a23c7abb1a910aec3ae460172e195b23e08ec",
+        "version": "0.0.0-build.52847958632.1"
+      }
+    ],
+    "publisherRepository": "mape1402/elysium-delivery",
+    "publisherSha": "85d6aecaa92b3ec0f5cadb6622bf7500ff773a03",
+    "repository": "mape1402/wolfauth",
+    "resolvedDependencies": {},
+    "schemaVersion": 1,
+    "sourceRunAttempt": "2",
+    "sourceRunId": "52843988576",
+    "sourceSha": "fbdd1cd671cc75967ae85aac73040e92afef93fd",
+    "sourceWorkflow": ".github/workflows/library-verification.yml",
+    "symbolPackages": [
+      {
+        "dependencies": [],
+        "file": "WolfAuth.0.0.0-build.52847958632.1.snupkg",
+        "format": "snupkg",
+        "frameworks": [
+          "net10.0",
+          "net8.0",
+          "net9.0"
+        ],
+        "id": "WolfAuth",
+        "packageTypes": [
+          "SymbolsPackage"
+        ],
+        "sha256": "74b6257303d72aa423ed4c631c487e7e6766ce7fc12b5c143809cd1c77262327",
+        "version": "0.0.0-build.52847958632.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          }
+        ],
+        "file": "WolfAuth.AspNetCore.0.0.0-build.52847958632.1.snupkg",
+        "format": "snupkg",
+        "frameworks": [
+          "net10.0",
+          "net8.0",
+          "net9.0"
+        ],
+        "id": "WolfAuth.AspNetCore",
+        "packageTypes": [
+          "SymbolsPackage"
+        ],
+        "sha256": "9520c2b97fbdb80dcaa716e7e2723c13361a289566fec8e84dd44054a01aaf03",
+        "version": "0.0.0-build.52847958632.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth.OpenIdConnect",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth.OpenIdConnect",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth.OpenIdConnect",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          }
+        ],
+        "file": "WolfAuth.Microsoft.EntraId.0.0.0-build.52847958632.1.snupkg",
+        "format": "snupkg",
+        "frameworks": [
+          "net10.0",
+          "net8.0",
+          "net9.0"
+        ],
+        "id": "WolfAuth.Microsoft.EntraId",
+        "packageTypes": [
+          "SymbolsPackage"
+        ],
+        "sha256": "e511bfb2a6c813e6f22b6fcb4555d898a59005d8bc097b39ccaf0d6397819e0c",
+        "version": "0.0.0-build.52847958632.1"
+      },
+      {
+        "dependencies": [
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          },
+          {
+            "exclude": "Build,Analyzers",
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1"
+          }
+        ],
+        "file": "WolfAuth.OpenIdConnect.0.0.0-build.52847958632.1.snupkg",
+        "format": "snupkg",
+        "frameworks": [
+          "net10.0",
+          "net8.0",
+          "net9.0"
+        ],
+        "id": "WolfAuth.OpenIdConnect",
+        "packageTypes": [
+          "SymbolsPackage"
+        ],
+        "sha256": "a0484fc58b2e594155b569ca477d5c0de08dd9fe80ae185674dfb83200978ed3",
+        "version": "0.0.0-build.52847958632.1"
+      }
+    ]
+  },
+  "privateConsumption": {
+    "schemaVersion": 1,
+    "authorizedRead": true,
+    "anonymousDenied": true,
+    "publisherRepository": "mape1402/elysium-delivery",
+    "sourceSha": "fbdd1cd671cc75967ae85aac73040e92afef93fd",
+    "internalVersion": "0.0.0-build.52847958632.1",
+    "packages": [
+      {
+        "id": "WolfAuth",
+        "version": "0.0.0-build.52847958632.1",
+        "file": "WolfAuth.0.0.0-build.52847958632.1.nupkg",
+        "sha256": "47b6a6ab14c19b2022603c5a000f4a814860358cf7014bfff474fe4b4a78869b",
+        "frameworks": [
+          "net10.0",
+          "net8.0",
+          "net9.0"
+        ],
+        "dependencies": [],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "WolfAuth.AspNetCore",
+        "version": "0.0.0-build.52847958632.1",
+        "file": "WolfAuth.AspNetCore.0.0.0-build.52847958632.1.nupkg",
+        "sha256": "fce77ce5c9ac04b6834906149ec24466cdc4144489d7d2a1b6876b8405dc70d9",
+        "frameworks": [
+          "net10.0",
+          "net8.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "WolfAuth.Microsoft.EntraId",
+        "version": "0.0.0-build.52847958632.1",
+        "file": "WolfAuth.Microsoft.EntraId.0.0.0-build.52847958632.1.nupkg",
+        "sha256": "bea6f0589a4f188b3626542c486373ec07d8ca395caf7af52cc8892dea1154b3",
+        "frameworks": [
+          "net10.0",
+          "net8.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "WolfAuth.OpenIdConnect",
+            "version": "0.0.0-build.52847958632.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "WolfAuth.OpenIdConnect",
+            "version": "0.0.0-build.52847958632.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "WolfAuth.OpenIdConnect",
+            "version": "0.0.0-build.52847958632.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      },
+      {
+        "id": "WolfAuth.OpenIdConnect",
+        "version": "0.0.0-build.52847958632.1",
+        "file": "WolfAuth.OpenIdConnect.0.0.0-build.52847958632.1.nupkg",
+        "sha256": "0d11c4fb99c333d7a52c4491fe5a23c7abb1a910aec3ae460172e195b23e08ec",
+        "frameworks": [
+          "net10.0",
+          "net8.0",
+          "net9.0"
+        ],
+        "dependencies": [
+          {
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1",
+            "exclude": "Build,Analyzers"
+          },
+          {
+            "id": "WolfAuth",
+            "version": "0.0.0-build.52847958632.1",
+            "exclude": "Build,Analyzers"
+          }
+        ],
+        "packageTypes": [
+          "Dependency"
+        ]
+      }
+    ],
+    "resolvedDependencies": {
+      "net10.0/WolfAuth": "0.0.0-build.52847958632.1",
+      "net10.0/WolfAuth.AspNetCore": "0.0.0-build.52847958632.1",
+      "net10.0/WolfAuth.Microsoft.EntraId": "0.0.0-build.52847958632.1",
+      "net10.0/WolfAuth.OpenIdConnect": "0.0.0-build.52847958632.1"
+    },
+    "isolatedConsumerBuild": true,
+    "lockedRestore": true,
+    "candidateDigest": "c0ef0e95a6e83b7fa30e5044da26c83d02c3fba05e9fa149840c45ad63157b6c",
+    "publisherRunId": "52847958632",
+    "profile": "wolfauth"
+  }
+}
