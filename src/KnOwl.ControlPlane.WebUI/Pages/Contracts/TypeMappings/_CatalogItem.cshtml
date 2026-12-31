@@ -14,5 +14,5 @@
 <p class="od-item-description">@(string.IsNullOrWhiteSpace(item.Description) ? "No description." : item.Description)</p>
 <div class="od-card-footer">
     <span data-catalog-field="language">@item.LanguageKey</span>
-    <span data-catalog-field="updated">@item.UpdatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</span>
+    <span data-catalog-field="updated">@item.UpdatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd 'UTC'")</span>
 </div>

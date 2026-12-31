@@ -44,7 +44,6 @@ public class MenuService : IMenuService
         documentation.Add("Spaces", "/documentation/spaces", "journal-richtext");
         Items.Add(documentation);
 
-        Items.Add(new MenuItem { Text = "Privacy", Url = "/Privacy", Icon = "shield-check" });
     }
 
     private static string NormalizePath(string? path)

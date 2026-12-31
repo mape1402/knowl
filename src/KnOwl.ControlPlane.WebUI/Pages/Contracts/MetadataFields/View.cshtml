@@ -69,7 +69,7 @@
                                 </div>
                             </div>
                             <div class="od-card-footer">
-                                <span class="od-card-date">Created @version.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</span>
+                                <span class="od-card-date">Created @version.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd 'UTC'")</span>
                             </div>
                         </knowl-card>
                     }

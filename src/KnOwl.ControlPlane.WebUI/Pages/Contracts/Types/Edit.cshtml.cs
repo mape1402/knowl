@@ -49,7 +49,7 @@ public class EditModel(ISchemaTypeInteractionService schemaTypes) : PageModel
         var name = Input.Name.Trim();
         if (await schemaTypes.KeyExists(name, excludingId: Id, cancellationToken))
         {
-            ModelState.AddModelError(nameof(Input.Name), "A type with this name already exists.");
+            ModelState.AddModelError($"{nameof(Input)}.{nameof(Input.Name)}", "A type with this name already exists.");
             return Page();
         }
 
@@ -61,6 +61,7 @@ public class EditModel(ISchemaTypeInteractionService schemaTypes) : PageModel
             Input.IsActive,
             DateTime.UtcNow,
             cancellationToken);
+        if (TempData is { } tempData) tempData["KnOwlSuccessMessage"] = "Type changes saved.";
         return RedirectToPage("/Contracts/Types/View", new { id = entity.Id });
     }
 

@@ -370,6 +370,26 @@ public sealed class WebUiRouteRenderingCoverageTests
         Assert.Empty(fixture.State.SavedDefinitions);
     }
 
+    /// <summary>Shows a duplicate-name error on the actual bound input without losing the attempted form values.</summary>
+    [Fact]
+    public async Task Duplicate_type_edit_keeps_the_attempted_name_and_renders_its_inline_error()
+    {
+        await using var fixture = await ControlPlaneWebUiFixture.Start();
+        var id = fixture.State.SchemaTypes.Single().Id;
+        fixture.State.SchemaTypes.Add(new SchemaTypeDefinition { Key = "TakenType", Name = "Taken type" });
+
+        using var response = await PostEdit(fixture, "Types", id, "TakenType");
+        var html = await response.Content.ReadAsStringAsync();
+        var input = Regex.Match(html, "<input(?=[^>]*name=\"Input.Name\")[^>]*>").Value;
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("value=\"TakenType\"", input);
+        Assert.Contains("aria-invalid=\"true\"", input);
+        Assert.Contains("A type with this name already exists.", html);
+        Assert.Contains("Attempted description", html);
+        Assert.Empty(fixture.State.SavedDefinitions);
+    }
+
     [Fact]
     public async Task Authoring_post_without_anti_forgery_token_remains_rejected()
     {
@@ -1010,7 +1030,8 @@ public sealed class WebUiRouteRenderingCoverageTests
         Task<IReadOnlyList<SchemaTypeVersion>> ISchemaTypeInteractionService.GetActiveVersions(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<SchemaTypeVersion>>(SchemaTypes.SelectMany(x => x.Versions).Where(x => x.IsActive).ToArray());
         Task<SchemaTypeDefinition?> ISchemaTypeInteractionService.GetById(Guid id, bool includeVersions, CancellationToken cancellationToken) => Task.FromResult(SchemaTypes.FirstOrDefault(x => x.Id == id));
         Task<SchemaTypeVersion?> ISchemaTypeInteractionService.GetVersionById(Guid versionId, CancellationToken cancellationToken) => Task.FromResult(SchemaTypes.SelectMany(x => x.Versions).FirstOrDefault(x => x.Id == versionId));
-        Task<bool> ISchemaTypeInteractionService.KeyExists(string key, Guid? excludingId, CancellationToken cancellationToken) => Task.FromResult(false);
+        Task<bool> ISchemaTypeInteractionService.KeyExists(string key, Guid? excludingId, CancellationToken cancellationToken) =>
+            Task.FromResult(SchemaTypes.Any(type => type.Key == key && type.Id != excludingId));
         Task<bool> ISchemaTypeInteractionService.VersionExists(Guid typeId, string versionNumber, CancellationToken cancellationToken) => Task.FromResult(false);
         Task ISchemaTypeInteractionService.Create(SchemaTypeDefinition schemaType, CancellationToken cancellationToken) => Task.CompletedTask;
         Task ISchemaTypeInteractionService.UpdateDefinition(Guid id, string key, string name, string? description, bool isActive, DateTime updatedAtUtc, CancellationToken cancellationToken)

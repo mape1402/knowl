@@ -501,10 +501,10 @@ public class IndexModel(
     }
 
     private static string DateOrDash(DateTime? value)
-        => value.HasValue ? value.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : "-";
+        => value.HasValue ? value.Value.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'") : "-";
 
     private static string DateOrDash(DateTime value)
-        => value.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
+        => value.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'");
 }
 
 public sealed class RuntimeNodeCredentialInput

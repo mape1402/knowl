@@ -88,7 +88,7 @@ else
                         </div>
                         <p class="od-item-description">@artifact.SchemaSummary</p>
                         <div class="od-card-footer">
-                            <span>@artifact.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                            <span>@artifact.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'")</span>
                             @if (artifact.ContractKind != "Command")
                             {
                                 var hash = artifact.Artifacts.FirstOrDefault()?.ContentHash ?? string.Empty;

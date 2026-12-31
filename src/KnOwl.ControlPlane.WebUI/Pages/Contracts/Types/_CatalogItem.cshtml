@@ -23,5 +23,5 @@
 </div>
 <p class="od-item-description">@(string.IsNullOrWhiteSpace(item.Description) ? "No description." : item.Description)</p>
 <div class="od-card-footer">
-    <span class="od-card-date">Created @item.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd")</span>
+    <span class="od-card-date">Created @item.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd 'UTC'")</span>
 </div>

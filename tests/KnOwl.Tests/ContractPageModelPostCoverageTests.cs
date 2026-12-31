@@ -372,6 +372,7 @@ public sealed class ContractPageModelPostCoverageTests
 
         Assert.IsType<PageResult>(result);
         Assert.False(model.ModelState.IsValid);
+        Assert.Contains("Input.Name", model.ModelState.Keys);
         Assert.Empty(schemaTypes.Definitions);
     }
 
@@ -573,6 +574,7 @@ public sealed class ContractPageModelPostCoverageTests
 
         Assert.IsType<PageResult>(result);
         Assert.False(model.ModelState.IsValid);
+        Assert.Contains("Input.Name", model.ModelState.Keys);
     }
 
     [Fact]

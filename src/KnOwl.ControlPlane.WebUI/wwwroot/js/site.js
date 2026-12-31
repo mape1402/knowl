@@ -230,6 +230,14 @@
 
 // ── Messages and confirmations ───────────────────────────
 (function () {
+    let designerSaved = '';
+    try {
+        designerSaved = window.sessionStorage.getItem('knowl-designer-saved') || '';
+        window.sessionStorage.removeItem('knowl-designer-saved');
+    } catch { /* Storage can be unavailable in a restricted browser context. */ }
+    const saved = document.querySelector('[data-knowl-success-message]')?.textContent?.trim() || designerSaved;
+    if (saved) window.Zoorce?.success?.('Saved', saved);
+
     const dismissWithFade = element => {
         element.classList.add('knowl-toast-hiding');
         window.setTimeout(() => element.remove(), 160);

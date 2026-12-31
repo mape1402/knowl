@@ -2,10 +2,10 @@
 @using Zoorce.Web.UI.Foundation.Components
 @model PrivacyModel
 @{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Privacy information";
 }
 <header class="knowl-page-heading"><h1>@ViewData["Title"]</h1></header>
 @await Component.InvokeAsync("ZoorceCard", new ZoorceCardOptions
 {
-    Id = "privacy-policy", Description = "Use this page to detail your site's privacy policy."
+    Id = "privacy-policy", Description = "Ask your organization administrator for the applicable privacy policy."
 })

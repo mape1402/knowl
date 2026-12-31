@@ -69,9 +69,9 @@ else
                          data-outbound-client-id="@node.OutboundClientId"
                          data-outbound-key-id="@node.OutboundKeyId"
                          data-outbound-requested-scopes="@node.OutboundRequestedScopes"
-                         data-registered-at="@node.RegisteredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")"
-                         data-catalog-updated="@(node.LastUpdatedAtUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? node.RegisteredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))"
-                         data-updated-at="@(node.LastUpdatedAtUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? node.RegisteredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))">
+                         data-registered-at="@node.RegisteredAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'")"
+                         data-catalog-updated="@(node.LastUpdatedAtUtc?.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'") ?? node.RegisteredAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'"))"
+                         data-updated-at="@(node.LastUpdatedAtUtc?.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'") ?? node.RegisteredAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'"))">
                     <div class="od-item-top">
                         <div>
                             <h2 class="od-item-title">@node.Name</h2>
@@ -138,7 +138,7 @@ else
                         </div>
                     </div>
                     <p class="od-item-description">@(string.IsNullOrWhiteSpace(node.Description) ? "No description." : node.Description)</p>
-                    <p class="od-item-meta">Updated @(node.LastUpdatedAtUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? node.RegisteredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"))</p>
+                    <p class="od-item-meta">Updated @(node.LastUpdatedAtUtc?.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'") ?? node.RegisteredAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'"))</p>
                 </knowl-card>
             }
         </knowl-catalog>

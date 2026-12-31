@@ -51,6 +51,7 @@ public class EditModel(IEventInteractionService events) : PageModel
             string.IsNullOrWhiteSpace(Input.Description) ? null : Input.Description.Trim(),
             DateTime.UtcNow,
             cancellationToken);
+        if (TempData is { } tempData) tempData["KnOwlSuccessMessage"] = "Event changes saved.";
         return RedirectToPage("/Contracts/Events/View", new { id = entity.Id });
     }
 

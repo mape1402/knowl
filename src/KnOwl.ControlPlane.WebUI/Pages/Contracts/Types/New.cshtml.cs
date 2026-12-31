@@ -29,7 +29,7 @@ public class NewModel(ISchemaTypeInteractionService schemaTypes) : PageModel
     {
         if (await schemaTypes.KeyExists(Input.Name.Trim(), cancellationToken: cancellationToken))
         {
-            ModelState.AddModelError(nameof(Input.Name), "A type with this name already exists.");
+            ModelState.AddModelError($"{nameof(Input)}.{nameof(Input.Name)}", "A type with this name already exists.");
         }
 
         var arrayItemVersion = await ResolveArrayItemVersionAsync(cancellationToken);
@@ -68,6 +68,7 @@ public class NewModel(ISchemaTypeInteractionService schemaTypes) : PageModel
         });
 
         await schemaTypes.Create(entity, cancellationToken);
+        if (TempData is { } tempData) tempData["KnOwlSuccessMessage"] = "Type saved.";
         return RedirectToPage("/Contracts/Types/View", new { id = entity.Id });
     }
 

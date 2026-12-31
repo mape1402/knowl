@@ -52,7 +52,7 @@
                                     @await Component.InvokeAsync("ZoorceBadge", new ZoorceBadgeOptions { Text = release.Status, Tone = release.Status.ToSharedReleaseBadgeTone() })
                                     <h2>@release.Name</h2>
                                 </div>
-                                <p class="release-card-sub">@release.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
+                                <p class="release-card-sub">@release.CreatedAtUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
                             </div>
                             <knowl-menu text="Release actions">
                                 <a role="menuitem" class="z-menu-item" asp-page="/Contracts/ContractReleases/View" asp-route-id="@release.Id">Open</a>
