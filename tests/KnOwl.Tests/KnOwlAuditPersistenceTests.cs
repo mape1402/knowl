@@ -23,6 +23,22 @@ namespace KnOwl.Tests;
 /// <summary>Exercises persisted product evidence, failed saves, shared host scopes and denied HTTP boundaries.</summary>
 public sealed class KnOwlAuditPersistenceTests
 {
+    /// <summary>Every SQL Server sample snapshot includes its additive audit table and matches the actual context model.</summary>
+    [Theory]
+    [InlineData("control-plane")]
+    [InlineData("documentation")]
+    [InlineData("runtime")]
+    public void SampleMigrationsMatchTheAuditModel(string module)
+    {
+        using DbContext database = module switch
+        {
+            "control-plane" => new KnOwl.ControlPlaneHost.Sample.Configuration.KnOwlDbContextFactory().CreateDbContext([]),
+            "documentation" => new KnOwl.ControlPlaneHost.Sample.Configuration.KnOwlDocumentationDbContextFactory().CreateDbContext([]),
+            _ => new KnOwl.RuntimeHost.Configuration.KnOwlRuntimeDbContextFactory().CreateDbContext([])
+        };
+        Assert.False(database.Database.HasPendingModelChanges());
+    }
+
     /// <summary>A real actor and exact version/root survive persistence together with the product change.</summary>
     [Fact]
     public async Task EventVersionCreationRetainsTrustedIdentityAndReferences()
