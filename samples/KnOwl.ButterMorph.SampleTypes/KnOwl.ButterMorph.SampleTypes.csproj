@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="ButterMorph.Contracts" Version="$(ButterMorphVersion)" />
+    <PackageReference Include="ButterMorph.Contracts" Version="[$(ButterMorphVersion)]" />
   </ItemGroup>
 
 </Project>

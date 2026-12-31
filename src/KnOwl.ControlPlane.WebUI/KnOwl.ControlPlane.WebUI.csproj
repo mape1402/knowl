@@ -15,9 +15,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="ButterMorph.Json.Schema" Version="$(ButterMorphVersion)" />
-    <PackageReference Include="ButterMorph.Language.CSharp" Version="$(ButterMorphVersion)" />
-    <PackageReference Include="ButterMorph.Web.Razor" Version="$(ButterMorphVersion)" />
+    <PackageReference Include="ButterMorph.Json.Schema" Version="[$(ButterMorphVersion)]" />
+    <PackageReference Include="ButterMorph.Language.CSharp" Version="[$(ButterMorphVersion)]" />
+    <PackageReference Include="ButterMorph.Web.Razor" Version="[$(ButterMorphVersion)]" />
   </ItemGroup>
 
   <PropertyGroup>
